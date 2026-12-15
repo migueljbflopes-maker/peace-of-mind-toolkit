@@ -1,0 +1,82 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+
+// Conversion sprint C9 (docs/BOARD_DECISIONS.md 3.4): page 1 drawn from the
+// visitor's own answers, pages 2-6 blurred with PREVIEW, the €29 checkout,
+// and no builder data in the request that opens it.
+
+const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house" };
+const FOLDER = {
+  people: [
+    { name: "Anna de Boer", dateOfBirth: "1990-05-01", allergies: "Latex", medication: "Ventolin inhaler", bloodType: "B-" },
+    { name: "Joris de Boer", dateOfBirth: "", allergies: "", medication: "", bloodType: "" },
+  ],
+  localContacts: [{}, {}, {}],
+  outOfAreaContact: { name: "Kim Smit", phone: "06 5555 0000", relation: "Friend" },
+  plans: { stay: { meetingPoint: "The church on the square", notes: "" }, leave: {} },
+  documents: {},
+  house: {},
+};
+
+async function withAnswers(page: Page, folder: object | null = FOLDER) {
+  await page.addInitScript(
+    ([check, folder]) => {
+      localStorage.setItem("amiready.funnel.check.v1", check);
+      if (folder) localStorage.setItem("amiready.funnel.folder.v1", folder);
+    },
+    [JSON.stringify(CHECK), folder ? JSON.stringify(folder) : ""] as const,
+  );
+}
+
+const CHECKOUT_FN = "**/functions/v1/create-red-folder-checkout";
+
+test("page 1 shows the visitor's own answers; pages 2-6 are blurred previews", async ({ page }) => {
+  await withAnswers(page);
+  await page.goto("/preview");
+
+  await expect(page.getByRole("heading", { name: "Your Red Folder is ready." })).toBeVisible();
+  await expect(page.getByText("Download the clean, printable PDF for €29 — once.").locator("visible=true")).toBeVisible();
+  await expect(page.getByText("14-day refund, no questions.")).toBeVisible();
+
+  const pageOne = page.getByRole("article", { name: "Page 1 of your Red Folder" });
+  for (const text of ["Anna de Boer", "Born 1 May 1990", "Latex", "Ventolin inhaler", "B-", "Kim Smit", "06 5555 0000", "The church on the square", "112", "The de Boer household"]) {
+    await expect(pageOne, text).toContainText(text);
+  }
+
+  const blurred = page.getByRole("list", { name: /Pages 2 to 6/ }).getByRole("listitem");
+  await expect(blurred).toHaveCount(5);
+  await expect(blurred.first()).toContainText("PREVIEW");
+  await expect(blurred.first().locator("img")).toHaveClass(/blur/);
+  await expect(page.getByText("Pages 2–6 are shown blurred, with example data.")).toBeVisible();
+});
+
+test("until the download exists, payment is not open and no checkout is requested", async ({ page }) => {
+  // src/config/flags.ts redFolderCheckout is off until C10-C11. The button's
+  // behaviour when it is on is tested in src/funnel/pages/PreviewPage.test.tsx.
+  await withAnswers(page);
+  const asked: string[] = [];
+  await page.route(CHECKOUT_FN, async (route) => {
+    asked.push(route.request().url());
+    await route.abort();
+  });
+  await page.goto("/preview");
+  const button = page.getByRole("button", { name: "Download my Red Folder — €29" });
+  await expect(button).toBeDisabled();
+  await expect(page.getByRole("note")).toHaveText("Payment is not open yet. Your folder stays saved on this device until it is.");
+  await expect(page.getByText("The PDF is made on this device after payment")).toHaveCount(0);
+  await button.click({ force: true });
+  expect(asked).toEqual([]);
+});
+
+test("back from Stripe without paying: nothing charged, folder still here", async ({ page }) => {
+  await withAnswers(page);
+  await page.goto("/preview?checkout=cancelled");
+  await expect(page.getByRole("status")).toContainText("Nothing was charged");
+  await expect(page.getByRole("article", { name: "Page 1 of your Red Folder" })).toContainText("Anna de Boer");
+});
+
+test("without a folder, /preview sends the visitor to the builder", async ({ page }) => {
+  await withAnswers(page, null);
+  await page.goto("/preview");
+  await expect(page).toHaveURL(/\/folder$/);
+});

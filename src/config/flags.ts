@@ -15,6 +15,10 @@ export const FLAGS = {
   libraryInNav: false, // keep /library routes live for SEO, hide from nav
   languageSwitcher: false, // false = the app is English only
   riskCheckFull: false, // false = 6-question version
+  // The /preview payment button. Off until the backend that verifies a
+  // payment and unlocks the PDF exists (C10, C11): before that a payment
+  // would land on no download, and the legacy webhook would still act on it.
+  redFolderCheckout: false,
 } as const;
 
 export type FlagName = keyof typeof FLAGS;

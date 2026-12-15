@@ -93,9 +93,8 @@ test("sections 4 and 5, then the folder goes on to the preview", async ({ page }
 
   await page.getByRole("button", { name: "Preview my Red Folder" }).click();
   await expect(page).toHaveURL(/\/preview$/);
-  // C9 builds the real preview; until then the page says so, and is no 404.
   await expect(page.getByText("Page not found")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Your Red Folder is saved on this device" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your Red Folder is ready." })).toBeVisible();
 
   for (const typed of ["wardrobe", "blue tap", "number 12", "Hall cupboard"]) {
     expect(traffic.filter((line) => decodeURIComponent(line).includes(typed))).toEqual([]);

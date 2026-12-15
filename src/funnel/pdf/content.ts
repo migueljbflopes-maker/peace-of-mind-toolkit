@@ -1,5 +1,15 @@
 import type { HouseholdCheck } from "../householdCheck";
 
+/** The six sections of the PDF, in the Board's order (section 4). */
+export const SECTION_TITLES = [
+  "People",
+  "Contacts",
+  "Plan A and Plan B",
+  "72-hour supply list",
+  "Documents",
+  "House",
+] as const;
+
 /** Emergency number to print, by country (EU and most of Europe: 112). */
 export function emergencyNumber(country: string): string {
   switch (country) {
@@ -17,10 +27,18 @@ export function emergencyNumber(country: string): string {
   }
 }
 
-/** "The Jansen household", from the first person's last name. */
+const PARTICLES = new Set(["de", "der", "den", "van", "ten", "ter", "te", "'t", "het", "von", "zu", "da", "das", "do", "dos", "di", "du", "la", "le", "del"]);
+
+/**
+ * "The Jansen household", from the first person's last name, keeping
+ * lowercase name particles ("Anna de Boer" → "The de Boer household").
+ */
 export function householdName(firstPersonName: string): string {
   const parts = firstPersonName.trim().split(/\s+/).filter(Boolean);
-  return parts.length >= 2 ? `The ${parts[parts.length - 1]} household` : "Our household";
+  if (parts.length < 2) return "Our household";
+  let start = parts.length - 1;
+  while (start > 1 && PARTICLES.has(parts[start - 1])) start--;
+  return `The ${parts.slice(start).join(" ")} household`;
 }
 
 export function formatDate(date: Date): string {

@@ -21,6 +21,7 @@ import {
   wrappedHeight,
 } from "./layout";
 import {
+  SECTION_TITLES,
   DOCUMENTS_TO_COPY,
   PHONE_SOS,
   emergencyNumber,
@@ -44,14 +45,7 @@ export interface RedFolderInput {
   updatedAt: Date;
 }
 
-export const SECTION_TITLES = [
-  "People",
-  "Contacts",
-  "Plan A and Plan B",
-  "72-hour supply list",
-  "Documents",
-  "House",
-] as const;
+export { SECTION_TITLES };
 
 const X = PAGE.margin;
 const W = CONTENT_WIDTH;

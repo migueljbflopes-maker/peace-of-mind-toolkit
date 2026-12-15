@@ -75,5 +75,8 @@ describe("Red Folder PDF v2", () => {
     expect(emergencyNumber("GB")).toBe("999 or 112");
     expect(householdName("Eva Jansen")).toBe("The Jansen household");
     expect(householdName("Eva")).toBe("Our household");
+    expect(householdName("Anna de Boer")).toBe("The de Boer household");
+    expect(householdName("Pieter van der Berg")).toBe("The van der Berg household");
+    expect(householdName("Mary Ann Smith")).toBe("The Smith household");
   });
 });
