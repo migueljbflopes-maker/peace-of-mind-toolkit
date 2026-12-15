@@ -4,7 +4,7 @@ import { Lock, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { FLAGS } from "@/config/flags";
-import { MOCKUP_PAGES } from "@/components/RedFolderMockup";
+import { mockupFor } from "@/components/RedFolderMockup";
 import { loadFolder } from "../folderStorage";
 import { loadCheck } from "../storage";
 import { isCheckComplete } from "../householdCheck";
@@ -40,6 +40,7 @@ export default function PreviewPage({ checkoutEnabled = FLAGS.redFolderCheckout 
   const [folder] = useState(loadFolder);
   const [updatedAt] = useState(() => new Date());
   const [state, setState] = useState<State>("idle");
+  const mockup = mockupFor(market);
 
   if (!isCheckComplete(check)) return <Navigate to={START_PATH} replace />;
   if (!folder) return <Navigate to={FOLDER_PATH} replace />;
@@ -68,7 +69,7 @@ export default function PreviewPage({ checkoutEnabled = FLAGS.redFolderCheckout 
 
         <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8 md:gap-12 items-start">
           <div className="md:sticky md:top-24 max-w-[340px] md:max-w-none mx-auto w-full">
-            <PageOne folder={folder} check={check} updatedAt={updatedAt} />
+            <PageOne folder={folder} check={check} updatedAt={updatedAt} market={market} />
             <p className="text-xs text-muted-foreground mt-3 text-center">{PREVIEW.pageOneCaption}</p>
           </div>
 
@@ -106,12 +107,12 @@ export default function PreviewPage({ checkoutEnabled = FLAGS.redFolderCheckout 
             <ul className="grid grid-cols-3 sm:grid-cols-5 gap-3" aria-label={PREVIEW.blurredLabel}>
               {SECTION_TITLES.slice(1).map((title, i) => (
                 <li key={title} className="text-center">
-                  <div className="relative overflow-hidden rounded-[3px] bg-white shadow ring-1 ring-black/5" style={{ aspectRatio: "900 / 1273" }}>
+                  <div className="relative overflow-hidden rounded-[3px] bg-white shadow ring-1 ring-black/5" style={{ aspectRatio: `${mockup.width} / ${mockup.height}` }}>
                     <img
-                      src={MOCKUP_PAGES[i + 1]}
+                      src={mockup.pages[i + 1]}
                       alt=""
-                      width={900}
-                      height={1273}
+                      width={mockup.width}
+                      height={mockup.height}
                       loading="lazy"
                       className="h-full w-full scale-110 blur-[3px] select-none"
                       draggable={false}

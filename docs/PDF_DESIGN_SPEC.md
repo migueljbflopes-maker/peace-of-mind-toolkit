@@ -1,0 +1,137 @@
+# Red Folder PDF: design spec ("Swiss Field Manual")
+
+Owner decision of 2026-12-15, block C9c. It is the €29 / £25 / $29 product,
+so it must read as an official field manual a household keeps in a ring
+binder: dense, practical, printable in black and white on a home laser
+printer. Screen rules are in `docs/DESIGN_SYSTEM.md`.
+
+Code: `src/funnel/pdf/` (`layout.ts` for the grid, colours and type;
+`content.ts` for fixed wording; `redFolderPdf.ts` for the pages). It is
+built 100% in the browser and loaded on demand through `lazy.ts`
+(dynamic import), so jsPDF and the fonts never weigh on the landing page.
+
+## 1. Principles
+
+- European civil-protection manual, Swiss typography, Dieter Rams / Field
+  Notes. No decoration that does not carry information. No emojis, no heavy
+  rounded boxes, no repeated titles (the badge `01` and the title sit on
+  one line; the title is never repeated under it).
+- **No extra work for the user.** The `/folder` builder gained one optional
+  field (home address). Everything else that makes the folder richer is
+  pre-filled by market, written as protocol, or left as clean *pen-only*
+  lines to fill in by hand after printing.
+- **Print-first, ink-safe.** White paper. Every distinction survives
+  greyscale: red is never the only signal.
+- **Never invent official figures.** Only the market's water rule and kit
+  list are credited to the official source; meals and items marked `*` are
+  labelled as our practical additions.
+
+## 2. Page
+
+| | A4 (NL, UK) | US Letter (US) |
+|---|---|---|
+| Size | 210 × 297 mm | 215.9 × 279.4 mm |
+| Margins | left 20 (punch holes), right 14, top 13, bottom 13 | same |
+
+Exactly 6 pages for a normal household. A large household continues on an
+extra page with "(CONTINUED)" in the header; nothing is ever cut off.
+
+## 3. Colour and lines
+
+| Role | Value |
+|---|---|
+| Main ink | `#18181B` |
+| Secondary ink | `#52525B` |
+| "None" entries | `#71717A` |
+| Structural rule | `#18181B`, 0.45 mm |
+| Hairline divider | `#D4D4D8`, 0.22 mm |
+| Header and band fill | `#F4F4F5` |
+| Signal red | `#B91C1C` |
+
+Signal red is surgical: the top bar (2.5 mm on page 1, 1 mm on pages 2–6),
+the section badges `01`–`06`, the emergency number, the left bar of a real
+allergy or medication alert, the top edge of the wallet cards. An allergy
+or medication of "None" / "None known" prints in `#71717A`, so a
+paramedic's eye goes straight to the entries that matter.
+
+## 4. Type
+
+IBM Plex Sans (Regular, SemiBold, Bold) and IBM Plex Mono (Regular,
+Medium), Latin subsets embedded in the lazy PDF chunk
+(`scripts/build-pdf-fonts.py`, 192 KB of TTF). Plex is a Reserved Font
+Name under the SIL OFL 1.1, so the subsets are renamed "Folder Sans" and
+"Folder Mono"; the licence travels with them (`src/funnel/pdf/fonts/OFL.txt`).
+
+Mono is used for every phone number, date, dose amount, litre or gallon
+figure and emergency number. Dates are ISO (`2026-12-15`), read the same
+in every market. Labels are spaced capitals, 6.4 pt SemiBold.
+
+## 5. Header and footer
+
+- Pages 2–6 header: 1 mm red bar; left `THE RED FOLDER · THE JANSEN
+  HOUSEHOLD` (Mono 7.5 pt); right `02 / 06 · CONTACTS`.
+- Every page footer, above a hairline: left `Keep printed with your
+  72-hour kit · Generated offline YYYY-MM-DD`; right `Next review:
+  [+6 months] · Emergency: 112 / 999 / 911`.
+
+## 6. Pages
+
+1. **Household & medical.** Title block (THE RED FOLDER, 19 pt), subtitle
+   with the household name, home address (or a pen line). Card: emergency
+   number in red Mono 14 pt, household composition, date. Grey band:
+   out-of-area contact and primary meeting point. A card per person: name,
+   DOB, blood type badge, allergies and medication (red bar only for real
+   alerts), a pen line for conditions. Animals block when the household has
+   pets (species pre-filled; vet, food, microchip by hand). Pen lines for
+   responders, health insurer and nearest emergency department.
+2. **Emergency contacts & wallet cards.** Official numbers pre-filled by
+   market (NL 112, 0900-8844, 0800-9009, disaster radio MHz by hand; UK
+   999/112, 101, 111, 105, 0800 111 999; US 911, Poison Control
+   1-800-222-1222, 211, local police and utility by hand). Out-of-area box
+   with a 1.5 mm red edge and "Text first, don't call". Local contacts and
+   services table: the user's contacts, then pen-only rows for GP,
+   pharmacy, school (when there are children), insurance 24 h, bank
+   card-block line and spare-key holder, unless a contact already covers
+   one. Two 85 × 54 mm cut-out wallet cards with a dashed cut line.
+3. **Plan A, Plan B & crisis protocols.** Stay and leave plans side by
+   side; when to use which. First 5 minutes (5 numbered steps). Blackout
+   and shelter rules: fridge about 4 h, full freezer 24–48 h; never burn
+   charcoal or camping stoves indoors; in a smoke or chemical alert close
+   up and switch off ventilation (WTW / extractor fans / HVAC by market) and
+   follow NL-Alert / Emergency Alerts / Wireless Emergency Alerts; phone
+   battery routine. Who does what, ways out of the area, notes (by hand).
+4. **72-hour supply list.** Summary band: total water (litres or gallons,
+   with the formula, "official rule"), total meals ("our estimate"),
+   household and last kit check. Two-column checklist in five groups
+   (Water & food; Power, light & radio; Medical & hygiene; Tools, warmth &
+   keys; Pets & special needs), 3 mm tick boxes on the text baseline,
+   `EXP __/__` on perishable lines. Extra items by hand. Source note.
+5. **Documents & accounts index.** "Never write passwords or PINs here."
+   Where the originals are, and which copies are in the folder. A table
+   (copy tick, document, where the original lives, provider / emergency
+   phone) in three groups: identity; home & insurance; medical & finance.
+   An emergency access note, pen only.
+6. **House utilities & phone SOS.** Water, gas, fuse box in that order,
+   three equal columns; the gas warning "Only shut off if you smell gas or
+   are told to. Never turn it back on yourself." Ventilation and solar
+   switch-off (by hand), house and pet notes. Phone emergency SOS for
+   iPhone and Android with tick boxes. Utility accounts (by hand). A
+   semi-annual review log with two slots.
+
+## 7. Verification loop
+
+Before a PDF change is committed:
+
+1. Render the Jansen fixture (NL, A4) and the Smith fixture (US, Letter):
+   `npx vite-node scripts/render-red-folder-sample.ts out.pdf [--smith]`.
+2. `pdftoppm -png -r 150` and look at every page.
+3. Both are exactly 6 pages; no clipped or overlapping text; tick boxes on
+   the baseline; water, gas, fuse box in that order on page 6; page 1 sharp
+   enough for the hero and `/preview`.
+4. Fix and repeat, at most three rounds, then `npm run mockup` for the
+   WebP images in `public/mockup/` (Jansen) and `public/mockup/us/` (Smith).
+
+`src/funnel/pdf/redFolderPdf.test.ts` checks page counts and sizes, the
+section order, the per-market numbers and units, the header and footer on
+every page, the shut-off order and that an empty folder never prints
+"undefined".

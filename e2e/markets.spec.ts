@@ -67,7 +67,7 @@ test("the optional home address is saved on this device with the folder", async 
   await page.goto("/folder");
   const address = page.getByLabel("Home address (optional)");
   await expect(address).toBeVisible();
-  await expect(page.getByText("For whoever calls 112 for you. Saved on this device only")).toBeVisible();
+  await expect(page.getByText("Printed on page 1, for whoever calls 112 for you.")).toBeVisible();
   await address.fill("Lindengracht 42, Amsterdam");
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("amiready.funnel.folder.v1") ?? "{}").homeAddress))

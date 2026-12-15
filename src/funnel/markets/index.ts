@@ -1,14 +1,10 @@
 import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
-import { nl } from "./nl";
-import { uk } from "./uk";
-import { us } from "./us";
+import { DEFAULT_MARKET, MARKETS } from "./registry";
 import type { Market, MarketId } from "./types";
 
-export type { Market, MarketId, KitItem, Source } from "./types";
-
-export const MARKETS: Record<MarketId, Market> = { nl, uk, us };
-export const DEFAULT_MARKET: MarketId = "nl";
+export type { Market, MarketId, KitItem, Source, OfficialNumber } from "./types";
+export { MARKETS, DEFAULT_MARKET };
 
 /**
  * Remembered for this browser tab only, so /start, /result, /folder and

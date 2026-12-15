@@ -10,11 +10,20 @@ import type { Market } from "./types";
 export const uk: Market = {
   id: "uk",
   name: "the United Kingdom",
+  shortName: "United Kingdom",
   landingPath: "/uk",
   defaultCountry: "GB",
   price: MARKET_PRICES.uk,
   emergencyNumber: "999",
   alertSystem: "Emergency Alerts",
+  officialNumbers: [
+    { label: "Emergency", number: "999 / 112" },
+    { label: "Police, non-emergency", number: "101" },
+    { label: "NHS, non-emergency", number: "111" },
+    { label: "Power cut", number: "105" },
+    { label: "Gas emergency", number: "0800 111 999" },
+  ],
+  ventilation: "extractor fans and ventilation",
   pdfFormat: "a4",
   water: {
     unit: "L",

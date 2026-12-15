@@ -55,9 +55,8 @@ export const FOLDER = {
   saved: "Saved on this device only. Nothing you type here is sent to us.",
   notSaved: "This browser would not save your answers. Keep this page open until you download the PDF.",
   addressLabel: "Home address (optional)",
-  /** Saved with the folder; the PDF prints it from C9c. */
   addressHint: (market: Market) =>
-    `For whoever calls ${market.emergencyNumber} for you. Saved on this device only, like the rest of your folder.`,
+    `Printed on page 1, for whoever calls ${market.emergencyNumber} for you. Leave it empty to write it in by hand. Saved on this device only.`,
 };
 
 export const PREVIEW = {

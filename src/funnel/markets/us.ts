@@ -9,11 +9,20 @@ import type { Market } from "./types";
 export const us: Market = {
   id: "us",
   name: "the United States",
+  shortName: "United States",
   landingPath: "/us",
   defaultCountry: "US",
   price: MARKET_PRICES.us,
   emergencyNumber: "911",
   alertSystem: "Wireless Emergency Alerts",
+  officialNumbers: [
+    { label: "Emergency", number: "911" },
+    { label: "Poison Control", number: "1-800-222-1222" },
+    { label: "Local help and services", number: "211" },
+    { label: "Police, non-emergency", number: null },
+    { label: "Power or gas utility", number: null },
+  ],
+  ventilation: "HVAC and fans",
   pdfFormat: "letter",
   water: {
     unit: "gal",

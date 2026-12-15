@@ -39,7 +39,7 @@ test("page 1 shows the visitor's own answers; pages 2-6 are blurred previews", a
   await expect(page.getByText("14-day refund, no questions.")).toBeVisible();
 
   const pageOne = page.getByRole("article", { name: "Page 1 of your Red Folder" });
-  for (const text of ["Anna de Boer", "Born 1 May 1990", "Latex", "Ventolin inhaler", "B-", "Kim Smit", "06 5555 0000", "The church on the square", "112", "The de Boer household"]) {
+  for (const text of ["Anna de Boer", "DOB 1990-05-01", "Latex", "Ventolin inhaler", "BLOOD B-", "Kim Smit", "06 5555 0000", "The church on the square", "112", "The de Boer household"]) {
     await expect(pageOne, text).toContainText(text);
   }
 

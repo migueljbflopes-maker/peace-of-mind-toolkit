@@ -1,14 +1,23 @@
-import type { HouseholdCheck } from "../householdCheck";
+import type { HouseholdCheck, Pet } from "../householdCheck";
+import type { Market } from "../markets/types";
 
-/** The six sections of the PDF, in the Board's order (section 4). */
-export const SECTION_TITLES = [
-  "People",
-  "Contacts",
-  "Plan A and Plan B",
-  "72-hour supply list",
-  "Documents",
-  "House",
+/**
+ * Words and fixed content of the printed Red Folder (docs/PDF_DESIGN_SPEC.md).
+ * Everything here is the same for every household; what changes by market
+ * comes from src/funnel/markets.
+ */
+
+/** The six pages, in the Board's order: full title, and the short name for headers. */
+export const SECTIONS = [
+  { title: "Household & medical", short: "Household" },
+  { title: "Emergency contacts & wallet cards", short: "Contacts" },
+  { title: "Plan A, Plan B & crisis protocols", short: "Plans" },
+  { title: "72-hour supply list", short: "Supplies" },
+  { title: "Documents & accounts index", short: "Documents" },
+  { title: "House utilities & phone SOS", short: "House" },
 ] as const;
+
+export const SECTION_TITLES = SECTIONS.map((s) => s.title);
 
 /** Emergency number to print, by country (EU and most of Europe: 112). */
 export function emergencyNumber(country: string): string {
@@ -21,7 +30,7 @@ export function emergencyNumber(country: string): string {
     case "NZ":
       return "111";
     case "GB":
-      return "999 or 112";
+      return "999";
     default:
       return "112";
   }
@@ -41,6 +50,7 @@ export function householdName(firstPersonName: string): string {
   return `The ${parts.slice(start).join(" ")} household`;
 }
 
+/** "15 December 2026", for screens. */
 export function formatDate(date: Date): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
@@ -52,14 +62,137 @@ export function formatBirthDate(iso: string): string {
   return formatDate(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
 }
 
-/** Common documents to copy into the folder (Documents page tick list). */
-export const DOCUMENTS_TO_COPY = [
-  "Passports or ID cards",
-  "Health insurance cards",
-  "Home and contents insurance policy",
-  "Medication list and prescriptions",
-  "Rental contract or deed of the house",
-  "Bank and credit card helpline numbers",
+/** 2026-12-15: the one date format on paper, read the same in every market. */
+export function isoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** The same day six months later (clamped to the month's end). */
+export function nextReview(date: Date): Date {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 6, 1));
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(date.getUTCDate(), last));
+  return d;
+}
+
+/**
+ * Whether an allergy or medication entry is a real alert. "None", "None
+ * known", "n/a" and empty are not: they print in grey so a paramedic's eye
+ * goes to the entries that matter.
+ */
+export function isAlert(value: string): boolean {
+  const v = value.trim().toLowerCase().replace(/[.\s]+$/, "");
+  return v !== "" && !/^(none( known)?|no( known)?( allergies| medication)?|nil|n\/?a|-+)$/.test(v);
+}
+
+const PET_WORDS: Record<Exclude<Pet, "none">, string> = { dog: "Dog", cat: "Cat", other: "Pets" };
+
+/** "2 Adults · 2 Kids · Dog" */
+export function composition(check: HouseholdCheck): string {
+  const adults = check.adults ?? 0;
+  const kids = check.children ?? 0;
+  const parts = [`${adults} ${adults === 1 ? "Adult" : "Adults"}`];
+  if (kids) parts.push(`${kids} ${kids === 1 ? "Kid" : "Kids"}`);
+  for (const pet of check.pets) if (pet !== "none") parts.push(PET_WORDS[pet]);
+  return parts.join(" · ");
+}
+
+/** Page 2: services to write in by hand, unless a local contact already covers one. */
+export const CONTACT_PRESETS = [
+  { role: "GP / Doctor", match: /\b(gp|doctor|dr\.?|physician)\b/i },
+  { role: "Pharmacy", match: /pharmac|chemist/i },
+  { role: "School / Childcare", match: /school|childcare|nursery|daycare/i, children: true },
+  { role: "Insurance, 24h line", match: /insur/i },
+  { role: "Bank, card-block line", match: /\bbank\b|card/i },
+  { role: "Spare-key holder nearby", match: /neighbou?r|spare key/i },
+] as const;
+
+/** Page 3, left: the first minutes when told to leave. */
+export const FIRST_FIVE_MINUTES = [
+  "Account for everyone, and the pets.",
+  "Grab this folder, the go-bag, medication, keys and chargers.",
+  "Shut off utilities only if told to (page 6).",
+  "Lock up. If you split up, leave a note where it can be seen.",
+  "Text your out-of-area contact where you are going.",
+] as const;
+
+/** Page 3, right: what most people get wrong. `ventilation` and `alerts` come from the market. */
+export function shelterRules(market: Market) {
+  return [
+    {
+      title: "Power cut",
+      text:
+        "Keep the fridge and freezer shut: about 4 hours for the fridge, 24 to 48 hours for a full freezer. " +
+        "Unplug sensitive appliances. Never use a barbecue, charcoal or camping stove indoors: carbon monoxide kills.",
+    },
+    {
+      title: "Smoke or chemical alert",
+      text: `Go in, close windows and doors, switch off ${market.ventilation}. Follow ${market.alertSystem} and a battery radio.`,
+    },
+    {
+      title: "Phone battery",
+      text: "Low Power mode and Airplane mode. Switch on for 2 minutes every hour to read texts and alerts.",
+    },
+  ];
+}
+
+/** Page 4: the five groups of the checklist. */
+export const SUPPLY_GROUPS = [
+  "Water & food",
+  "Power, light & radio",
+  "Medical & hygiene",
+  "Tools, warmth & keys",
+  "Pets & special needs",
+] as const;
+
+/** Which group each kit item id from the markets goes in. */
+export const SUPPLY_GROUP_OF: Record<string, number> = {
+  water: 0,
+  food: 0,
+  cash: 0,
+  "can-opener": 0,
+  light: 1,
+  radio: 1,
+  "power-bank": 1,
+  phone: 1,
+  candles: 1,
+  "first-aid": 2,
+  hygiene: 2,
+  mask: 2,
+  medication: 4,
+  sanitation: 2,
+  tools: 3,
+  blankets: 3,
+  keys: 3,
+  whistle: 3,
+  papers: 3,
+  numbers: 3,
+  maps: 3,
+  pets: 4,
+};
+
+/** Items that go off: these lines get an expiry date column. */
+export const PERISHABLE = new Set(["water", "food", "light", "medication", "pets", "first-aid"]);
+
+/** Our practical additions to every market's official list (marked * on paper). */
+export const PRACTICAL_EXTRAS = [
+  { id: "cash", item: "Some cash in small denominations" },
+  { id: "can-opener", item: "A manual can opener" },
+  { id: "blankets", item: "Blankets or sleeping bags" },
+  { id: "sanitation", item: "Strong plastic bags and ties, for a toilet if the water is off" },
+] as const;
+
+/** Page 5: the index of documents, in three groups. */
+export const DOCUMENT_GROUPS = [
+  { title: "Identity", rows: ["Passports / ID cards", "Residence permits, birth certificates", "Driving licences"] },
+  {
+    title: "Home & insurance",
+    rows: ["Deed or rental contract", "Health insurance", "Home & contents insurance", "Car and life insurance"],
+  },
+  {
+    title: "Medical & finance",
+    rows: ["Prescriptions & vaccination records", "Main bank (card-block line)", "Password manager emergency kit (location only)"],
+  },
 ] as const;
 
 /**
@@ -78,8 +211,3 @@ export const PHONE_SOS = {
     "Add medical information and emergency contacts, and allow them on the lock screen.",
   ],
 } as const;
-
-export interface PdfInput {
-  check: HouseholdCheck;
-  updatedAt: Date;
-}

@@ -7,6 +7,14 @@ export interface Source {
   href: string;
 }
 
+/** A pre-printed phone number; `number: null` prints a line to fill in by hand. */
+export interface OfficialNumber {
+  label: string;
+  number: string | null;
+  /** Printed after the writing line, such as "MHz". */
+  unit?: string;
+}
+
 /** One line of the official kit list, without a quantity. */
 export interface KitItem {
   id: string;
@@ -24,6 +32,8 @@ export interface Market {
   id: MarketId;
   /** "the Netherlands", for running text. */
   name: string;
+  /** "Netherlands", for headings. */
+  shortName: string;
   /** Where its landing page lives. */
   landingPath: "/" | "/uk" | "/us";
   /** ISO code preselected on /start; the visitor can change it. */
@@ -33,6 +43,10 @@ export interface Market {
   emergencyNumber: string;
   /** The official public alert channel, by its name in that country. */
   alertSystem: string;
+  /** Page 2 of the PDF: national numbers, emergency first. */
+  officialNumbers: OfficialNumber[];
+  /** What to switch off in a smoke or chemical alert, in local terms. */
+  ventilation: string;
   pdfFormat: "a4" | "letter";
   water: {
     unit: "L" | "gal";

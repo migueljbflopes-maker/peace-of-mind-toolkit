@@ -8,11 +8,19 @@ import type { Market } from "./types";
 export const nl: Market = {
   id: "nl",
   name: "the Netherlands",
+  shortName: "Netherlands",
   landingPath: "/",
   defaultCountry: "NL",
   price: MARKET_PRICES.nl,
   emergencyNumber: "112",
   alertSystem: "NL-Alert",
+  officialNumbers: [
+    { label: "Emergency", number: "112" },
+    { label: "Police, non-emergency", number: "0900-8844" },
+    { label: "Gas or power outage", number: "0800-9009" },
+    { label: "Regional disaster radio", number: null, unit: "MHz" },
+  ],
+  ventilation: "mechanical ventilation (WTW)",
   pdfFormat: "a4",
   water: {
     unit: "L",
