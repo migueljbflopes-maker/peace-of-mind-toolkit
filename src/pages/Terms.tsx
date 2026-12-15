@@ -265,7 +265,7 @@ export default function Terms() {
                 </p>
                 <ul>
                   <li>General inquiries: <a href="mailto:support@am-i-ready.com">support@am-i-ready.com</a></li>
-                  <li>Privacy matters: <a href="mailto:privacy@am-i-ready.com">privacy@am-i-ready.com</a></li>
+                  <li>Privacy matters: <a href="mailto:welcome@am-i-ready.com">welcome@am-i-ready.com</a></li>
                 </ul>
               </CardContent>
             </Card>

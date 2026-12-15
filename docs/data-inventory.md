@@ -16,15 +16,16 @@ live in the browser's local storage on the device where they were typed.
 
 | Data | Where | Why | Sensitive? |
 |---|---|---|---|
-| Email, country, household size (number), created_at, emailed_at | `leads` table, written by `send-supply-list` | Optional "Email me this supply list" on `/result`; the user types the email | Email only |
+| Email, country, household size (number), created_at, emailed_at | `leads` table, written by `send-supply-list` | Optional "Email me this supply list" on `/result`; the user types the email. Kept up to 12 months, deleted straight away on request to welcome@am-i-ready.com (purged by hand; no automatic job yet) | Email only |
 | Email, household size, market (no other answer) | `send-supply-list` → Resend | The generic list for that household size, in the market's units; at most one email per address a day | Email only |
-| Email, Stripe Checkout Session id, paid_at, unlock token, market, receipt_sent_at | `purchases` table, written by `verify-purchase` | Server-verified unlock, the re-download link, and sending the receipt once | Email only |
+| Email, Stripe Checkout Session id, paid_at, unlock token, market, receipt_sent_at | `purchases` table, written by `verify-purchase` | Server-verified unlock, the re-download link, and sending the receipt once. Kept as long as tax law requires sales records (7 years in NL) and for support | Email only |
 | Market, price shown (amount, currency) | `create-red-folder-checkout`; market also in the Checkout Session metadata | Charge the market's Stripe Price, and refuse if it differs from the price shown | No |
-| Purchase id, question key, yes/no | `survey_answers` table | Two one-click questions on `/success` | No |
-| Email, source, created_at | `waitlist` table | `/continuity/waitlist` (Offer B fake door). No client can read or delete it; the owner removes an address on request to privacy@am-i-ready.com and deletes the table when the test ends (Board #3) | Email only |
+| Purchase id, question key, yes/no | `survey_answers` table | Two one-click questions on `/success`. Linked to the buyer's email through `purchase_id`; kept with the purchase (cascade delete) | No |
+| Email, source, created_at | `waitlist` table | `/continuity/waitlist` (Offer B fake door). No client can read or delete it; kept up to 12 months; the owner deletes an address straight away on request to welcome@am-i-ready.com (no automatic deletion job yet: the owner purges rows older than 12 months by hand) | Email only |
+| Page path, referrer (raw `document.referrer`), user agent, random tab session id, user_id for signed-in legacy accounts | `page_views` table, written by `hooks/usePageTracking.ts` on every route for every visitor | Page usage (legitimate interest). Kept up to 12 months, purged by hand (no automatic job yet) | No answers, no email |
 | Email, card and billing details | Stripe | Payment; we never see the card | Held by Stripe |
 | Email address, receipt, unlock link (no PDF, no answers) | Resend | Purchase email | Email only |
-| Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, and per event only: section number and, when the visitor used "Skip", `skipped: "true"` (`builder_section_completed`; it says a section was left to fill in by hand, never what was in it), question key and yes/no (`survey_answered`), price paid (`purchase`); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) | No |
+| Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, and per event only: section number and, when the visitor used "Skip", `skipped: "true"` (`builder_section_completed`; it says a section was left to fill in by hand, never what was in it), question key and yes/no (`survey_answered`), price paid (`purchase`); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers. IP address and user agent reach Plausible with each request and are used to count unique visitors, not stored | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) | No |
 | Conversion value and currency on `purchase`, the page path without query (no referrer, no automatic page views), plus what the Google tag collects itself on every page once loaded (a Google advertising cookie, IP address, browser details, ad click id) | Google Ads, only when the build sets `VITE_GOOGLE_ADS_CONVERSION` **and** the visitor accepted the cookie banner (`amiready.consent.ads.v1` in local storage) | Which ad brought a buyer | No answer from the funnel; the cookie is why consent is asked |
 
 Nothing else from the funnel may be sent. In particular: no builder field, no
@@ -70,7 +71,6 @@ the v1.1 funnel has no accounts, so new users never reach them.
 | Plan wizard v2 | `premium_plans` | Ciphertext when encrypted; legacy rows plaintext; context sent to AI | `lib/planWizard2Store.ts`, `planWizard2/PlanWizard2.tsx` |
 | Panic contacts and scenarios | `panic_contacts`, `panic_scenarios` | **Yes** | `hooks/usePanicSetup.ts` |
 | Export metadata (type, locale) | `exports` | No content | `pages/premium/RedFolder.tsx` |
-| Page path, referrer, user agent, session id | `page_views` | No answers | `hooks/usePageTracking.ts` |
 
 The plaintext rows above are not justified for the v1.1 funnel. They are
 listed so that nobody reuses these modules in `src/funnel/` and so that the

@@ -1612,3 +1612,6 @@ Things only the owner can do. Each unblocks the task named.
 - [ ] Real-phone airplane mode test, iPhone and Android (B-05)
 - [ ] Legal review of the privacy policy and of the panic button terms, which
       must say the app does not replace emergency services (S-05)
+- [ ] Purge `leads`, `waitlist` and `page_views` rows older than 12 months,
+      first by 2027-12-15 and then monthly, until an automatic job exists
+      (privacy policy, C15b)

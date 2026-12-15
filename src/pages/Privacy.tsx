@@ -1,328 +1,235 @@
 import Navbar from "@/components/Navbar";
+import { useState } from "react";
 import Footer from "@/components/Footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield, Database, Lock, Globe, Mail, FileText, Clock, UserCheck } from "lucide-react";
+import { adsConsent, setAdsConsent } from "@/analytics/googleAds";
+
+/**
+ * Privacy policy for the Red Folder v1.1 (C15b). Every line must match the
+ * code and docs/data-inventory.md (CLAUDE.md: "What the app says about
+ * privacy and offline matches what the code does").
+ */
+const CONTACT = "welcome@am-i-ready.com";
+
+const h2 = "text-xl font-semibold text-ink md:text-2xl";
+const section = "border-t border-rule-strong pt-6";
+const p = "mt-3 text-base leading-7 text-ink-muted";
+
+const STORED: { data: string; why: string; basis: string; kept: string }[] = [
+  {
+    data: "Purchase: your email, the Stripe payment session id, the time of payment, your market (NL, UK or US) and a random unlock token",
+    why: "To confirm your payment, unlock the download, send your receipt and the link to unlock it on another device, and help you if something goes wrong",
+    basis: "Contract (Art. 6(1)(b)); legal obligation for tax records (Art. 6(1)(c))",
+    kept: "As long as tax law requires us to keep sales records (7 years in the Netherlands)",
+  },
+  {
+    data: "Supply list email (optional): your email, country and household size (a number)",
+    why: "To email you the 72-hour supply list you asked for, at most once a day",
+    basis: "Consent (Art. 6(1)(a)): you type your email and ask for it",
+    kept: `Up to 12 months, or deleted straight away when you ask at ${CONTACT}`,
+  },
+  {
+    data: "Waitlist (optional): your email",
+    why: "To tell you if the yearly review service goes live. Nothing is charged",
+    basis: "Consent (Art. 6(1)(a))",
+    kept: `Up to 12 months, or deleted straight away when you ask at ${CONTACT}`,
+  },
+  {
+    data: "Survey after purchase (optional): which question, and yes or no. Stored with your purchase, so it is linked to your email. The same yes or no also goes to Plausible, without your email",
+    why: "To decide what to build next",
+    basis: "Legitimate interest (Art. 6(1)(f))",
+    kept: "As long as your purchase record. Never linked to anything in your folder",
+  },
+  {
+    data: "Page views: the page address, the address you came from, your browser type, a random id that lasts for the browser tab, and your account id if you are signed in to the earlier app",
+    why: "To see which pages are used. It contains no answers and no email",
+    basis: "Legitimate interest (Art. 6(1)(f))",
+    kept: "Up to 12 months",
+  },
+];
+
+const ON_DEVICE = [
+  "Your household check answers and everything you type in the Red Folder builder",
+  "The Red Folder PDF itself, which is made in your browser",
+  "Which builder section you were on, and the answers to the two survey questions you already gave",
+  "Your unlock token and purchase number, so this device can download the PDF again",
+  "For the length of a visit (session storage): your market, the campaign tags (UTM) of the link you came from, and the random page-view id",
+  "Your choice on the cookie banner, if it was shown",
+];
+
+/** Lets a visitor who accepted the Google Ads cookie take it back. */
+function AdsConsentControl() {
+  const [consent, setConsent] = useState(() => adsConsent());
+  if (consent !== "granted") return null;
+  return (
+    <p className={p}>
+      You accepted the Google Ads cookie.{" "}
+      <button
+        type="button"
+        className="min-h-11 text-ink underline underline-offset-4"
+        onClick={() => {
+          setAdsConsent("denied");
+          setConsent("denied");
+        }}
+      >
+        Withdraw consent
+      </button>
+      . Nothing more is sent to Google, and the tag is gone after you reload. To remove the cookie already set, delete
+      Google's cookies for this site in your browser settings.
+    </p>
+  );
+}
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="flex min-h-[100dvh] flex-col bg-paper text-ink">
       <Navbar />
-      
-      <main className="flex-1 py-12 px-4">
-        <div className="container mx-auto max-w-4xl">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
-              <Shield className="h-4 w-4" />
-              GDPR Compliant
-            </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Privacy Policy
-            </h1>
-            <p className="text-muted-foreground">
-              Last updated: November 2026
+      <main className="mx-auto w-full max-w-[760px] flex-1 px-4 py-10 md:py-16">
+        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Last updated: 15 December 2026</p>
+        <h1 className="mt-3 text-[30px] font-semibold leading-[1.15] tracking-[-0.015em] md:text-[44px]">Privacy policy</h1>
+        <p className={p}>
+          The Red Folder is made in your browser. What you type about your household stays on your device. This page says
+          exactly what reaches our servers, why, and for how long.
+        </p>
+
+        <div className="mt-10 space-y-10">
+          <section className={section}>
+            <h2 className={h2}>Your answers and your PDF never reach us</h2>
+            <p className={p}>
+              Your household check answers, everything you type in the Red Folder builder (names, dates of birth, allergies,
+              medication, contacts, meeting points, document locations, house instructions, your home address) and the PDF
+              made from them are created and kept in your browser on this device. They are never sent to our servers, to
+              analytics or to an advertiser. If you clear your browser data, they are gone; we cannot recover them.
             </p>
-          </div>
+            <p className={p}>
+              The only exception is one you choose: if you ask us to email you the 72-hour supply list, we receive your email,
+              your country and your household size (a number), so we can send the list sized for your household.
+            </p>
+          </section>
 
-          <div className="space-y-8">
-            {/* Controller */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-primary" />
-                  Data Controller
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="prose prose-sm dark:prose-invert max-w-none">
-                <p>
-                  <strong>am-i-ready.com</strong> is the data controller for personal data collected through this service.
-                </p>
-                <p>
-                  For any privacy-related inquiries, please contact us at:{" "}
-                  <a href="mailto:privacy@am-i-ready.com" className="text-primary hover:underline">
-                    privacy@am-i-ready.com
-                  </a>
-                </p>
-              </CardContent>
-            </Card>
+          <section className={section}>
+            <h2 className={h2}>What we store on our servers</h2>
+            <p className={p}>Our database runs on Supabase. It holds only this:</p>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-rule-strong font-mono text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+                    <th className="py-2 pr-4 font-medium">Data</th>
+                    <th className="py-2 pr-4 font-medium">Why</th>
+                    <th className="py-2 pr-4 font-medium">Legal basis (GDPR)</th>
+                    <th className="py-2 font-medium">How long</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {STORED.map((row) => (
+                    <tr key={row.data} className="border-b border-rule align-top">
+                      <td className="py-3 pr-4 text-ink">{row.data}</td>
+                      <td className="py-3 pr-4 text-ink-muted">{row.why}</td>
+                      <td className="py-3 pr-4 text-ink-muted">{row.basis}</td>
+                      <td className="py-3 text-ink-muted">{row.kept}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className={p}>
+              Like any website, our host and our server functions receive your IP address and browser type with each request,
+              to deliver the page and protect the service. We do not store them in the tables above.
+            </p>
+          </section>
 
-            {/* Data Collected */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Database className="h-5 w-5 text-primary" />
-                  Data We Collect & Legal Basis
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b">
-                        <th className="text-left py-2 font-medium">Category</th>
-                        <th className="text-left py-2 font-medium">Data</th>
-                        <th className="text-left py-2 font-medium">Legal Basis (GDPR)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      <tr>
-                        <td className="py-2">Account</td>
-                        <td className="py-2 text-muted-foreground">Email, password (optional)</td>
-                        <td className="py-2 text-muted-foreground">Contract (Art. 6.1.b)</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2">Profile</td>
-                        <td className="py-2 text-muted-foreground">Country, timezone, language</td>
-                        <td className="py-2 text-muted-foreground">Contract (Art. 6.1.b)</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2">Risk Assessment</td>
-                        <td className="py-2 text-muted-foreground">City, quiz answers, score</td>
-                        <td className="py-2 text-muted-foreground">Legitimate Interest (Art. 6.1.f)</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2">Supplies Plan</td>
-                        <td className="py-2 text-muted-foreground">Household size, dietary needs</td>
-                        <td className="py-2 text-muted-foreground">Legitimate Interest (Art. 6.1.f)</td>
-                      </tr>
-                      <tr className="bg-amber-50 dark:bg-amber-950/30">
-                        <td className="py-2 font-medium">Vault (Premium)</td>
-                        <td className="py-2 text-muted-foreground">IDs, medical info, contacts, financial data</td>
-                        <td className="py-2 font-medium text-amber-700 dark:text-amber-400">Explicit Consent (Art. 9.2.a)</td>
-                      </tr>
-                      <tr className="bg-amber-50 dark:bg-amber-950/30">
-                        <td className="py-2 font-medium">Panic Contacts</td>
-                        <td className="py-2 text-muted-foreground">Third-party name, phone, email</td>
-                        <td className="py-2 font-medium text-amber-700 dark:text-amber-400">Consent + Vital Interest (Art. 6.1.d)</td>
-                      </tr>
-                      <tr>
-                        <td className="py-2">Payments</td>
-                        <td className="py-2 text-muted-foreground">Processed via Stripe</td>
-                        <td className="py-2 text-muted-foreground">Contract (Art. 6.1.b)</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
+          <section className={section}>
+            <h2 className={h2}>What stays in your browser</h2>
+            <ul className="mt-3 border-t border-rule">
+              {ON_DEVICE.map((item) => (
+                <li key={item} className="border-b border-rule py-2.5 text-base leading-7 text-ink-muted">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className={p}>
+              This is ordinary browser storage, not encrypted: anyone who can use this browser profile can read it. Fill in
+              the Red Folder on your own device.
+            </p>
+          </section>
 
-            {/* Sensitive Data */}
-            <Card className="border-amber-200 dark:border-amber-900">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                  <Lock className="h-5 w-5" />
-                  Special Category Data (Article 9)
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  The <strong>Vault</strong> feature allows you to store sensitive personal data including:
-                </p>
-                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1 ml-4">
-                  <li>Health information (allergies, medications, medical conditions)</li>
-                  <li>Identity documents (passport, ID numbers)</li>
-                  <li>Financial information (insurance, account details)</li>
-                </ul>
-                <div className="bg-green-50 dark:bg-green-950/30 p-4 rounded-lg border border-green-200 dark:border-green-900">
-                  <h4 className="font-semibold text-green-800 dark:text-green-400 mb-2">Zero-Knowledge Encryption</h4>
-                  <p className="text-sm text-green-700 dark:text-green-300">
-                    All Vault data is encrypted on your device using AES-GCM encryption with your personal passphrase 
-                    before being stored. Our servers <strong>never</strong> receive or store your data in readable form. 
-                    If you lose your passphrase, we cannot recover your data.
-                  </p>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Before using the Vault, you will be asked to provide <strong>explicit consent</strong> to process 
-                  this sensitive data under GDPR Article 9.
-                </p>
-              </CardContent>
-            </Card>
+          <section className={section}>
+            <h2 className={h2}>Analytics and cookies</h2>
+            <p className={p}>
+              We count page views and funnel steps with Plausible. It sets no cookies. Each request carries your IP address
+              and browser type, which Plausible uses to count unique visitors without storing them. It receives the page
+              address without its query (only campaign tags are kept), the other website you came from (its domain only),
+              your market, how far you scrolled and how long you stayed, and for some steps a section number and whether you
+              chose to fill that section in by hand, a survey yes or no, or the price paid. Never an answer from your folder.
+            </p>
+            <p className={p}>
+              Google Ads is used only if you accept our cookie banner. Then the Google tag loads on our pages, sets a Google
+              advertising cookie, receives the page address without its query, your IP address, your browser details and,
+              if you came from an ad, its click id, and is told when a purchase completes (its value and currency). It never
+              receives your answers or your email. If you decline, nothing is sent to Google.
+            </p>
+            <AdsConsentControl />
+            <p className={p}>We do not use Google Analytics, a Facebook or Meta pixel, or any other tracker.</p>
+          </section>
 
-            {/* Third-Party Sharing */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Globe className="h-5 w-5 text-primary" />
-                  Third-Party Services
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="p-4 rounded-lg bg-muted/50">
-                    <h4 className="font-semibold mb-2">Stripe</h4>
-                    <p className="text-sm text-muted-foreground">
-                      Payment processing. We do not store your card details. 
-                      See <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Stripe's Privacy Policy</a>.
-                    </p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-muted/50">
-                    <h4 className="font-semibold mb-2">Resend</h4>
-                    <p className="text-sm text-muted-foreground">
-                      Transactional emails only (login links, receipts, emergency alerts). 
-                      Your email is shared to deliver these messages.
-                    </p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-muted/50">
-                    <h4 className="font-semibold mb-2">AI Plan Generation</h4>
-                    <p className="text-sm text-muted-foreground">
-                      When generating preparedness plans, anonymized inputs are sent to our AI provider. 
-                      No personally identifiable information is included.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <section className={section}>
+            <h2 className={h2}>Who processes data for us</h2>
+            <ul className="mt-3 border-t border-rule">
+              {[
+                ["Stripe", "Takes your payment. We never see your card details."],
+                ["Resend", "Sends your receipt and unlock link and the supply list; if the yearly service goes live, one notice to the waitlist."],
+                ["Supabase", "Hosts our database and the server functions above."],
+                ["Cloudflare", "Hosts the website."],
+                ["Plausible", "Cookieless analytics, as above."],
+                ["Google", "Ads conversion only, and only after you accept the cookie banner."],
+              ].map(([name, what]) => (
+                <li key={name} className="flex gap-4 border-b border-rule py-2.5 text-base leading-7">
+                  <span className="w-28 shrink-0 font-medium text-ink">{name}</span>
+                  <span className="text-ink-muted">{what}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-            {/* Local Storage */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Database className="h-5 w-5 text-primary" />
-                  Local Storage & Cookies
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  am-i-ready.com is designed as an <strong>offline-first</strong> application. We store data locally on your device:
-                </p>
-                <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1 ml-4">
-                  <li>Encrypted Vault data (IndexedDB) for offline access</li>
-                  <li>Quiz drafts and progress (localStorage)</li>
-                  <li>UI preferences like language and theme (localStorage)</li>
-                  <li>Authentication session tokens (essential cookies)</li>
-                </ul>
-                <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900">
-                  <p className="text-sm text-green-700 dark:text-green-300">
-                    <strong>Cookieless analytics by default.</strong> We count page views and funnel
-                    steps with Plausible, which sets no cookies and records no personal data. We do not use
-                    Google Analytics or Facebook Pixel. Only if you accept the cookie banner do we load the
-                    Google Ads tag on our pages. It sets a Google advertising cookie, receives the page address
-                    (without its query) and your IP address, and is told when a purchase completes (its value
-                    and currency, never your answers). Your answers and your Red Folder never
-                    leave your browser, except the household size and country you send if you ask us to
-                    email you the supply list.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+          <section className={section}>
+            <h2 className={h2}>Your rights</h2>
+            <p className={p}>
+              Under the GDPR you can ask for a copy of the data we hold about you, ask us to correct or delete it, object to
+              processing based on legitimate interest, and withdraw consent at any time (for the Google Ads cookie, with the
+              withdraw link above, which appears once you have accepted). Email{" "}
+              <a href={`mailto:${CONTACT}`} className="text-ink underline underline-offset-4">
+                {CONTACT}
+              </a>{" "}
+              from the address concerned. We delete supply-list and waitlist emails straight away on request. You can also
+              complain to your data protection authority (in the Netherlands, the Autoriteit Persoonsgegevens).
+            </p>
+          </section>
 
-            {/* Data Retention */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5 text-primary" />
-                  Data Retention
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex justify-between py-2 border-b">
-                  <span className="text-sm">Account data</span>
-                  <span className="text-sm text-muted-foreground">While account is active</span>
-                </div>
-                <div className="flex justify-between py-2 border-b">
-                  <span className="text-sm">Assessments & Plans</span>
-                  <span className="text-sm text-muted-foreground">While account is active</span>
-                </div>
-                <div className="flex justify-between py-2 border-b">
-                  <span className="text-sm">Cloud backups</span>
-                  <span className="text-sm text-muted-foreground">90 days after account deletion</span>
-                </div>
-                <div className="flex justify-between py-2">
-                  <span className="text-sm">Payment records (Stripe)</span>
-                  <span className="text-sm text-muted-foreground">Per Stripe's retention policy</span>
-                </div>
-              </CardContent>
-            </Card>
+          <section className={section}>
+            <h2 className={h2}>If you had an account on the earlier version</h2>
+            <p className={p}>
+              The earlier account-based app is no longer offered or linked from this site. If you created an account
+              before, it may hold your risk check answers, supply plans, encrypted vault and plans, and emergency contacts;
+              risk check answers were sent to an AI provider to write your results. That data stays while the account
+              exists. Email{" "}
+              <a href={`mailto:${CONTACT}`} className="text-ink underline underline-offset-4">
+                {CONTACT}
+              </a>{" "}
+              to have it deleted.
+            </p>
+          </section>
 
-            {/* Your Rights */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserCheck className="h-5 w-5 text-primary" />
-                  Your GDPR Rights
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Under the General Data Protection Regulation, you have the following rights:
-                </p>
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="p-3 rounded-lg bg-muted/50">
-                    <h4 className="font-medium text-sm">Right of Access</h4>
-                    <p className="text-xs text-muted-foreground">Request a copy of your personal data</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/50">
-                    <h4 className="font-medium text-sm">Right to Rectification</h4>
-                    <p className="text-xs text-muted-foreground">Correct inaccurate personal data</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/50">
-                    <h4 className="font-medium text-sm">Right to Erasure</h4>
-                    <p className="text-xs text-muted-foreground">Request deletion of your data</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/50">
-                    <h4 className="font-medium text-sm">Right to Portability</h4>
-                    <p className="text-xs text-muted-foreground">Export your data in a machine-readable format</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/50">
-                    <h4 className="font-medium text-sm">Right to Object</h4>
-                    <p className="text-xs text-muted-foreground">Object to processing based on legitimate interest</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-muted/50">
-                    <h4 className="font-medium text-sm">Withdraw Consent</h4>
-                    <p className="text-xs text-muted-foreground">Withdraw consent at any time</p>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  To exercise any of these rights, please contact us at{" "}
-                  <a href="mailto:privacy@am-i-ready.com" className="text-primary hover:underline">
-                    privacy@am-i-ready.com
-                  </a>
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Panic Contacts */}
-            <Card className="border-amber-200 dark:border-amber-900">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                  <Mail className="h-5 w-5" />
-                  Third-Party Data (Emergency Contacts)
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  The Panic Button feature allows you to add emergency contacts (name, phone, email) who will be 
-                  notified in case of emergency.
-                </p>
-                <div className="bg-amber-50 dark:bg-amber-950/30 p-4 rounded-lg border border-amber-200 dark:border-amber-900">
-                  <p className="text-sm text-amber-800 dark:text-amber-200">
-                    <strong>Your responsibility:</strong> By adding emergency contacts, you confirm that you have 
-                    obtained their permission to share their details with am-i-ready.com. They may receive 
-                    notifications containing your location and selected emergency information.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Contact */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Contact Us</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
-                  If you have any questions about this Privacy Policy or our data practices, please contact:
-                </p>
-                <p className="mt-2">
-                  <a href="mailto:privacy@am-i-ready.com" className="text-primary hover:underline">
-                    privacy@am-i-ready.com
-                  </a>
-                </p>
-              </CardContent>
-            </Card>
-          </div>
+          <section className={section}>
+            <h2 className={h2}>Contact</h2>
+            <p className={p}>
+              am-i-ready.com is the data controller. Questions about this policy:{" "}
+              <a href={`mailto:${CONTACT}`} className="text-ink underline underline-offset-4">
+                {CONTACT}
+              </a>
+              .
+            </p>
+          </section>
         </div>
       </main>
-
       <Footer />
     </div>
   );

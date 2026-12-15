@@ -70,7 +70,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
                 </Link>
               </li>
               <li>
-                <a href="mailto:privacy@am-i-ready.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                <a href="mailto:welcome@am-i-ready.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">
                   Contact
                 </a>
               </li>

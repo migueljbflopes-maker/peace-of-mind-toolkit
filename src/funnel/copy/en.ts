@@ -198,7 +198,7 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
     },
     {
       q: "Where is my data stored?",
-      a: "Your answers and your PDF are created and kept on this device. We only keep your email and payment receipt, and your household size and country if you ask us to email you the supply list. Switch off Wi-Fi after the page loads if you want to check.",
+      a: "Your answers and your PDF are created and kept on this device. We keep your email and purchase record, your survey answers if you give them, your email if you join the waitlist, your household size and country if you ask us to email you the supply list, and a record of the pages visited. See the privacy policy. Switch off Wi-Fi after the page loads if you want to check.",
     },
     {
       q: "Do I need an account?",
@@ -249,7 +249,7 @@ export const CONTINUITY = {
   joined: (email: string) => `Thanks. We'll email ${email} when it's live. Nothing was charged.`,
   failed: "That didn't save. Check your connection and try again.",
   invalid: "Please enter a valid email address.",
-  waitlistNote: "We keep only this email, to tell you when it's live, and delete the list when this test ends. Email privacy@am-i-ready.com to be removed sooner.",
+  waitlistNote: "We keep only this email, to tell you if it goes live, for up to 12 months. Email welcome@am-i-ready.com and we delete it straight away.",
   back: "Back",
 };
 
