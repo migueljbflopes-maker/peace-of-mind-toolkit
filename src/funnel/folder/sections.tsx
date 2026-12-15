@@ -160,3 +160,43 @@ export function PlansSection({ folder, onChange }: SectionProps) {
     </div>
   );
 }
+
+/** Section 4: where the original documents are, and what to copy. */
+export function DocumentsSection({ folder, onChange }: SectionProps) {
+  const set = (patch: Partial<Folder["documents"]>) => onChange({ ...folder, documents: { ...folder.documents, ...patch } });
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Write down where things are. Don't type document numbers here: the folder says where to find them.
+      </p>
+      <Field
+        label="Where the originals are"
+        multiline
+        value={folder.documents.originalsLocation}
+        onChange={(originalsLocation) => set({ originalsLocation })}
+        placeholder="e.g. passports and insurance policies in the grey box, top shelf of the bedroom wardrobe"
+      />
+      <Field
+        label="What to copy and keep in the folder"
+        multiline
+        value={folder.documents.copies}
+        onChange={(copies) => set({ copies })}
+        placeholder="e.g. passports, health insurance cards, home insurance policy, prescriptions"
+      />
+    </div>
+  );
+}
+
+/** Section 5: the house, for whoever is home when something goes wrong. */
+export function HouseSection({ folder, onChange }: SectionProps) {
+  const set = (patch: Partial<Folder["house"]>) => onChange({ ...folder, house: { ...folder.house, ...patch } });
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">For whoever is home, including a neighbour or a babysitter.</p>
+      <Field label="Water shut-off" value={folder.house.water} onChange={(water) => set({ water })} placeholder="e.g. under the stairs, blue tap" />
+      <Field label="Gas shut-off" value={folder.house.gas} onChange={(gas) => set({ gas })} placeholder="e.g. next to the meter in the hall cupboard" />
+      <Field label="Fuse box" value={folder.house.fuseBox} onChange={(fuseBox) => set({ fuseBox })} placeholder="e.g. meter cupboard by the front door" />
+      <Field label="Notes" multiline value={folder.house.notes} onChange={(notes) => set({ notes })} placeholder="e.g. spare key with the neighbours at number 12" />
+    </div>
+  );
+}

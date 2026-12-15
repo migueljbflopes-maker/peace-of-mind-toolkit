@@ -66,3 +66,58 @@ test("sections 1 to 3: people, contacts and plans, kept after a reload and never
     expect(traffic.filter((line) => decodeURIComponent(line).includes(typed))).toEqual([]);
   }
 });
+
+test("sections 4 and 5, then the folder goes on to the preview", async ({ page }) => {
+  await start(page);
+  const traffic = recordTraffic(page);
+  await page.addInitScript(() => localStorage.setItem("amiready.funnel.folder.section.v1", "3"));
+  await page.goto("/folder");
+
+  await expect(page.getByText("Section 4/5")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
+  await page.getByLabel("Where the originals are").fill("Grey box, top shelf of the wardrobe");
+  await page.getByLabel("What to copy and keep in the folder").fill("Passports, insurance cards");
+  await nextSection(page).click();
+
+  await expect(page.getByText("Section 5/5")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "House" })).toBeVisible();
+  await page.getByLabel("Water shut-off").fill("Under the stairs, blue tap");
+  await page.getByLabel("Gas shut-off").fill("By the meter");
+  await page.getByLabel("Fuse box").fill("Hall cupboard");
+  await page.getByLabel("Notes").fill("Spare key at number 12");
+  await expect(nextSection(page)).toHaveCount(0);
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("amiready.funnel.folder.v1") ?? "{}"));
+  expect(stored.documents).toEqual({ originalsLocation: "Grey box, top shelf of the wardrobe", copies: "Passports, insurance cards" });
+  expect(stored.house).toEqual({ water: "Under the stairs, blue tap", gas: "By the meter", fuseBox: "Hall cupboard", notes: "Spare key at number 12" });
+
+  await page.getByRole("button", { name: "Preview my Red Folder" }).click();
+  await expect(page).toHaveURL(/\/preview$/);
+  // C9 builds the real preview; until then the page says so, and is no 404.
+  await expect(page.getByText("Page not found")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your Red Folder is saved on this device" })).toBeVisible();
+
+  for (const typed of ["wardrobe", "blue tap", "number 12", "Hall cupboard"]) {
+    expect(traffic.filter((line) => decodeURIComponent(line).includes(typed))).toEqual([]);
+  }
+});
+
+test("with no network after a first visit, the builder opens, saves and survives a reload", async ({ page, context }) => {
+  await start(page);
+  await page.goto("/");
+  await expect(page.locator("h1").first()).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker?.ready.then(() => undefined));
+
+  await context.setOffline(true);
+  const offline = await context.newPage();
+  const errors: string[] = [];
+  offline.on("pageerror", (e) => errors.push(e.message));
+  await offline.goto("/folder");
+  await expect(offline.getByText("Section 1/5")).toBeVisible({ timeout: 5000 });
+  await offline.getByRole("group", { name: "Person 1" }).getByLabel("Full name").fill("Anna Jansen");
+  await expect(offline.getByRole("status")).toHaveText(/Saved on this device only/);
+
+  await offline.reload();
+  await expect(offline.getByRole("group", { name: "Person 1" }).getByLabel("Full name")).toHaveValue("Anna Jansen");
+  expect(errors).toEqual([]);
+});

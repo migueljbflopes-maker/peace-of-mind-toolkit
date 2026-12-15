@@ -10,11 +10,26 @@ import { loadFolder, saveFolder } from "../folderStorage";
 import { loadCheck } from "../storage";
 import { isCheckComplete } from "../householdCheck";
 import { householdSize } from "../supplyList";
-import { RESULT_PATH } from "../paths";
-import { ContactsSection, PeopleSection, PlansSection, type SectionProps } from "../folder/sections";
+import { PREVIEW_PATH, RESULT_PATH } from "../paths";
+import {
+  ContactsSection,
+  DocumentsSection,
+  HouseSection,
+  PeopleSection,
+  PlansSection,
+  type SectionProps,
+} from "../folder/sections";
 
-/** The sections built so far, in Board order (docs/BOARD_DECISIONS.md 3.3). */
-const SECTION_VIEWS: ((props: SectionProps) => JSX.Element)[] = [PeopleSection, ContactsSection, PlansSection];
+/** The five sections, in Board order (docs/BOARD_DECISIONS.md 3.3). */
+const SECTION_VIEWS: ((props: SectionProps) => JSX.Element)[] = [
+  PeopleSection,
+  ContactsSection,
+  PlansSection,
+  DocumentsSection,
+  HouseSection,
+];
+
+export const FINISH_LABEL = "Preview my Red Folder";
 
 const TOTAL = SECTIONS.length;
 const SECTION_KEY = "amiready.funnel.folder.section.v1";
@@ -80,12 +95,10 @@ export default function FolderPage() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back
           </Button>
-          {hasNext && (
-            <Button className="flex-1 h-12" onClick={() => setIndex(index + 1)}>
-              Next section
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          )}
+          <Button className="flex-1 h-12" onClick={() => (hasNext ? setIndex(index + 1) : navigate(PREVIEW_PATH))}>
+            {hasNext ? "Next section" : FINISH_LABEL}
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
         </div>
 
         <p role="status" className="text-xs text-center mt-4 text-muted-foreground">

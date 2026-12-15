@@ -2,3 +2,4 @@
 export const START_PATH = "/start";
 export const RESULT_PATH = "/result";
 export const FOLDER_PATH = "/folder";
+export const PREVIEW_PATH = "/preview";
