@@ -562,6 +562,30 @@ export type Database = {
         }
         Relationships: []
       }
+      leads: {
+        Row: {
+          country: string
+          created_at: string
+          email: string
+          household_size: number
+          id: string
+        }
+        Insert: {
+          country: string
+          created_at?: string
+          email: string
+          household_size: number
+          id?: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          email?: string
+          household_size?: number
+          id?: string
+        }
+        Relationships: []
+      }
       news_domain_allowlist: {
         Row: {
           domain: string

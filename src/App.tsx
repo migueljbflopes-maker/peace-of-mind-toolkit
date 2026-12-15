@@ -26,7 +26,8 @@ import Dashboard from "./pages/Dashboard";
 
 import NotFound from "./pages/NotFound";
 import StartPage from "./funnel/pages/StartPage";
-import { START_PATH } from "./funnel/paths";
+import ResultPage from "./funnel/pages/ResultPage";
+import { RESULT_PATH, START_PATH } from "./funnel/paths";
 
 // Lazy loaded: less-visited routes
 const Vault = lazy(() => import("./pages/premium/Vault"));
@@ -109,6 +110,7 @@ const App = () => (
                 <Route path="/library" element={<Library />} />
                 <Route path="/tips" element={<Tips />} />
                 <Route path={START_PATH} element={<StartPage />} />
+                <Route path={RESULT_PATH} element={<ResultPage />} />
                 <Route path="/tools/risk" element={<RiskCalculator />} />
                 <Route path="/tools/supplies" element={<SuppliesPlanner />} />
                 <Route path="/login" element={<Auth />} />
