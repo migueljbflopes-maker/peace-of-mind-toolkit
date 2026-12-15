@@ -49,12 +49,12 @@ test("without a finished check, /result sends the visitor to /start", async ({ p
   await expect(page).toHaveURL(/\/start$/);
 });
 
-test("the optional email sends email, country and household size, and nothing else", async ({ page }) => {
+test("the optional email sends email, country, household size and market, and nothing else", async ({ page }) => {
   await withCheck(page, FAMILY);
   const bodies: unknown[] = [];
-  await page.route("**/rest/v1/leads**", async (route) => {
+  await page.route("**/functions/v1/send-supply-list", async (route) => {
     bodies.push(route.request().postDataJSON());
-    await route.fulfill({ status: 201, body: "" });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, sent: true }) });
   });
   await page.goto("/result");
 
@@ -65,15 +65,35 @@ test("the optional email sends email, country and household size, and nothing el
 
   await page.getByLabel(/Email me this supply list/).fill("jansen@example.nl");
   await page.getByRole("button", { name: "Email me this list" }).click();
-  await expect(page.getByRole("status")).toContainText("jansen@example.nl");
-  // No code sends that email yet (CLAUDE.md: claims match the code).
-  await expect(page.getByRole("status")).not.toContainText("We'll email");
-  expect(bodies).toEqual([{ email: "jansen@example.nl", country: "NL", household_size: 4 }]);
+  await expect(page.getByRole("status")).toHaveText("We've emailed this list to jansen@example.nl. Check your inbox, and the spam folder.");
+  expect(bodies).toEqual([{ email: "jansen@example.nl", country: "NL", householdSize: 4, market: "nl" }]);
+});
+
+test("when the email could not be sent, the page says so instead of 'emailed'", async ({ page }) => {
+  await withCheck(page, FAMILY);
+  await page.route("**/functions/v1/send-supply-list", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, sent: false, reason: "unavailable" }) }),
+  );
+  await page.goto("/result");
+  await page.getByLabel(/Email me this supply list/).fill("jansen@example.nl");
+  await page.getByRole("button", { name: "Email me this list" }).click();
+  await expect(page.getByRole("status")).toHaveText("We saved jansen@example.nl, but the email could not be sent right now. Print the list above to keep it.");
+});
+
+test("a repeat within 24 hours of an accepted send says it was already emailed", async ({ page }) => {
+  await withCheck(page, FAMILY);
+  await page.route("**/functions/v1/send-supply-list", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, sent: false, reason: "recent" }) }),
+  );
+  await page.goto("/result");
+  await page.getByLabel(/Email me this supply list/).fill("jansen@example.nl");
+  await page.getByRole("button", { name: "Email me this list" }).click();
+  await expect(page.getByRole("status")).toHaveText("We already emailed this list to jansen@example.nl in the last 24 hours. Check your inbox, and the spam folder.");
 });
 
 test("a failed save says so and keeps the form", async ({ page }) => {
   await withCheck(page, FAMILY);
-  await page.route("**/rest/v1/leads**", (route) => route.fulfill({ status: 500, body: "{}" }));
+  await page.route("**/functions/v1/send-supply-list", (route) => route.fulfill({ status: 500, body: "{}" }));
   await page.goto("/result");
   await page.getByLabel(/Email me this supply list/).fill("jansen@example.nl");
   await page.getByRole("button", { name: "Email me this list" }).click();

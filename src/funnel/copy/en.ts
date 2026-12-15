@@ -41,8 +41,9 @@ export const RESULT = {
   emailPlaceholder: "you@example.com",
   emailButton: "Email me this list",
   emailSending: "Sending…",
-  emailSaved: (email: string) =>
-    `Thanks, we've saved ${email}. Email delivery is not switched on yet, so print the list above to keep it now.`,
+  emailSent: (email: string) => `We've emailed this list to ${email}. Check your inbox, and the spam folder.`,
+  emailRecent: (email: string) => `We already emailed this list to ${email} in the last 24 hours. Check your inbox, and the spam folder.`,
+  emailNotSent: (email: string) => `We saved ${email}, but the email could not be sent right now. Print the list above to keep it.`,
   emailRetry: "That didn't go through. Please try again.",
   emailInvalid: "Please enter a valid email address.",
 };

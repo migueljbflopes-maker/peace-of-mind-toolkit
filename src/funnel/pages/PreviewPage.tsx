@@ -48,7 +48,7 @@ export default function PreviewPage({ checkoutEnabled = FLAGS.redFolderCheckout 
   const checkout = async () => {
     if (!checkoutEnabled) return;
     setState("opening");
-    const result = await startCheckout();
+    const result = await startCheckout(market.id);
     if (result.ok) window.location.assign(result.url);
     else setState("failed");
   };

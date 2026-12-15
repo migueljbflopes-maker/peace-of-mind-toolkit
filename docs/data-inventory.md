@@ -16,8 +16,10 @@ live in the browser's local storage on the device where they were typed.
 
 | Data | Where | Why | Sensitive? |
 |---|---|---|---|
-| Email, country, household size (number), created_at | `leads` table | Optional "Email me this supply list" on `/result`; the user types the email | Email only |
-| Email, Stripe Checkout Session id, paid_at, unlock token | `purchases` table | Server-verified unlock and the re-download link | Email only |
+| Email, country, household size (number), created_at, emailed_at | `leads` table, written by `send-supply-list` | Optional "Email me this supply list" on `/result`; the user types the email | Email only |
+| Email, household size, market (no other answer) | `send-supply-list` → Resend | The generic list for that household size, in the market's units; at most one email per address a day | Email only |
+| Email, Stripe Checkout Session id, paid_at, unlock token, market, receipt_sent_at | `purchases` table, written by `verify-purchase` | Server-verified unlock, the re-download link, and sending the receipt once | Email only |
+| Market, price shown (amount, currency) | `create-red-folder-checkout`; market also in the Checkout Session metadata | Charge the market's Stripe Price, and refuse if it differs from the price shown | No |
 | Purchase id, question key, yes/no | `survey_answers` table | Two one-click questions on `/success` | No |
 | Email, source, created_at | `waitlist` table | `/continuity/waitlist` | Email only |
 | Email, card and billing details | Stripe | Payment; we never see the card | Held by Stripe |
@@ -33,7 +35,8 @@ only).
 The market (`nl`, `uk` or `us`) is kept in the browser tab's session storage
 (`amiready.funnel.market.v1`) so the funnel keeps the price and units the
 visitor arrived with. It names a market, not the visitor. From C10 it is
-sent to Stripe as Checkout metadata and from C12 as a Plausible event
+sent to Stripe as Checkout metadata, to `send-supply-list` for the units
+of the emailed list (not stored), and from C12 as a Plausible event
 property; it is not sensitive.
 
 ## 2. Legacy app (account-based, behind flags during the sprint)

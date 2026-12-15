@@ -5,8 +5,10 @@
  * - Shown price: VITE_RED_FOLDER_PRICE_EUR at build time, default 29. Moving
  *   to €39 in week 2 is a build variable plus a new Stripe Price, not a code
  *   change.
- * - Charged price: the Stripe Price behind the STRIPE_PRICE_ID_PREMIUM secret.
- *   Both must change together.
+ * - Charged price: the Stripe Price behind the market's secret
+ *   (STRIPE_PRICE_ID_NL, _UK, _US). Both must change together: the checkout
+ *   function refuses to open a payment whose Stripe price differs from the
+ *   price this page showed (C10).
  */
 
 const DEFAULT_PRICE_EUR = 29;
@@ -56,8 +58,8 @@ const PRICE_GBP = parseWhole(import.meta.env.VITE_RED_FOLDER_PRICE_GBP, 25, "VIT
 const PRICE_USD = parseWhole(import.meta.env.VITE_RED_FOLDER_PRICE_USD, 29, "VITE_RED_FOLDER_PRICE_USD");
 
 /**
- * NL charges STRIPE_PRICE_ID_NL, falling back to STRIPE_PRICE_ID_PREMIUM
- * (the server decides; see create-red-folder-checkout).
+ * Each market charges the Stripe Price in its secret; the server picks it
+ * (supabase/functions/create-red-folder-checkout).
  */
 export const MARKET_PRICES: Record<MarketId, MarketPrice> = {
   nl: { currency: "EUR", amount: PRICE_EUR, label: PRICE_LABEL, stripePriceSecret: "STRIPE_PRICE_ID_NL" },

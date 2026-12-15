@@ -58,3 +58,13 @@ verify_jwt = false
 # price. See the header of supabase/functions/create-red-folder-checkout/index.ts.
 [functions.create-red-folder-checkout]
 verify_jwt = false
+
+# Public: authorized by a paid Stripe Checkout Session id or a 256-bit unlock
+# token. See the header of supabase/functions/verify-purchase/index.ts.
+[functions.verify-purchase]
+verify_jwt = false
+
+# Public: emails the generic supply list, one per address a day. See the
+# header of supabase/functions/send-supply-list/index.ts.
+[functions.send-supply-list]
+verify_jwt = false

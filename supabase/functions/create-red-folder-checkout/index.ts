@@ -1,14 +1,18 @@
 /**
  * create-red-folder-checkout — PUBLIC (no caller authentication, on purpose).
  *
- * It accepts no input and returns the URL of a Stripe Checkout Session for
- * one fixed price (secret STRIPE_PRICE_ID_PREMIUM). A caller can do nothing
- * with it but open a payment page for that price, so there is nothing to
- * authorize: the visitor has no account (docs/BOARD_DECISIONS.md 3.4). The
- * request body is ignored and nothing about the caller is stored or logged.
+ * Its only input is the market and the price the page showed
+ * (`{ "market": "uk", "amount": 25, "currency": "GBP" }`; an unknown market
+ * is "nl"). It refuses (409) when the Stripe price differs from the price
+ * shown. It returns the URL of a Stripe Checkout Session for that
+ * market's fixed price (secrets STRIPE_PRICE_ID_NL, _UK, _US). A caller can
+ * do nothing with it but open a payment page for one of those prices, so
+ * there is nothing to authorize: the visitor has no account
+ * (docs/BOARD_DECISIONS.md 3.4). Nothing about the caller is stored or logged.
  */
 import Stripe from "stripe";
-import { checkoutSessionParams } from "./session.ts";
+import { PRICE_SECRET, marketOf } from "../_shared/redFolder.ts";
+import { checkoutSessionParams, priceMatches, shownPriceOf } from "./session.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -22,8 +26,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   if (req.method !== "POST") return json({ error: "Use POST." }, 405);
 
+  const body = await req.json().catch(() => ({}));
+  const market = marketOf((body as { market?: unknown } | null)?.market);
   const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-  const priceId = Deno.env.get("STRIPE_PRICE_ID_PREMIUM");
+  const priceId = Deno.env.get(PRICE_SECRET[market]);
   const appUrl = Deno.env.get("APP_URL");
   if (!stripeKey || !priceId || !appUrl) {
     console.error("[create-red-folder-checkout] missing configuration");
@@ -32,7 +38,12 @@ Deno.serve(async (req) => {
 
   try {
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const session = await stripe.checkout.sessions.create(checkoutSessionParams({ priceId, appUrl }));
+    const price = await stripe.prices.retrieve(priceId);
+    if (!priceMatches(price, shownPriceOf(body))) {
+      console.error("[create-red-folder-checkout] shown price differs from the Stripe price", market);
+      return json({ error: "price_mismatch" }, 409);
+    }
+    const session = await stripe.checkout.sessions.create(checkoutSessionParams({ priceId, appUrl, market }));
     if (!session.url) throw new Error("no session url");
     return json({ url: session.url }, 200);
   } catch (error) {

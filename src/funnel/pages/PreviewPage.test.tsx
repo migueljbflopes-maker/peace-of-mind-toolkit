@@ -1,7 +1,7 @@
 /**
  * /preview with the checkout switched on (src/config/flags.ts
- * redFolderCheckout, off until C10-C11): the button asks for a Checkout
- * URL with no data and goes there, or says it could not.
+ * redFolderCheckout, off until C11): the button asks for a Checkout URL
+ * for the visitor's market and goes there, or says it could not.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -37,12 +37,12 @@ describe("PreviewPage checkout", () => {
     Object.defineProperty(window, "location", { value: { ...window.location, assign }, writable: true });
   });
 
-  it("asks for a Checkout URL with no arguments and goes there", async () => {
+  it("asks for a Checkout URL for the market and goes there", async () => {
     server.result = { ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" };
     renderPage(true);
     fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_1"));
-    expect(server.calls).toEqual([[]]);
+    expect(server.calls).toEqual([["nl"]]);
     expect(screen.getByText(/The PDF is made on this device after payment/)).toBeTruthy();
   });
 

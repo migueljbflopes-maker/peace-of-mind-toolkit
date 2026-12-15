@@ -10,7 +10,7 @@ import { COUNTRY_LIST } from "@/components/riskWizard/schema";
 import { isCheckComplete } from "../householdCheck";
 import { loadCheck } from "../storage";
 import { gaps, householdSize, supplyList } from "../supplyList";
-import { isValidEmail, saveLead } from "../leads";
+import { isValidEmail, sendSupplyList, type SupplyListResult } from "../leads";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket } from "../markets";
 import { RESULT } from "../copy/en";
@@ -25,6 +25,7 @@ export default function ResultPage() {
   const [check] = useState(() => loadCheck(market.defaultCountry));
   const [email, setEmail] = useState("");
   const [state, setState] = useState<EmailState>("idle");
+  const [outcome, setOutcome] = useState<SupplyListResult | null>(null);
 
   if (!isCheckComplete(check)) return <Navigate to={START_PATH} replace />;
 
@@ -41,7 +42,8 @@ export default function ResultPage() {
       return;
     }
     setState("sending");
-    const result = await saveLead({ email, country: check.country, householdSize: people });
+    const result = await sendSupplyList({ email, country: check.country, householdSize: people }, market.id);
+    setOutcome(result);
     setState(result.ok ? "sent" : "failed");
   };
 
@@ -131,7 +133,11 @@ export default function ResultPage() {
         <Card className="p-5 md:p-6 print:hidden">
           {state === "sent" ? (
             <p role="status" className="text-sm text-foreground">
-              {RESULT.emailSaved(email.trim())}
+              {outcome?.ok && outcome.sent
+                ? RESULT.emailSent(email.trim())
+                : outcome?.ok && "reason" in outcome && outcome.reason === "recent"
+                  ? RESULT.emailRecent(email.trim())
+                  : RESULT.emailNotSent(email.trim())}
             </p>
           ) : (
             <form onSubmit={submit} noValidate>

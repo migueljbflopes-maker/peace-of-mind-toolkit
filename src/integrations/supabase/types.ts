@@ -567,6 +567,7 @@ export type Database = {
           country: string
           created_at: string
           email: string
+          emailed_at: string | null
           household_size: number
           id: string
         }
@@ -574,6 +575,7 @@ export type Database = {
           country: string
           created_at?: string
           email: string
+          emailed_at?: string | null
           household_size: number
           id?: string
         }
@@ -581,6 +583,7 @@ export type Database = {
           country?: string
           created_at?: string
           email?: string
+          emailed_at?: string | null
           household_size?: number
           id?: string
         }
@@ -1041,6 +1044,39 @@ export type Database = {
         }
         Relationships: []
       }
+      purchases: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          market: string
+          paid_at: string
+          receipt_sent_at: string | null
+          stripe_session_id: string
+          unlock_token: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          market: string
+          paid_at: string
+          receipt_sent_at?: string | null
+          stripe_session_id: string
+          unlock_token: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          market?: string
+          paid_at?: string
+          receipt_sent_at?: string | null
+          stripe_session_id?: string
+          unlock_token?: string
+        }
+        Relationships: []
+      }
       risk_assessments: {
         Row: {
           ai_insights: Json | null
@@ -1202,6 +1238,38 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      survey_answers: {
+        Row: {
+          answer: string
+          created_at: string
+          id: string
+          purchase_id: string
+          question: string
+        }
+        Insert: {
+          answer: string
+          created_at?: string
+          id?: string
+          purchase_id: string
+          question: string
+        }
+        Update: {
+          answer?: string
+          created_at?: string
+          id?: string
+          purchase_id?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_answers_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sync_cursors: {
         Row: {
@@ -1386,6 +1454,27 @@ export type Database = {
           updated_at?: string
           user_id?: string
           version?: number
+        }
+        Relationships: []
+      }
+      waitlist: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          source: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          source?: string
         }
         Relationships: []
       }

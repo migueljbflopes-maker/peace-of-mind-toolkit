@@ -12,11 +12,15 @@
  * - charge.refunded / charge.dispute.created → Revoke premium
  * 
  * Welcome emails are deduplicated via the emails_sent table.
+ *
+ * Red Folder purchases (metadata.funnel = "red_folder_v1_1") are answered
+ * 200 and left alone: verify-purchase handles them (BOARD_DECISIONS 3.5).
  */
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { isRedFolderEvent } from "../_shared/redFolder.ts";
 
 // Import email templates
 import { getWelcomeEmailHtml } from "./_templates/welcome.ts";
@@ -85,6 +89,17 @@ serve(async (req) => {
     );
     
     logStep("Event verified", { type: event.type, id: event.id });
+
+    // ============= Red Folder isolation (BOARD_DECISIONS 3.5) =============
+    // A Red Folder purchase (metadata.funnel = "red_folder_v1_1") is handled
+    // only by verify-purchase: no account, no entitlement, no email here.
+    if (await isRedFolderEvent(event, async (id) => (await stripe.paymentIntents.retrieve(id)).metadata ?? null)) {
+      logStep("Red Folder event, ignored by the legacy webhook", { type: event.type, id: event.id });
+      return new Response(
+        JSON.stringify({ received: true, ignored: "red_folder_v1_1" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Initialize Supabase client
     const supabase = createClient(supabaseUrl, serviceRoleKey, { 
