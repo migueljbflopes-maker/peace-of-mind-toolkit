@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Check, FileText, Lock, Map, Shield, ArrowRight } from "lucide-react";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { PRICE_LABEL } from "@/config/pricing";
 
 const PricingTeaser = () => {
   const { isPremium } = useEntitlements();
@@ -29,7 +30,7 @@ const PricingTeaser = () => {
           </span>
 
           <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-2">
-            Premium — €49
+            Premium — {PRICE_LABEL}
           </h2>
           <p className="text-muted-foreground mb-8">
             One-time purchase. Lifetime access. No recurring fees.
@@ -49,7 +50,7 @@ const PricingTeaser = () => {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/pricing">
               <Button variant="cta" size="lg" className="gap-2">
-                Unlock Premium (€49)
+                Unlock Premium ({PRICE_LABEL})
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>

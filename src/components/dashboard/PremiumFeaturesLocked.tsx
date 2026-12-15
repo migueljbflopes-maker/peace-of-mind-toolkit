@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, Lock } from "lucide-react";
+import { PRICE_LABEL } from "@/config/pricing";
 
 export function PanicQuickAccessLocked() {
   return (
@@ -11,7 +12,7 @@ export function PanicQuickAccessLocked() {
           <Lock className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
           <p className="text-sm text-muted-foreground mb-3">Premium Feature</p>
           <Link to="/pricing">
-            <Button size="sm">Unlock for €49</Button>
+            <Button size="sm">Unlock for {PRICE_LABEL}</Button>
           </Link>
         </div>
       </div>

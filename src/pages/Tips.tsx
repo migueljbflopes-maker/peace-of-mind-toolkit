@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { tipsContent, allTopics, allAudiences, type TipContent } from "@/data/tipsSeed";
 import { Link } from "react-router-dom";
+import { PRICE_LABEL } from "@/config/pricing";
 
 const BOOKMARKS_KEY = "resilient_tip_bookmarks";
 const PROGRESS_KEY = "resilient_tip_progress";
@@ -537,7 +538,7 @@ const Tips = () => {
                   </p>
                   <Link to="/pricing">
                     <Button size="sm" variant="default">
-                      Unlock Premium (49€)
+                      Unlock Premium ({PRICE_LABEL})
                       <ArrowRight className="h-3.5 w-3.5 ml-1" />
                     </Button>
                   </Link>

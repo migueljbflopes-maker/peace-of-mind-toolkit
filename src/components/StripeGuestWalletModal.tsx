@@ -15,6 +15,7 @@ import { Lock, CheckCircle2, Loader2, Mail, CreditCard, Wallet, ExternalLink } f
 import { supabase } from '@/integrations/supabase/client';
 import { useLocale } from '@/i18n/useLocale';
 import { toast } from 'sonner';
+import { LEGACY_RISKFUNNEL_PRICE_LABEL } from "@/config/pricing";
 
 /**
  * APPLE PAY DOMAIN REGISTRATION
@@ -276,7 +277,7 @@ function PaymentForm({
                 {locale === 'pt' ? 'A processar...' : 'Processing...'}
               </>
             ) : (
-              locale === 'pt' ? 'Pagar €49' : 'Pay €49'
+              locale === 'pt' ? `Pagar ${LEGACY_RISKFUNNEL_PRICE_LABEL}` : `Pay ${LEGACY_RISKFUNNEL_PRICE_LABEL}`
             )}
           </Button>
         </div>
@@ -289,7 +290,7 @@ function PaymentForm({
           {locale === 'pt' ? 'Checkout seguro' : 'Secure checkout'}
         </span>
         <span>•</span>
-        <span>{locale === 'pt' ? 'Pagamento único €49' : 'One-time €49'}</span>
+        <span>{locale === 'pt' ? `Pagamento único ${LEGACY_RISKFUNNEL_PRICE_LABEL}` : `One-time ${LEGACY_RISKFUNNEL_PRICE_LABEL}`}</span>
       </div>
     </div>
   );

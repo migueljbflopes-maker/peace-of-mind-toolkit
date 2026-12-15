@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { WizardResult } from './types';
+import { PRICE_LABEL } from "@/config/pricing";
 
 interface WizardResultsProps {
   result: WizardResult;
@@ -355,7 +356,7 @@ export default function WizardResults({
               <div className="flex flex-col sm:flex-row items-center gap-2 p-3 rounded-lg bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/10">
                 <div className="flex-1 text-center sm:text-left">
                   <p className="text-xs font-medium text-foreground">Unlock Premium</p>
-                  <p className="text-[10px] text-muted-foreground">€49 one-time · No subscription</p>
+                  <p className="text-[10px] text-muted-foreground">{PRICE_LABEL} one-time · No subscription</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button 

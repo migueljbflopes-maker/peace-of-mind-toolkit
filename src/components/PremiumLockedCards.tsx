@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Lock, FileText, Shield, Map, Cloud, ArrowRight } from "lucide-react";
+import { PRICE_LABEL } from "@/config/pricing";
 
 const PremiumLockedCards = () => {
   const premiumFeatures = [
@@ -67,7 +68,7 @@ const PremiumLockedCards = () => {
         {/* CTA */}
         <div className="text-center bg-section rounded-2xl p-6 border border-border/50">
           <p className="text-lg font-semibold text-foreground mb-1">
-            €49 one-time purchase
+            {PRICE_LABEL} one-time purchase
           </p>
           <p className="text-sm text-muted-foreground mb-4">
             No subscription. Lifetime access.

@@ -15,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useLocale } from "@/i18n/useLocale";
+import { LEGACY_RISKFUNNEL_PRICE_EUR, LEGACY_RISKFUNNEL_PRICE_LABEL } from "@/config/pricing";
 
 type RiskOfferModalProps = {
   open: boolean;
@@ -23,10 +24,10 @@ type RiskOfferModalProps = {
   onCheckout: () => Promise<void> | void;
   loading?: boolean;
   minutes?: number; // default 10
-  priceNow?: number; // default 49
+  priceNow?: number; // default LEGACY_RISKFUNNEL_PRICE_EUR
   priceWas?: number; // default 120
   ctaText?: { en: string; pt: string }; // optional custom CTA text
-  offerBadge?: { en: string; pt: string }; // optional custom offer badge (replaces "Limited-time launch offer • €49")
+  offerBadge?: { en: string; pt: string }; // optional custom offer badge (replaces the default "Limited-time launch offer" badge)
   pricingVariant?: 'standard' | 'trial'; // 'trial' shows free trial messaging
 };
 
@@ -41,7 +42,7 @@ export function RiskOfferModal({
   onCheckout,
   loading = false,
   minutes = 5,
-  priceNow = 49,
+  priceNow = LEGACY_RISKFUNNEL_PRICE_EUR,
   priceWas = 120,
   ctaText,
   offerBadge,
@@ -173,8 +174,8 @@ export function RiskOfferModal({
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {locale === 'pt' 
-                    ? 'e depois uma taxa única de €49 para acesso vitalício. Sem subscrições'
-                    : 'and then a one-time fee of €49 for lifetime access. No subscriptions'}
+                    ? `e depois uma taxa única de ${LEGACY_RISKFUNNEL_PRICE_LABEL} para acesso vitalício. Sem subscrições`
+                    : `and then a one-time fee of ${LEGACY_RISKFUNNEL_PRICE_LABEL} for lifetime access. No subscriptions`}
                 </p>
               </>
             ) : (

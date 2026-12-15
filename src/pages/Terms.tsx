@@ -2,6 +2,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileText, AlertTriangle, CreditCard, Scale, Shield, HelpCircle } from "lucide-react";
+import { PRICE_LABEL } from "@/config/pricing";
 
 export default function Terms() {
   return (
@@ -120,7 +121,7 @@ export default function Terms() {
               </CardHeader>
               <CardContent className="prose prose-sm dark:prose-invert max-w-none space-y-4">
                 <p>
-                  am-i-ready.com offers a <strong>Premium bundle</strong> for a one-time payment of <strong>€49</strong>.
+                  am-i-ready.com offers a <strong>Premium bundle</strong> for a one-time payment of <strong>{PRICE_LABEL}</strong>.
                 </p>
                 <h4>What's Included</h4>
                 <ul>

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle } from "lucide-react";
 import heroSplitBg from "@/assets/hero-split-bg.jpg";
 import { FUNNEL_START_PATH } from "@/config/routes";
+import { PRICE_LABEL } from "@/config/pricing";
 
 /**
  * Landing hero, copy from docs/REUNIAO_01_BOARD.md section 2. One CTA only.
@@ -32,7 +33,7 @@ const NewHero = () => {
           meeting points and a 72-hour supply list sized for your family. Works offline. Nothing leaves your device.
         </p>
 
-        <div className="flex justify-center mb-8">
+        <div className="flex flex-col items-center gap-3 mb-8">
           <Link to={FUNNEL_START_PATH}>
             <Button
               variant="cta"
@@ -42,6 +43,7 @@ const NewHero = () => {
               {HERO_CTA_LABEL}
             </Button>
           </Link>
+          <p className="text-sm text-white/80">You only pay ({PRICE_LABEL}, once) when you download the final PDF.</p>
         </div>
 
         <div className="flex flex-wrap justify-center gap-4 md:gap-6">

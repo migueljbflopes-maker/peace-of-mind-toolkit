@@ -4,38 +4,39 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { PRICE_LABEL } from "@/config/pricing";
 
 const FAQ = () => {
+  // Board FAQ (docs/REUNIAO_01_BOARD.md section 2, rev. 2 answers from
+  // docs/BOARD_DECISIONS.md section 5).
   const faqs = [
     {
-      question: "Does am-i-ready.com work offline?",
+      question: "Is this the same as the government booklet?",
       answer:
-        "Yes! am-i-ready.com is built as a Progressive Web App (PWA), which means you can install it on your device and access all core features even without an internet connection. Your risk assessment, supplies list, and library content are all available offline.",
+        "No. The booklet tells you what to prepare. The Red Folder is your family's filled-in version: names, doses, numbers, meeting points.",
     },
     {
-      question: "Do I need to create an account?",
+      question: "Where is my data stored?",
       answer:
-        "No account is required to use our core free features: risk calculator, supplies planner, library, and tips. You only need to log in if you want to save your progress, sync across devices, or access Premium features.",
+        "Your answers and your PDF are created and kept on this device. We only store your email and payment receipt. Switch off Wi-Fi after the page loads if you want to check.",
     },
     {
-      question: "What is the Red Folder PDF?",
+      question: "Do I need an account?",
       answer:
-        "The Red Folder is a Premium feature that generates a comprehensive PDF containing all your critical emergency information: contact numbers, meeting points, evacuation routes, important documents, and more. It's designed to be printed and stored for offline access during emergencies.",
+        "No. After payment you download the PDF here, and we email you a link to unlock the download on another device.",
     },
     {
-      question: "How is my data secured?",
+      question: "Can I use it on another device?",
       answer:
-        "All sensitive data in Premium features (Vault, backup/restore) is encrypted end-to-end. Your documents and personal information are encrypted before leaving your device, meaning only you can access them. We follow industry best practices for data security.",
+        "Yes, with the unlock link, but you'll fill it in again there. Your answers never travel between devices. That's the point.",
     },
     {
-      question: "Is Premium a subscription?",
-      answer:
-        "No subscriptions! Premium is a one-time payment of €49. You get lifetime access to all Premium features including future updates. We believe emergency preparedness shouldn't come with recurring fees.",
+      question: `Is it really ${PRICE_LABEL} once?`,
+      answer: "Yes. One payment, no renewal.",
     },
     {
-      question: "Which countries and languages are supported?",
-      answer:
-        "am-i-ready.com is currently available in English with guidance relevant to European countries. We're working on adding more languages and country-specific recommendations. The core preparedness principles apply universally, though we always recommend following your local authorities' guidance.",
+      question: "What if it's not useful?",
+      answer: "Email us within 14 days and we refund you.",
     },
   ];
 

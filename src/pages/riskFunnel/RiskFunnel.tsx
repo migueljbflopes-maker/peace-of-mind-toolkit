@@ -17,6 +17,7 @@ import {
   FunnelResultsCard, FunnelQuestionsLayout,
   devLog, devWarn, devError,
 } from "./shared";
+import { LEGACY_RISKFUNNEL_PRICE_EUR, LEGACY_RISKFUNNEL_PRICE_LABEL } from "@/config/pricing";
 
 const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -64,7 +65,7 @@ function ProductPopup({ open, onClose, onCheckout, loading, city }: {
           ))}
         </ul>
         <Button onClick={onCheckout} disabled={loading} className="w-full" size="lg">
-          {loading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{locale === "pt" ? "A processar..." : "Processing..."}</>) : locale === "pt" ? "Obter o Meu Plano — €49" : "Get My Plan — €49"}
+          {loading ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />{locale === "pt" ? "A processar..." : "Processing..."}</>) : locale === "pt" ? `Obter o Meu Plano — ${LEGACY_RISKFUNNEL_PRICE_LABEL}` : `Get My Plan — ${LEGACY_RISKFUNNEL_PRICE_LABEL}`}
         </Button>
         <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground mt-3">
           <span className="flex items-center gap-1"><Lock className="h-3 w-3" />{locale === "pt" ? "Checkout seguro" : "Secure checkout"}</span>
@@ -132,7 +133,7 @@ export default function RiskFunnel() {
 
       const pr = stripe.paymentRequest({
         country: "PT", currency: "eur",
-        total: { label: "Resilient Plan", amount: 4900 },
+        total: { label: "Resilient Plan", amount: LEGACY_RISKFUNNEL_PRICE_EUR * 100 },
         requestPayerName: true, requestPayerEmail: true,
       });
 
@@ -304,7 +305,7 @@ export default function RiskFunnel() {
           <FunnelResultsCard locale={locale} riskLevel={riskLevel} score={score} reasons={reasons} handleViewResults={handleViewResults} />
           <SocialProof />
         </div>
-        <RiskOfferModal open={showOfferModal} onOpenChange={handleOfferModalClose} city={data.city} loading={checkoutLoading} onCheckout={handleCheckout} minutes={10} priceWas={120} priceNow={49} />
+        <RiskOfferModal open={showOfferModal} onOpenChange={handleOfferModalClose} city={data.city} loading={checkoutLoading} onCheckout={handleCheckout} minutes={10} priceWas={120} priceNow={LEGACY_RISKFUNNEL_PRICE_EUR} />
       </>
     );
   }

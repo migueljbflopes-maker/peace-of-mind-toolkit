@@ -1,3 +1,5 @@
+import { PRICE_LABEL } from '@/config/pricing';
+
 export type Locale = 'en' | 'pt';
 
 export const translations = {
@@ -48,9 +50,9 @@ export const translations = {
     // Premium
     premium: {
       title: 'Premium — Personalized Resiliency Plan',
-      price: '49€',
+      price: PRICE_LABEL,
       priceNote: 'One-time purchase. No subscription.',
-      unlockCta: 'Unlock Premium (49€)',
+      unlockCta: `Unlock Premium (${PRICE_LABEL})`,
       lockedTitle: 'Premium Feature',
       lockedDescription: 'This feature is part of the Premium plan.',
       features: {
@@ -552,9 +554,9 @@ export const translations = {
     // Premium
     premium: {
       title: 'Premium — Plano de Resiliência Personalizado',
-      price: '49€',
+      price: PRICE_LABEL,
       priceNote: 'Pagamento único. Sem subscrição.',
-      unlockCta: 'Desbloquear Premium (49€)',
+      unlockCta: `Desbloquear Premium (${PRICE_LABEL})`,
       lockedTitle: 'Funcionalidade Premium',
       lockedDescription: 'Esta funcionalidade faz parte do plano Premium.',
       features: {

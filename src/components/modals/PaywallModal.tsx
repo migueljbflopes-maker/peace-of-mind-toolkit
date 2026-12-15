@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Shield, FileText, Lock, Map, CheckCircle2 } from "lucide-react";
+import { PRICE_LABEL } from "@/config/pricing";
 
 interface PaywallModalProps {
   open: boolean;
@@ -61,7 +62,7 @@ export function PaywallModal({ open, onOpenChange }: PaywallModalProps) {
 
         <div className="flex flex-col gap-3">
           <Button onClick={handleUnlock} className="w-full" size="lg">
-            Unlock Premium (€49)
+            Unlock Premium ({PRICE_LABEL})
           </Button>
           <Button 
             variant="ghost" 

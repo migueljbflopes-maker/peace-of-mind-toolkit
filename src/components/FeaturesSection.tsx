@@ -12,6 +12,7 @@ import {
   Cloud,
 } from "lucide-react";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { PRICE_LABEL } from "@/config/pricing";
 
 const FeaturesSection = () => {
   const { isPremium } = useEntitlements();
@@ -34,7 +35,7 @@ const FeaturesSection = () => {
     {
       name: "Premium",
       subtitle: "One-time purchase",
-      price: "€49",
+      price: PRICE_LABEL,
       priceNote: "no subscription",
       highlight: true,
       features: [
@@ -46,7 +47,7 @@ const FeaturesSection = () => {
       ],
       cta: isPremium 
         ? { label: "Access Your Features", href: "/dashboard", variant: "cta" as const }
-        : { label: "Unlock Premium (€49)", href: "/pricing", variant: "cta" as const },
+        : { label: `Unlock Premium (${PRICE_LABEL})`, href: "/pricing", variant: "cta" as const },
     },
   ];
 

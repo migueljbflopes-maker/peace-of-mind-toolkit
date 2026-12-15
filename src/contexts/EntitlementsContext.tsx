@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { PRICE_EUR } from '@/config/pricing';
 
 const ENTITLEMENTS_CACHE_KEY = 'resilient_entitlements';
 const DEV_PREMIUM_KEY = 'resilient_dev_premium';
@@ -29,7 +30,7 @@ interface CachedEntitlements {
 const defaultEntitlements: Entitlements = {
   isPremium: false,
   planName: 'Personalized Resiliency Plan',
-  priceEur: 49,
+  priceEur: PRICE_EUR,
 };
 
 interface EntitlementsContextType extends Entitlements {

@@ -122,3 +122,21 @@ test("the banned-string check itself: it catches each phrase and allows the disc
   expect(bannedIn(`Footer. ${ESTATE_PLANNING_DISCLAIMER}`)).toEqual([]);
   expect(bannedIn("We do estate planning.")).toEqual(["estate planning (outside the disclaimer)"]);
 });
+
+// Conversion sprint C3: one price, €29, from src/config/pricing.ts.
+test("the landing page and /pricing show €29 once, and never €49", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("You only pay (€29, once) when you download the final PDF.")).toBeVisible();
+  const priceBlock = page.locator("section#pricing");
+  await expect(priceBlock.getByRole("heading", { level: 2 })).toHaveText("€29, once. No subscription, no account.");
+  await expect(page.getByText("Is it really €29 once?")).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(/€\s?49|49\s?€/);
+
+  // The nav's Pricing item lands on that block.
+  await page.goto("/#pricing");
+  await expect(priceBlock).toBeInViewport();
+
+  await page.goto("/pricing");
+  await expect(page.locator("main").getByText("€29", { exact: true })).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(/€\s?49|49\s?€/);
+});

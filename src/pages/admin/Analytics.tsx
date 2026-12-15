@@ -18,6 +18,7 @@ import { Loader2, RefreshCw, TrendingDown, TrendingUp, AlertTriangle, ArrowRight
 import { format, subDays, startOfDay } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { FUNNEL_STEP_NAMES } from '@/lib/trackFeature';
+import { LEGACY_RISKFUNNEL_PRICE_LABEL } from "@/config/pricing";
 
 interface PageStats {
   path: string;
@@ -598,7 +599,7 @@ export default function AdminAnalytics() {
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base flex items-center gap-2">
                       <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/30">A</Badge>
-                      RiskFunnel (One-time €49)
+                      RiskFunnel (One-time {LEGACY_RISKFUNNEL_PRICE_LABEL})
                     </CardTitle>
                   </CardHeader>
                   <CardContent>

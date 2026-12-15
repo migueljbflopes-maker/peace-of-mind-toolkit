@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { LoginModal } from "@/components/modals/LoginModal";
 import { PaywallModal } from "@/components/modals/PaywallModal";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { PRICE_LABEL } from "@/config/pricing";
 
 const STORAGE_KEY = "resilient_risk_quiz_draft";
 const RESULT_KEY = "resilient_risk_result";
@@ -659,7 +660,7 @@ function RiskCalculatorLegacy() {
               {/* Price badges */}
               <div className="flex flex-wrap gap-2 mb-4">
                 <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-primary text-primary-foreground">
-                  €49 one-time
+                  {PRICE_LABEL} one-time
                 </span>
                 <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-muted text-muted-foreground">
                   No subscription
@@ -718,7 +719,7 @@ function RiskCalculatorLegacy() {
               {/* Primary CTA */}
               <Button className="w-full mb-2" size="lg" onClick={() => setShowPaywallModal(true)}>
                 <Shield className="mr-2 h-4 w-4" />
-                Generate my Resiliency Plan (€49)
+                Generate my Resiliency Plan ({PRICE_LABEL})
               </Button>
 
               {/* Secondary link */}

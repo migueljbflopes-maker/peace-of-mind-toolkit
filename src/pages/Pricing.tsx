@@ -7,18 +7,8 @@ import { useEntitlements } from "@/hooks/useEntitlements";
 import { useAuth } from "@/hooks/useAuth";
 import { FLAGS } from "@/config/flags";
 import { FUNNEL_START_PATH } from "@/config/routes";
-
-/** What the Red Folder PDF contains (docs/BOARD_DECISIONS.md section 4). */
-export const RED_FOLDER_PAGES = [
-  "People",
-  "Contacts",
-  "Plan A / Plan B",
-  "72-hour supply list",
-  "Documents",
-  "House instructions",
-] as const;
-
-export const RED_FOLDER_TERMS = ["Works offline", "No account", "No subscription", "14-day refund"] as const;
+import { PRICE_LABEL } from "@/config/pricing";
+import { RED_FOLDER_PAGES, RED_FOLDER_TERMS } from "@/config/redFolder";
 
 const Pricing = () => {
   const { isAuthenticated } = useAuth();
@@ -87,7 +77,7 @@ const Pricing = () => {
                 download the clean PDF.
               </p>
               <div className="flex items-baseline justify-center gap-2 mb-6">
-                <span className="text-3xl font-bold text-foreground">€49</span>
+                <span className="text-3xl font-bold text-foreground">{PRICE_LABEL}</span>
                 <span className="text-sm text-muted-foreground">once</span>
               </div>
 

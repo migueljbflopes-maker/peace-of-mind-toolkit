@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Shield, AlertCircle, Lock, FileText, FolderHeart, Users, Send, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PRICE_LABEL } from "@/config/pricing";
 const ProductPillars = () => {
   return <section className="py-16 md:py-20 bg-section">
       <div className="container mx-auto px-4">
@@ -10,7 +11,7 @@ const ProductPillars = () => {
           <p className="text-muted-foreground max-w-xl mx-auto mb-4">From natural disasters to unexpected emergencies or global instability, We help you assess, plan, secure, and act.</p>
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
             <span className="text-sm font-medium text-foreground">One payment, full access:</span>
-            <span className="text-lg font-bold text-primary">€49</span>
+            <span className="text-lg font-bold text-primary">{PRICE_LABEL}</span>
             <span className="text-sm text-muted-foreground">one-time</span>
           </div>
         </div>

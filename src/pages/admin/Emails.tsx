@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Check, Loader2, Mail, Clock, Send, Eye, Trash2, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
+import { PRICE_LABEL } from "@/config/pricing";
 
 interface EmailTemplate {
   id: string;
@@ -145,7 +146,7 @@ export default function AdminEmails() {
       .replace(/\{\{CTA_URL\}\}/g, "https://am-i-ready.com/dashboard")
       .replace(/\{\{CTA_TEXT\}\}/g, "Get Started")
       .replace(/\{\{BILLING_SECTION\}\}/g, "")
-      .replace(/\{\{AMOUNT\}\}/g, "€49.00")
+      .replace(/\{\{AMOUNT\}\}/g, `${PRICE_LABEL}.00`)
       .replace(/\{\{DATE\}\}/g, format(new Date(), "PPP"))
       .replace(/\{\{YEAR\}\}/g, new Date().getFullYear().toString());
   };

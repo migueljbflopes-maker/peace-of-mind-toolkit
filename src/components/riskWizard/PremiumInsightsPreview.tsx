@@ -4,6 +4,7 @@ import { Lock, MapPin, ClipboardList, Sparkles, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { PRICE_LABEL } from "@/config/pricing";
 
 interface PremiumInsightsPreviewProps {
   isPremium: boolean;
@@ -126,7 +127,7 @@ export default function PremiumInsightsPreview({
             size="lg"
           >
             <Shield className="mr-2 h-4 w-4" />
-            Unlock Premium (€49)
+            Unlock Premium ({PRICE_LABEL})
           </Button>
           <button
             onClick={() => navigate('/pricing')}
