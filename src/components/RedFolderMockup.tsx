@@ -18,7 +18,7 @@ export interface MockupSet {
 export function mockupFor(market: Market): MockupSet {
   const us = market.pdfFormat === "letter";
   return {
-    pages: [1, 2, 3, 4, 5, 6].map((n) => `/mockup/${us ? "us/" : ""}page-${n}.webp`),
+    pages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/mockup/${us ? "us/" : ""}page-${n}.webp`),
     width: 900,
     height: us ? 1165 : 1273,
     family: us ? "Smith" : "Jansen",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildRedFolderPdf, SECTION_TITLES, textLog } from "./redFolderPdf";
+import { ALL_PAGE_TITLES, buildRedFolderPdf, SECTION_TITLES, textLog } from "./redFolderPdf";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "./jansenFixture";
 import { SMITH_CHECK, SMITH_FOLDER } from "./smithFixture";
 import { emptyFolder, emptyPerson } from "../folder";
@@ -19,18 +19,21 @@ function render(input: Parameters<typeof buildRedFolderPdf>[0]) {
   return { doc, log, all: log.map((l) => l.text).join("\n"), page };
 }
 
-describe("Red Folder PDF, Swiss field manual (C9c)", () => {
-  it("is six A4 pages for the Jansen family, one section per page, in order", () => {
+describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)", () => {
+  it("is eight A4 pages for the Jansen family: six core sections, then the two bonus sheets", () => {
     const { doc, page } = render(JANSEN);
-    expect(doc.getNumberOfPages()).toBe(6);
+    expect(doc.getNumberOfPages()).toBe(8);
     const { width, height } = doc.internal.pageSize;
     expect([Math.round(width), Math.round(height)]).toEqual([210, 297]);
+    expect(ALL_PAGE_TITLES).toHaveLength(8);
     SECTION_TITLES.forEach((title, i) => expect(page(i + 1), title).toContain(title.toUpperCase()));
+    expect(page(7)).toContain("PRINT TWICE — STICK THIS SHEET ON YOUR FRIDGE");
+    expect(page(8)).toContain("CUT-OUT KIT & EVACUATION SIGN");
   });
 
-  it("is six US Letter pages for the Smith family, in gallons and with 911", () => {
+  it("is eight US Letter pages for the Smith family, in gallons and with 911", () => {
     const { doc, page, all } = render(SMITH);
-    expect(doc.getNumberOfPages()).toBe(6);
+    expect(doc.getNumberOfPages()).toBe(8);
     const { width, height } = doc.internal.pageSize;
     expect([Math.round(width * 10) / 10, Math.round(height * 10) / 10]).toEqual([215.9, 279.4]);
     expect(page(4)).toContain("9 gal");
@@ -64,15 +67,87 @@ describe("Red Folder PDF, Swiss field manual (C9c)", () => {
     }
   });
 
-  it("pre-fills each market's official numbers on page 2, with the wallet cards", () => {
+  it("pre-fills each market's official numbers on page 2, with pen-only service lines and no cards", () => {
     const nl = render(JANSEN).page(2);
     expect(nl).toContain("0900-8844");
     expect(nl).toContain("0800-9009");
     expect(nl).toContain("Text first, don't call.");
-    expect(nl).toContain("EMERGENCY CARD");
-    expect(nl).toContain("Eva: Penicillin, Levothyroxine 75 mcg · Sanne: Peanuts, EpiPen Jr 0.15 mg if needed");
-    const uk = render({ ...JANSEN, market: MARKETS.uk, check: { ...JANSEN_CHECK, country: "GB" } }).page(2);
-    for (const n of ["999 / 112", "101", "111", "105", "0800 111 999"]) expect(uk).toContain(n);
+    expect(nl).toContain("Bank, card-block line");
+    for (const line of ["Nearest urgent care / ER (address & hours)", "Pet-friendly backup hotel / shelter", "Childcare / school pickup: authorised person"]) {
+      expect(nl, line).toContain(line);
+    }
+    expect(nl).not.toContain("EMERGENCY CARD");
+    expect(nl).not.toContain("PRIORITY SERVICES REGISTER");
+    const uk = render({ ...JANSEN, market: MARKETS.uk, check: { ...JANSEN_CHECK, country: "GB" } });
+    for (const n of ["999 / 112", "101", "111", "105", "0800 111 999"]) expect(uk.page(2)).toContain(n);
+    // The UK's Priority Services Register, on pages 2 and 6 only in the UK.
+    expect(uk.page(2)).toContain("PRIORITY SERVICES REGISTER");
+    expect(uk.page(6)).toContain("PRIORITY SERVICES REGISTER");
+    expect(render(SMITH).all).not.toContain("PRIORITY SERVICES REGISTER");
+  });
+
+  it("page 7 is the fridge sheet: address, number, medical snapshot, call first, pets and house", () => {
+    const p7 = render(JANSEN).page(7);
+    for (const expected of [
+      "For paramedics, babysitters, neighbours or family stepping in",
+      "Lindengracht 42, 1015 KK Amsterdam",
+      "112",
+      "HOUSEHOLD MEDICAL SNAPSHOT",
+      "Sanne Jansen",
+      "2015-06-21",
+      "Peanuts (carries an EpiPen in her school bag)",
+      "CALL FIRST",
+      "Tante Marloes Visser",
+      "NEAREST ER / URGENT CARE",
+      "WHO PICKS UP THE KIDS",
+      "ALARM CODE LOCATION (NEVER THE CODE ITSELF)",
+      "PETS & HOUSE QUICK CARD",
+      "VET (NAME & PHONE)",
+      "Under the stairs, blue tap. Turn clockwise",
+    ]) {
+      expect(p7, expected).toContain(expected);
+    }
+    expect(render(SMITH).page(7)).toContain("babysitters, neighbors or family");
+  });
+
+  it("page 8 has three ICE cards, the door sign with the out-of-area contact, and the binder labels", () => {
+    const { page, log } = render(JANSEN);
+    const p8 = page(8);
+    expect(log.filter((l) => l.page === 8 && l.text === "ICE · EMERGENCY CARD")).toHaveLength(3);
+    expect(p8).toContain("Eva: Penicillin, Levothyroxine 75 mcg · Sanne: Peanuts, EpiPen Jr 0.15 mg if needed");
+    expect(p8).toContain("Paramedic tip: tuck this directly behind your ID or driving licence.");
+    expect(p8).toContain("EVACUATED");
+    expect(p8).toContain("All people out");
+    expect(p8).toContain("All pets out");
+    expect(p8).toContain("Tante Marloes Visser");
+    expect(p8).toContain("THE RED FOLDER · THE JANSEN HOUSEHOLD · EMERGENCY");
+    expect(render(SMITH).page(8)).toContain("behind your ID or driver's license.");
+  });
+
+  it("speaks American English in the US", () => {
+    const { all } = render(SMITH);
+    for (const us of ["diapers", "Driver's licenses", "BREAKER PANEL / FUSE BOX", "Power outage"]) {
+      expect(all, us).toContain(us);
+    }
+    for (const uk of ["nappies", "licence", "Power cut", "FUSE BOX / BREAKER", "small notes"]) expect(all, uk).not.toContain(uk);
+    // Without a doctor among the contacts, page 2 asks for one in US words.
+    expect(render({ ...SMITH, folder: emptyFolder(2) }).page(2)).toContain("Doctor / Pediatrician");
+    // One line for bags and ties: Ready.gov's own, not ours as well.
+    expect(render(SMITH).page(4).match(/plastic ties|bags and ties/g)).toHaveLength(1);
+  });
+
+  it("prints a long home address whole on pages 1 and 7", () => {
+    const address = "Flat 4B, The Old Granary Building, 117 Long Meadow Lane, Little Snoring on the Marsh, Fakenham, Norfolk NR21 0AB, United Kingdom (side door by the bins, ring twice)";
+    const { doc, page } = render({ ...JANSEN, folder: { ...JANSEN_FOLDER, homeAddress: address } });
+    expect(doc.getNumberOfPages()).toBe(8);
+    expect(page(1)).toContain(address);
+    expect(page(7)).toContain(address);
+  });
+
+  it("adds the utility bill and the Wi-Fi / alarm line to page 5", () => {
+    const p5 = render(JANSEN).page(5);
+    expect(p5).toContain("Recent utility bill (proof of residence to re-enter an evacuated area)");
+    expect(p5).toContain("WI-FI NETWORK / HOME ALARM INSTRUCTIONS: WHERE");
   });
 
   it("carries the plans, protocols, supplies, documents and house pages", () => {
@@ -100,28 +175,31 @@ describe("Red Folder PDF, Swiss field manual (C9c)", () => {
 
   it("prints the same header and footer on every page", () => {
     const { page } = render(JANSEN);
-    for (let n = 1; n <= 6; n++) {
+    for (let n = 1; n <= 8; n++) {
       expect(page(n)).toContain("Keep printed with your 72-hour kit · Generated offline 2026-12-15");
       expect(page(n)).toContain("Next review: 2027-06-15 · Emergency: 112");
-      if (n > 1) expect(page(n)).toContain(`0${n} / 06 · `);
+      if (n > 1 && n < 7) expect(page(n)).toContain(`0${n} / 06 · `);
     }
+    expect(page(7)).toContain("BONUS 1 / 2");
+    expect(page(8)).toContain("BONUS 2 / 2 · CUT-OUT KIT");
   });
 
-  it("prints an empty folder with writing lines, never 'undefined', still six pages", () => {
-    const { doc, all } = render({ ...JANSEN, folder: emptyFolder(1), check: { ...JANSEN_CHECK, adults: 1, children: 0, pets: ["none"], medication: false } });
-    expect(doc.getNumberOfPages()).toBe(6);
+  it("prints an empty folder with writing lines, never 'undefined', still eight pages", () => {
+    const { doc, all, page } = render({ ...JANSEN, folder: emptyFolder(1), check: { ...JANSEN_CHECK, adults: 1, children: 0, pets: ["none"], medication: false } });
+    expect(doc.getNumberOfPages()).toBe(8);
     expect(all).not.toMatch(/undefined|NaN|null|\[object/);
     expect(all).toContain("Person 1");
     expect(all).toContain("Our household");
     expect(all).toContain("HOME ADDRESS (WRITE BY HAND)");
-    expect(all).not.toContain("ANIMALS");
+    expect(page(1)).not.toContain("ANIMALS");
+    expect(page(7)).toContain("No pets at home");
   });
 
   it("adds pages when the content needs them", () => {
     const folder = emptyFolder(1);
     folder.people = Array.from({ length: 12 }, (_, i) => ({ ...emptyPerson(), name: `Person Number${i}`, medication: "x ".repeat(120) }));
     const { doc, all } = render({ ...JANSEN, folder });
-    expect(doc.getNumberOfPages()).toBeGreaterThan(6);
+    expect(doc.getNumberOfPages()).toBeGreaterThan(8);
     expect(all).toContain("01 / 06 · HOUSEHOLD (CONTINUED)");
   });
 });

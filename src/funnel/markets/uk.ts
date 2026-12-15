@@ -48,4 +48,13 @@ export const uk: Market = {
     { id: "numbers", item: "Important phone numbers and information" },
     { id: "first-aid", item: "A first aid kit" },
   ],
+  spelling: "uk",
+  prioritySupport: {
+    title: "Priority Services Register",
+    text:
+      "Free. Sign up with your electricity, gas and water companies if someone here is pregnant, has young " +
+      "children, is over state pension age, is disabled, has a long-term condition or relies on powered medical " +
+      "equipment: they get extra support when the supply is cut. In Northern Ireland: the Customer Care Register.",
+    source: { label: "UK Government: Be ready for emergencies", href: "https://beready.campaign.gov.uk/be-ready-for-emergencies/" },
+  },
 };

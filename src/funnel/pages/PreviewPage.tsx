@@ -9,7 +9,7 @@ import { loadFolder } from "../folderStorage";
 import { loadCheck } from "../storage";
 import { isCheckComplete } from "../householdCheck";
 import { startCheckout } from "../leads";
-import { SECTION_TITLES } from "../pdf/content";
+import { ALL_PAGE_TITLES } from "../pdf/content";
 import { PageOne } from "../preview/PageOne";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket, type Market } from "../markets";
@@ -103,9 +103,10 @@ export default function PreviewPage({ checkoutEnabled = FLAGS.redFolderCheckout 
               )}
             </div>
 
-            <h2 className="mt-10 mb-3 font-semibold text-foreground">{PREVIEW.alsoInFolder}</h2>
-            <ul className="grid grid-cols-3 sm:grid-cols-5 gap-3" aria-label={PREVIEW.blurredLabel}>
-              {SECTION_TITLES.slice(1).map((title, i) => (
+            <h2 className="mt-10 mb-1 font-semibold text-foreground">{PREVIEW.alsoInFolder}</h2>
+            <p className="mb-3 text-sm text-muted-foreground">{PREVIEW.valueStack}</p>
+            <ul className="grid grid-cols-3 sm:grid-cols-4 gap-3" aria-label={PREVIEW.blurredLabel}>
+              {ALL_PAGE_TITLES.slice(1).map((title, i) => (
                 <li key={title} className="text-center">
                   <div className="relative overflow-hidden rounded-[3px] bg-white shadow ring-1 ring-black/5" style={{ aspectRatio: `${mockup.width} / ${mockup.height}` }}>
                     <img

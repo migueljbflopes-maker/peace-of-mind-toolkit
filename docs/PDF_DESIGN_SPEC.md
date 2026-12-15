@@ -33,8 +33,17 @@ built 100% in the browser and loaded on demand through `lazy.ts`
 | Size | 210 × 297 mm | 215.9 × 279.4 mm |
 | Margins | left 20 (punch holes), right 14, top 13, bottom 13 | same |
 
-Exactly 6 pages for a normal household. A large household continues on an
-extra page with "(CONTINUED)" in the header; nothing is ever cut off.
+Exactly 8 pages for a normal household: the 6 core pages, then 2 bonus
+sheets made from the same answers (C9d, "Complete Printable Kit"). No new
+field in `/folder` feeds them. A large household continues on an extra
+page with "(CONTINUED)" in the header; nothing is ever cut off, the home
+address included (it shrinks to stay within three lines, and takes more
+lines only past that).
+
+Words that differ between British and American English (nappies/diapers,
+driving licences/driver's licenses, fuse box/breaker panel, power
+cut/outage, GP/pediatrician) come from `word()` in `content.ts`, by the
+market's `spelling`.
 
 ## 3. Colour and lines
 
@@ -69,7 +78,8 @@ in every market. Labels are spaced capitals, 6.4 pt SemiBold.
 ## 5. Header and footer
 
 - Pages 2–6 header: 1 mm red bar; left `THE RED FOLDER · THE JANSEN
-  HOUSEHOLD` (Mono 7.5 pt); right `02 / 06 · CONTACTS`.
+  HOUSEHOLD` (Mono 7.5 pt); right `02 / 06 · CONTACTS`. Page 8:
+  `BONUS 2 / 2 · CUT-OUT KIT`. Page 7 has its own fridge banner instead.
 - Every page footer, above a hairline: left `Keep printed with your
   72-hour kit · Generated offline YYYY-MM-DD`; right `Next review:
   [+6 months] · Emergency: 112 / 999 / 911`.
@@ -84,7 +94,7 @@ in every market. Labels are spaced capitals, 6.4 pt SemiBold.
    alerts), a pen line for conditions. Animals block when the household has
    pets (species pre-filled; vet, food, microchip by hand). Pen lines for
    responders, health insurer and nearest emergency department.
-2. **Emergency contacts & wallet cards.** Official numbers pre-filled by
+2. **Emergency contacts.** Official numbers pre-filled by
    market (NL 112, 0900-8844, 0800-9009, disaster radio MHz by hand; UK
    999/112, 101, 111, 105, 0800 111 999; US 911, Poison Control
    1-800-222-1222, 211, local police and utility by hand). Out-of-area box
@@ -92,7 +102,11 @@ in every market. Labels are spaced capitals, 6.4 pt SemiBold.
    services table: the user's contacts, then pen-only rows for GP,
    pharmacy, school (when there are children), insurance 24 h, bank
    card-block line and spare-key holder, unless a contact already covers
-   one. Two 85 × 54 mm cut-out wallet cards with a dashed cut line.
+   one. Three pen-only lines: nearest urgent care / ER (address & hours),
+   pet-friendly backup hotel / shelter, childcare / school pickup
+   authorised person. UK only: a box on the Priority Services Register
+   (beready.campaign.gov.uk; also on page 6). Notes. The wallet cards
+   moved to page 8.
 3. **Plan A, Plan B & crisis protocols.** Stay and leave plans side by
    side; when to use which. First 5 minutes (5 numbered steps). Blackout
    and shelter rules: fridge about 4 h, full freezer 24–48 h; never burn
@@ -109,14 +123,34 @@ in every market. Labels are spaced capitals, 6.4 pt SemiBold.
 5. **Documents & accounts index.** "Never write passwords or PINs here."
    Where the originals are, and which copies are in the folder. A table
    (copy tick, document, where the original lives, provider / emergency
-   phone) in three groups: identity; home & insurance; medical & finance.
-   An emergency access note, pen only.
+   phone) in three groups: identity; home & insurance (with "Recent
+   utility bill (proof of residence to re-enter an evacuated area)");
+   medical & finance. An emergency access note, pen only, and a line for
+   where the Wi-Fi network / home alarm instructions are.
 6. **House utilities & phone SOS.** Water, gas, fuse box in that order,
    three equal columns; the gas warning "Only shut off if you smell gas or
    are told to. Never turn it back on yourself." Ventilation and solar
    switch-off (by hand), house and pet notes. Phone emergency SOS for
    iPhone and Android with tick boxes. Utility accounts (by hand). A
    semi-annual review log with two slots.
+7. **Bonus 1 · Fridge & babysitter 1-pager (EMT-ready).** Banner `PRINT
+   TWICE — STICK THIS SHEET ON YOUR FRIDGE`, "For paramedics, babysitters,
+   neighbours or family stepping in". Home address large (top left),
+   emergency number in red Mono 28 pt (top right). Household medical
+   snapshot table: name, DOB, blood, allergies, medication & dose (red bar
+   only for real alerts), plus a visitor row. Call first: out-of-area
+   contact, up to three local contacts; pen lines for nearest ER / urgent
+   care, who picks up the kids, alarm code location (never the code).
+   Pets & house quick card: animals, vet, food; water, gas, fuse box
+   locations. Notes for whoever is stepping in.
+8. **Bonus 2 · Cut-out kit & evacuation sign.** Three upright 54 × 85.6 mm
+   ICE cards (out-of-area contact, meeting point, critical alerts,
+   emergency number, "Paramedic tip: tuck this directly behind your ID or
+   driving licence"). Front-door evacuation notice in a heavy dashed frame:
+   EVACUATED, all people out, all pets out, date / time, destination and
+   out-of-area contact pre-filled, notes for rescuers. Binder spine strip
+   (red, `THE RED FOLDER · [HOUSEHOLD] · EMERGENCY` running up) and a cover
+   label.
 
 ## 7. Verification loop
 
@@ -125,7 +159,7 @@ Before a PDF change is committed:
 1. Render the Jansen fixture (NL, A4) and the Smith fixture (US, Letter):
    `npx vite-node scripts/render-red-folder-sample.ts out.pdf [--smith]`.
 2. `pdftoppm -png -r 150` and look at every page.
-3. Both are exactly 6 pages; no clipped or overlapping text; tick boxes on
+3. Both are exactly 8 pages; no clipped or overlapping text; tick boxes on
    the baseline; water, gas, fuse box in that order on page 6; page 1 sharp
    enough for the hero and `/preview`.
 4. Fix and repeat, at most three rounds, then `npm run mockup` for the

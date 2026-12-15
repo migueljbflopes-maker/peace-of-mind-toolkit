@@ -1,5 +1,6 @@
 import type { Market } from "../markets";
 import { MEALS_PER_PERSON_PER_DAY } from "../supplyList";
+import { RED_FOLDER_VALUE_STACK } from "@/config/redFolder";
 
 /**
  * Every line of funnel copy on /start, /result, /folder and /preview, in
@@ -71,8 +72,9 @@ export const PREVIEW = {
   cancelled: "You left the payment page. Nothing was charged, and your folder is still saved on this device.",
   pageOneCaption: "Page 1, with your answers.",
   alsoInFolder: "Also in your folder",
-  blurredLabel: "Pages 2 to 6, blurred until you download",
+  blurredLabel: "Pages 2 to 8, blurred until you download",
   watermark: "PREVIEW",
-  blurredNote: "Pages 2–6 are shown blurred, with example data. Yours hold your own answers.",
+  blurredNote: "Pages 2–8 are shown blurred, with example data. Yours hold your own answers.",
+  valueStack: RED_FOLDER_VALUE_STACK,
   backToEdit: "Back to edit your folder",
 };

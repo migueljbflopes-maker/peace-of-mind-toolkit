@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMarket } from "@/funnel/markets";
 import { FUNNEL_START_PATH, PRICING_ANCHOR } from "@/config/routes";
-import { RED_FOLDER_PAGES, RED_FOLDER_TERMS } from "@/config/redFolder";
+import { RED_FOLDER_BONUS, RED_FOLDER_PAGES, RED_FOLDER_TERMS } from "@/config/redFolder";
 
 /** Landing price block (docs/REUNIAO_01_BOARD.md section 2, "PREÇO"). */
 const PriceBlock = () => {
@@ -19,7 +19,7 @@ const PriceBlock = () => {
             Fill it in for free. Pay only when you download the clean PDF.
             14-day refund, no questions.
           </p>
-          <ol className="grid sm:grid-cols-2 gap-2 text-left mb-6">
+          <ol className="grid sm:grid-cols-2 gap-2 text-left mb-3">
             {RED_FOLDER_PAGES.map((page, index) => (
               <li
                 key={page}
@@ -32,6 +32,9 @@ const PriceBlock = () => {
               </li>
             ))}
           </ol>
+          <p className="text-sm text-foreground mb-6" data-testid="value-stack">
+            <span className="font-semibold">+ 2 bonus printable sheets:</span> {RED_FOLDER_BONUS}
+          </p>
           <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-8 text-sm text-muted-foreground">
             {RED_FOLDER_TERMS.map((term) => (
               <li key={term} className="flex items-center gap-1">

@@ -19,7 +19,7 @@ const NewHowItWorks = () => {
       icon: Printer,
       number: "3",
       title: "Print it. Put it with your kit.",
-      description: "A 6-page PDF that works without power, internet or a charged phone.",
+      description: "A 6-page PDF plus 2 bonus sheets (fridge sheet, wallet cards, door sign) that work without power, internet or a charged phone.",
     },
   ];
 

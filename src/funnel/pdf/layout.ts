@@ -92,11 +92,13 @@ export interface TextOptions {
   color?: RGB;
   align?: "left" | "right" | "center";
   charSpace?: number;
+  /** Degrees, counter-clockwise: 90 runs the text up the page (binder spine). */
+  angle?: number;
 }
 
 export function text(doc: jsPDF, value: string | string[], x: number, y: number, o: TextOptions = {}) {
   type(doc, o.face ?? "sans", o.size ?? 9, o.color ?? COLOR.ink);
-  doc.text(value, x, y, { align: o.align, charSpace: o.charSpace, lineHeightFactor: 1.32 });
+  doc.text(value, x, y, { align: o.align, charSpace: o.charSpace, lineHeightFactor: 1.32, angle: o.angle });
   const log = LOG.get(doc) ?? [];
   const page = doc.getCurrentPageInfo().pageNumber;
   for (const line of Array.isArray(value) ? value : [value]) log.push({ page, text: line });
@@ -146,10 +148,11 @@ export function checkbox(doc: jsPDF, x: number, baseline: number, size = 3) {
   doc.rect(x, baseline - size + 0.55, size, size, "S");
 }
 
-export function dashedBox(doc: jsPDF, x: number, y: number, w: number, h: number) {
-  draw(doc, COLOR.ink2);
-  doc.setLineWidth(0.2);
-  doc.setLineDashPattern([1.6, 1.2], 0);
+/** A cut line; `heavy` is the thick frame of the door sign. */
+export function dashedBox(doc: jsPDF, x: number, y: number, w: number, h: number, heavy = false) {
+  draw(doc, heavy ? COLOR.ink : COLOR.ink2);
+  doc.setLineWidth(heavy ? 0.9 : 0.2);
+  doc.setLineDashPattern(heavy ? [3.2, 2] : [1.6, 1.2], 0);
   doc.rect(x, y, w, h, "S");
   doc.setLineDashPattern([], 0);
 }

@@ -30,7 +30,7 @@ async function withAnswers(page: Page, folder: object | null = FOLDER) {
 
 const CHECKOUT_FN = "**/functions/v1/create-red-folder-checkout";
 
-test("page 1 shows the visitor's own answers; pages 2-6 are blurred previews", async ({ page }) => {
+test("page 1 shows the visitor's own answers; pages 2-8 are blurred previews", async ({ page }) => {
   await withAnswers(page);
   await page.goto("/preview");
 
@@ -43,11 +43,11 @@ test("page 1 shows the visitor's own answers; pages 2-6 are blurred previews", a
     await expect(pageOne, text).toContainText(text);
   }
 
-  const blurred = page.getByRole("list", { name: /Pages 2 to 6/ }).getByRole("listitem");
-  await expect(blurred).toHaveCount(5);
+  const blurred = page.getByRole("list", { name: /Pages 2 to 8/ }).getByRole("listitem");
+  await expect(blurred).toHaveCount(7);
   await expect(blurred.first()).toContainText("PREVIEW");
   await expect(blurred.first().locator("img")).toHaveClass(/blur/);
-  await expect(page.getByText("Pages 2–6 are shown blurred, with example data.")).toBeVisible();
+  await expect(page.getByText("Pages 2–8 are shown blurred, with example data.")).toBeVisible();
 });
 
 test("until the download exists, payment is not open and no checkout is requested", async ({ page }) => {

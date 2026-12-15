@@ -1,6 +1,6 @@
 // Renders the fictional families' Red Folders to WebP images for the landing
-// hero and /preview: the Jansen family (NL, A4) to public/mockup/page-1..6.webp
-// and the Smith family (US, Letter) to public/mockup/us/page-1..6.webp.
+// hero and /preview: the Jansen family (NL, A4) to public/mockup/page-1..8.webp
+// and the Smith family (US, Letter) to public/mockup/us/page-1..8.webp.
 // Needs pdftoppm (poppler) and ImageMagick.
 //
 //   npm run mockup
@@ -24,7 +24,7 @@ for (const [name, flag, dir] of [
   const pages = readdirSync(work)
     .filter((f) => /^page-\d+\.png$/.test(f))
     .sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)));
-  if (pages.length !== 6) throw new Error(`${name}: expected 6 pages, got ${pages.length}`);
+  if (pages.length !== 8) throw new Error(`${name}: expected 8 pages, got ${pages.length}`);
   pages.forEach((file, i) => {
     const target = join(out, `page-${i + 1}.webp`);
     execFileSync("convert", [join(work, file), "-resize", "900x", "-strip", "-quality", "84", "-define", "webp:method=6", target]);

@@ -8,4 +8,10 @@ export const RED_FOLDER_PAGES = [
   "House instructions",
 ] as const;
 
+/** The two bonus sheets printed after the six pages (C9d). */
+export const RED_FOLDER_BONUS = "Fridge EMT Sheet, 3 Wallet Cards, Evacuation Door Sign & Binder Label";
+
+/** The whole kit in one line, for the landing, pricing and /preview. */
+export const RED_FOLDER_VALUE_STACK = `6-page Red Folder + 2 bonus printable sheets (${RED_FOLDER_BONUS})`;
+
 export const RED_FOLDER_TERMS = ["Works offline", "No account", "No subscription", "14-day refund"] as const;

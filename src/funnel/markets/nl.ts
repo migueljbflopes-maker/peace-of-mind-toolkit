@@ -51,4 +51,5 @@ export const nl: Market = {
     { id: "hygiene", item: "Toilet paper, wipes, soap or hand sanitiser, sanitary towels, toothpaste and toothbrushes" },
     { id: "whistle", item: "A whistle" },
   ],
+  spelling: "uk",
 };

@@ -30,19 +30,19 @@ test("on a desktop, the Red Folder mockup is above the fold", async ({ page }) =
   await mockupAboveTheFold(page);
 });
 
-test("all six mockup pages are served, A4 (Jansen) and US Letter (Smith)", async ({ page }) => {
+test("all eight mockup pages are served, A4 (Jansen) and US Letter (Smith)", async ({ page }) => {
   await page.goto("/");
   const served = await page.evaluate(async () => {
     const results: string[] = [];
     for (const dir of ["", "us/"]) {
-      for (let n = 1; n <= 6; n++) {
+      for (let n = 1; n <= 8; n++) {
         const response = await fetch(`/mockup/${dir}page-${n}.webp`);
         results.push(`${response.status} ${response.headers.get("content-type")}`);
       }
     }
     return results;
   });
-  expect(served).toEqual(Array(12).fill("200 image/webp"));
+  expect(served).toEqual(Array(16).fill("200 image/webp"));
 });
 
 test("/us shows the Smith family's Letter folder", async ({ page }) => {

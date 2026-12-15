@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { FLAGS } from "@/config/flags";
 import { FUNNEL_START_PATH } from "@/config/routes";
 import { PRICE_LABEL } from "@/config/pricing";
-import { RED_FOLDER_PAGES, RED_FOLDER_TERMS } from "@/config/redFolder";
+import { RED_FOLDER_BONUS, RED_FOLDER_PAGES, RED_FOLDER_TERMS, RED_FOLDER_VALUE_STACK } from "@/config/redFolder";
 
 const Pricing = () => {
   const { isAuthenticated } = useAuth();
@@ -73,7 +73,7 @@ const Pricing = () => {
             <div className="max-w-xl mx-auto text-center">
               <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">The Red Folder</h1>
               <p className="text-muted-foreground mb-6">
-                Your household's emergency plan as a printable 6-page PDF. Fill it in for free. Pay only when you
+                Your household's emergency plan: {RED_FOLDER_VALUE_STACK}. Fill it in for free. Pay only when you
                 download the clean PDF.
               </p>
               <div className="flex items-baseline justify-center gap-2 mb-6">
@@ -81,7 +81,7 @@ const Pricing = () => {
                 <span className="text-sm text-muted-foreground">once</span>
               </div>
 
-              <ol className="text-left space-y-2 mb-6">
+              <ol className="text-left space-y-2 mb-3">
                 {RED_FOLDER_PAGES.map((page, index) => (
                   <li key={page} className="flex items-center gap-3 p-3 bg-card border border-border rounded-xl">
                     <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
@@ -91,6 +91,9 @@ const Pricing = () => {
                   </li>
                 ))}
               </ol>
+              <p className="text-sm text-foreground mb-6 text-left">
+                <span className="font-semibold">+ 2 bonus printable sheets:</span> {RED_FOLDER_BONUS}
+              </p>
 
               <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-8 text-sm text-muted-foreground">
                 {RED_FOLDER_TERMS.map((term) => (

@@ -60,4 +60,11 @@ export interface Market {
   sources: Source[];
   /** The official kit list, in the source's order, without quantities. */
   kitItems: KitItem[];
+  /** British or American English on paper: "nappies" or "diapers". */
+  spelling: "uk" | "us";
+  /**
+   * A free official support scheme worth signing up to, printed on pages 2
+   * and 6 (the UK's Priority Services Register).
+   */
+  prioritySupport?: { title: string; text: string; source: Source };
 }

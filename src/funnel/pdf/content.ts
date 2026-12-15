@@ -7,10 +7,10 @@ import type { Market } from "../markets/types";
  * comes from src/funnel/markets.
  */
 
-/** The six pages, in the Board's order: full title, and the short name for headers. */
+/** The six core pages, in the Board's order: full title, and the short name for headers. */
 export const SECTIONS = [
   { title: "Household & medical", short: "Household" },
-  { title: "Emergency contacts & wallet cards", short: "Contacts" },
+  { title: "Emergency contacts", short: "Contacts" },
   { title: "Plan A, Plan B & crisis protocols", short: "Plans" },
   { title: "72-hour supply list", short: "Supplies" },
   { title: "Documents & accounts index", short: "Documents" },
@@ -18,6 +18,37 @@ export const SECTIONS = [
 ] as const;
 
 export const SECTION_TITLES = SECTIONS.map((s) => s.title);
+
+/** The two bonus sheets after the six core pages (C9d). */
+export const BONUS_SHEETS = [
+  { title: "Fridge & babysitter 1-pager", short: "Fridge sheet" },
+  { title: "Cut-out kit & evacuation sign", short: "Cut-out kit" },
+] as const;
+
+export const BONUS_TITLES = BONUS_SHEETS.map((s) => s.title);
+
+/** Every page of the printed kit, in order: six core pages, then the two bonus sheets. */
+export const ALL_PAGE_TITLES = [...SECTION_TITLES, ...BONUS_TITLES];
+
+/** Words that differ between British and American English on paper. */
+const WORDS = {
+  nappies: { uk: "nappies", us: "diapers" },
+  drivingLicences: { uk: "Driving licences", us: "Driver's licenses" },
+  residence: { uk: "Residence permits, birth certificates", us: "Birth certificates, green cards" },
+  rental: { uk: "Deed or rental contract", us: "Deed or lease" },
+  homeInsurance: { uk: "Home & contents insurance", us: "Homeowners or renters insurance" },
+  doctor: { uk: "GP / Doctor", us: "Doctor / Pediatrician" },
+  powerCut: { uk: "Power cut", us: "Power outage" },
+  fuseBox: { uk: "Fuse box / breaker", us: "Breaker panel / fuse box" },
+  smallCash: { uk: "Cash in small notes and coins", us: "Cash in small bills and coins" },
+} as const;
+
+export type Word = keyof typeof WORDS;
+
+/** The market's word for `key`: "nappies" in NL and the UK, "diapers" in the US. */
+export function word(market: Pick<Market, "spelling">, key: Word): string {
+  return WORDS[key][market.spelling];
+}
 
 /** Emergency number to print, by country (EU and most of Europe: 112). */
 export function emergencyNumber(country: string): string {
@@ -97,9 +128,9 @@ export function composition(check: HouseholdCheck): string {
   return parts.join(" · ");
 }
 
-/** Page 2: services to write in by hand, unless a local contact already covers one. */
+/** Page 2: services to write in by hand, unless a local contact already covers one. `word` roles change by market. */
 export const CONTACT_PRESETS = [
-  { role: "GP / Doctor", match: /\b(gp|doctor|dr\.?|physician)\b/i },
+  { role: "GP / Doctor", word: "doctor", match: /\b(gp|doctor|dr\.?|physician|pediatrician)\b/i },
   { role: "Pharmacy", match: /pharmac|chemist/i },
   { role: "School / Childcare", match: /school|childcare|nursery|daycare/i, children: true },
   { role: "Insurance, 24h line", match: /insur/i },
@@ -120,7 +151,7 @@ export const FIRST_FIVE_MINUTES = [
 export function shelterRules(market: Market) {
   return [
     {
-      title: "Power cut",
+      title: word(market, "powerCut"),
       text:
         "Keep the fridge and freezer shut: about 4 hours for the fridge, 24 to 48 hours for a full freezer. " +
         "Unplug sensitive appliances. Never use a barbecue, charcoal or camping stove indoors: carbon monoxide kills.",
@@ -182,18 +213,26 @@ export const PRACTICAL_EXTRAS = [
   { id: "sanitation", item: "Strong plastic bags and ties, for a toilet if the water is off" },
 ] as const;
 
-/** Page 5: the index of documents, in three groups. */
-export const DOCUMENT_GROUPS = [
-  { title: "Identity", rows: ["Passports / ID cards", "Residence permits, birth certificates", "Driving licences"] },
-  {
-    title: "Home & insurance",
-    rows: ["Deed or rental contract", "Health insurance", "Home & contents insurance", "Car and life insurance"],
-  },
-  {
-    title: "Medical & finance",
-    rows: ["Prescriptions & vaccination records", "Main bank (card-block line)", "Password manager emergency kit (location only)"],
-  },
-] as const;
+/** Page 5: the index of documents, in three groups, in the market's spelling. */
+export function documentGroups(market: Pick<Market, "spelling">) {
+  return [
+    { title: "Identity", rows: ["Passports / ID cards", word(market, "residence"), word(market, "drivingLicences")] },
+    {
+      title: "Home & insurance",
+      rows: [
+        word(market, "rental"),
+        "Recent utility bill (proof of residence to re-enter an evacuated area)",
+        "Health insurance",
+        word(market, "homeInsurance"),
+        "Car and life insurance",
+      ],
+    },
+    {
+      title: "Medical & finance",
+      rows: ["Prescriptions & vaccination records", "Main bank (card-block line)", "Password manager emergency kit (location only)"],
+    },
+  ];
+}
 
 /**
  * Turning on the phone's own emergency features. Menu names differ between

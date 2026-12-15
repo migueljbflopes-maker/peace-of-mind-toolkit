@@ -37,10 +37,11 @@ export const us: Market = {
     { id: "first-aid", item: "A first aid kit" },
     { id: "whistle", item: "A whistle to signal for help" },
     { id: "mask", item: "A dust mask, plastic sheeting, scissors and duct tape" },
-    { id: "hygiene", item: "Moist towelettes, garbage bags and plastic ties" },
+    { id: "sanitation", item: "Moist towelettes, garbage bags and plastic ties for personal sanitation" },
     { id: "tools", item: "A wrench or pliers to turn off utilities" },
     { id: "can-opener", item: "A manual can opener" },
     { id: "maps", item: "Local maps" },
     { id: "phone", item: "A cell phone with chargers and a backup battery" },
   ],
+  spelling: "us",
 };
