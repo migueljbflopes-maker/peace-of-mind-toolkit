@@ -56,7 +56,7 @@ test("a visitor with a folder on this device continues it instead of starting ag
   const resume = page.locator("main").getByRole("link", { name: "Continue my Red Folder (section 3/5)" }).first();
   await expect(resume).toHaveAttribute("href", "/folder");
   await resume.click();
-  await expect(page.getByText("Section 3/5")).toBeVisible();
+  await expect(page.getByText("Section 3/5", { exact: true })).toBeVisible();
 
   await page.goto("/result");
   await expect(page.getByRole("button", { name: /Continue my Red Folder \(section 3\/5\)/ })).toBeVisible();
@@ -67,10 +67,10 @@ test("/folder: skipping a section moves on, and Next stays on screen on a phone"
   await page.setViewportSize({ width: 375, height: 812 });
   await page.addInitScript((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify(CHECK));
   await page.goto("/folder");
-  await expect(page.getByText("Section 1/5")).toBeVisible();
+  await expect(page.getByText("Section 1/5", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Next section" })).toBeInViewport();
   await page.getByRole("button", { name: "Skip — it prints as blank lines to fill in by hand" }).click();
-  await expect(page.getByText("Section 2/5")).toBeVisible();
+  await expect(page.getByText("Section 2/5", { exact: true })).toBeVisible();
 });
 
 test("/preview shows the visitor's own ICE card unblurred and which pages are filled in", async ({ page }) => {

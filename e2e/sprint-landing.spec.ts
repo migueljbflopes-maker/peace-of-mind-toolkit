@@ -49,6 +49,7 @@ test.describe("on a desktop screen", () => {
 
   test("the nav is Logo · How it works · Pricing · Start my Red Folder", async ({ page }) => {
     await page.goto("/pricing");
+    await expect(page.locator("main")).not.toBeEmpty();
     const items = await navItems(page);
     expect(items.map((item) => item.href)).toEqual(["/", "/#how-it-works", "/#pricing", START]);
     expect(items.slice(1).map((item) => item.text)).toEqual(["How it works", "Pricing", "Start my Red Folder"]);

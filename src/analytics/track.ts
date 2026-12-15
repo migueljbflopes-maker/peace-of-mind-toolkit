@@ -68,6 +68,9 @@ export function track<E extends FunnelEvent>(event: E, ...[props]: FunnelEvents[
   const market = getMarket();
   const all: Record<string, string | number> = { ...(props ?? {}), market: market.id };
   for (const listener of listeners) listener(event, all);
+  // The same event inside this page only, for browser tests and a local
+  // debugging session. Nothing here leaves the browser.
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("amiready:track", { detail: { event, props: all } }));
   try {
     if (event === "purchase") {
       const price = MARKET_PRICES[market.id];

@@ -15,23 +15,25 @@ import { DossierTheme } from "@/funnel/DossierTheme";
 import ScrollToTop from "./components/ScrollToTop";
 import { FLAGS, FORCED_LOCALE } from "@/config/flags";
 
-// Eagerly loaded: high-traffic pages
+// Eagerly loaded: the landing pages. Everything else loads on demand, so
+// the landing's first download stays small (C15, Lighthouse mobile >= 80).
 import Index from "./pages/Index";
-import Pricing from "./pages/Pricing";
-import Library from "./pages/Library";
-import Tips from "./pages/Tips";
-import RiskCalculator from "./pages/RiskCalculator";
-import SuppliesPlanner from "./pages/SuppliesPlanner";
-import Auth from "./pages/Auth";
-import AuthCallback from "./pages/AuthCallback";
-import Dashboard from "./pages/Dashboard";
+const Pricing = lazy(() => import("./pages/Pricing"));
+const Library = lazy(() => import("./pages/Library"));
+const Tips = lazy(() => import("./pages/Tips"));
+const RiskCalculator = lazy(() => import("./pages/RiskCalculator"));
+const SuppliesPlanner = lazy(() => import("./pages/SuppliesPlanner"));
+const Auth = lazy(() => import("./pages/Auth"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 
 import NotFound from "./pages/NotFound";
-import StartPage from "./funnel/pages/StartPage";
-import ResultPage from "./funnel/pages/ResultPage";
-import FolderPage from "./funnel/pages/FolderPage";
-import PreviewPage from "./funnel/pages/PreviewPage";
-import SuccessPage, { UnlockPage } from "./funnel/pages/SuccessPage";
+const StartPage = lazy(() => import("./funnel/pages/StartPage"));
+const ResultPage = lazy(() => import("./funnel/pages/ResultPage"));
+const FolderPage = lazy(() => import("./funnel/pages/FolderPage"));
+const PreviewPage = lazy(() => import("./funnel/pages/PreviewPage"));
+const SuccessPage = lazy(() => import("./funnel/pages/SuccessPage"));
+const UnlockPage = lazy(() => import("./funnel/pages/SuccessPage").then((m) => ({ default: m.UnlockPage })));
 import { CONTINUITY_PATH, FOLDER_PATH, KIT_NL_PATH, PREVIEW_PATH, RESULT_PATH, START_PATH, SUCCESS_PATH, UNLOCK_PATH, WAITLIST_PATH } from "./funnel/paths";
 const ContinuityPage = lazy(() => import("./funnel/organic/ContinuityPage"));
 const WaitlistPage = lazy(() => import("./funnel/organic/ContinuityPage").then((m) => ({ default: m.WaitlistPage })));
