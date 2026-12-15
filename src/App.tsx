@@ -11,6 +11,7 @@ import { MasterKeyGate } from "@/components/security/MasterKeyGate";
 import { lazy, Suspense } from "react";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import { ConsentBanner } from "@/analytics/ConsentBanner";
+import { DossierTheme } from "@/funnel/DossierTheme";
 import ScrollToTop from "./components/ScrollToTop";
 import { FLAGS, FORCED_LOCALE } from "@/config/flags";
 
@@ -107,6 +108,7 @@ const App = () => (
               <ConsentBanner />
               <BrowserRouter>
                 <PageTracker>
+                <DossierTheme />
                 <ScrollToTop />
                 <Suspense fallback={<LazyFallback />}>
               <Routes>

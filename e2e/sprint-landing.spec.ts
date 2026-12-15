@@ -129,7 +129,7 @@ test("the landing page and /pricing show €29 once, and never €49", async ({ 
   await expect(page.getByText("You only pay (€29, once) when you download the final PDF.")).toBeVisible();
   const priceBlock = page.locator("section#pricing");
   await expect(priceBlock.getByRole("heading", { level: 2 })).toHaveText("€29, once. No subscription, no account.");
-  await expect(page.getByText("Is it really €29 once?")).toBeVisible();
+  await expect(page.getByText("What exactly do I get for €29?")).toBeVisible();
   expect(await page.locator("body").innerText()).not.toMatch(/€\s?49|49\s?€/);
 
   // The nav's Pricing item lands on that block.

@@ -3,8 +3,9 @@ import { useMarket, type Market } from "@/funnel/markets";
 
 /**
  * A fictional family's Red Folder, rendered from the real PDF generator by
- * `npm run mockup` into public/mockup/: the Jansen family on A4 for NL and
- * the UK, the Smith family on US Letter (public/mockup/us/) for the US.
+ * `npm run mockup` into public/mockup/: the Jansen family on A4 for NL, the
+ * Hughes family on A4 for the UK (public/mockup/uk/), the Smith family on
+ * US Letter for the US (public/mockup/us/).
  * Three pages, fanned: page 1 in front, the supply list and the house page
  * behind.
  */
@@ -17,11 +18,12 @@ export interface MockupSet {
 
 export function mockupFor(market: Market): MockupSet {
   const us = market.pdfFormat === "letter";
+  const dir = market.id === "nl" ? "" : `${market.id}/`;
   return {
-    pages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/mockup/${us ? "us/" : ""}page-${n}.webp`),
+    pages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/mockup/${dir}page-${n}.webp`),
     width: 900,
     height: us ? 1165 : 1273,
-    family: us ? "Smith" : "Jansen",
+    family: { nl: "Jansen", uk: "Hughes", us: "Smith" }[market.id],
   };
 }
 

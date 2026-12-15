@@ -52,4 +52,22 @@ export const nl: Market = {
     { id: "whistle", item: "A whistle" },
   ],
   spelling: "uk",
+  landing: {
+    eyebrow: "The 72-hour booklet told you what to prepare. This is the part you fill in.",
+    h1: "Your household's emergency plan, on paper, in 10 minutes.",
+    sub:
+      "Answer a few questions. Get an 8-page printable pack in English: your Red Folder with contacts, medication, meeting points and a 72-hour supply list in litres, plus a fridge sheet, 3 ICE wallet cards and an EVACUATED door sign. Works offline. Your answers stay on this device.",
+    subShort: "8 printable pages: contacts, medication, meeting points and a 72-hour list in litres. Works offline.",
+    proof:
+      "Based on the Dutch government's 72-hour advice (english.denkvooruit.nl) and the EU's call for 72 hours of supplies.",
+    problemTitle: "The government told you to prepare for 72 hours. It didn't tell you where to write things down.",
+    problemBullets: [
+      "When the power or mobile network is down, your contacts live in a phone that's dead.",
+      "In a hurry, nobody remembers which medication, which dose, or where the passports are.",
+      "Official booklets give you a list. They don't fill it in for your household.",
+    ],
+    sameAs: "the government's 72-hour booklet",
+    guidanceShort: "The booklet",
+    household: "household",
+  },
 };

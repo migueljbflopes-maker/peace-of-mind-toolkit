@@ -32,3 +32,4 @@ e2e/.auth
 
 # Edge function log of a local run
 supabase-functions.log
+visual-audit/

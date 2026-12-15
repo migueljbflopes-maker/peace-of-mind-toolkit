@@ -85,7 +85,7 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
         {state.kind === "unavailable" && (
           <div role="alert">
             <p className="text-foreground">{SUCCESS.unavailable}</p>
-            <Button variant="outline" className="mt-4" onClick={() => void verify()}>
+            <Button variant="outline" className="mt-4 h-11" onClick={() => void verify()}>
               {SUCCESS.retry}
             </Button>
           </div>

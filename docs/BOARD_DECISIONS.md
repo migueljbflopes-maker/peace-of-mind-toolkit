@@ -113,6 +113,7 @@ Autosave locally (localStorage/IndexedDB). No account required. Show "Section n/
 - Single product: **Red Folder, €29 one-time.** Remove €49 everywhere.
 - Price lives in one config constant + one Stripe Price ID so it can switch to €39 in week 2 without a code change.
 - Pricing block contents: the 6 PDF pages (People · Contacts · Plan A/B · 72h supply list · Documents · House instructions) + "Works offline · No account · No subscription · 14-day refund".
+- Owner update 2026-12-15 (C9d, C13): the pack is 8 printable pages, the 6-page Red Folder plus 2 bonus sheets (fridge sheet; 3 ICE cards, EVACUATED door sign and spine label). The landing copy, contents index and 7-question FAQ follow `/mnt/project-files/launch/01_C13_LANDING_CRO_SPEC.md`, implemented in `src/funnel/landing/` and `src/funnel/copy/en.ts`.
 
 ## 5. Landing page copy (EN, final)
 Use the copy in `REUNIAO_01_BOARD.md` §2 verbatim, with the rev. 2 FAQ changes below. Section order:

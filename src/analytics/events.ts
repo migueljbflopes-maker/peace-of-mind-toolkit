@@ -7,7 +7,7 @@ export interface FunnelEvents {
   landing_view: Record<string, never>;
   check_started: Record<string, never>;
   check_completed: Record<string, never>;
-  builder_section_completed: { n: 1 | 2 | 3 | 4 | 5 };
+  builder_section_completed: { n: 1 | 2 | 3 | 4 | 5; skipped?: "true" };
   preview_viewed: Record<string, never>;
   checkout_started: Record<string, never>;
   purchase: { value: number };

@@ -14,9 +14,14 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
+        paper: { DEFAULT: "var(--paper)", raised: "var(--paper-raised)", sunk: "var(--paper-sunk)" },
+        ink: { DEFAULT: "var(--ink)", muted: "var(--ink-muted)" },
+        rule: { DEFAULT: "var(--rule)", strong: "var(--rule-strong)" },
+        dossier: { DEFAULT: "var(--dossier-red)", ink: "var(--dossier-red-ink)" },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

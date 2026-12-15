@@ -19,7 +19,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
               Your household's emergency plan, on paper. Works offline.
             </p>
             <p className="text-xs text-muted-foreground/70">
-              ⚠️ Disclaimer: Always follow guidance from your local civil protection authorities. 
+              Disclaimer: Always follow guidance from your local civil protection authorities. 
               am-I-ready.com provides general information and should not replace official emergency instructions.
             </p>
           </div>

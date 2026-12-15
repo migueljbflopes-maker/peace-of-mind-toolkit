@@ -2,7 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@layer base {
+  /*
+   * Design system "Anti-AI-Slop" (docs/DESIGN_SYSTEM.md section 2). The raw
+   * tokens are OKLCH; `.dossier` maps them onto the shadcn variables (HSL)
+   * for every funnel screen. App.tsx sets the class on <html> for those routes.
+   */
+  :root {
+    --paper: oklch(0.975 0.008 85);
+    --paper-raised: oklch(0.99 0.005 85);
+    --paper-sunk: oklch(0.945 0.01 85);
+    --ink: oklch(0.24 0.01 60);
+    --ink-muted: oklch(0.47 0.01 60);
+    --rule: oklch(0.24 0.01 60 / 0.12);
+    --rule-strong: oklch(0.24 0.01 60 / 0.28);
+    --dossier-red: oklch(0.47 0.16 27);
+    --dossier-red-ink: oklch(0.40 0.15 27);
+  }
+
+  html.dossier {
+    color-scheme: light;
+    --background: 40 42% 96%;
+    --foreground: 26 14% 12%;
+    --card: 40 60% 98%;
+    --card-foreground: 26 14% 12%;
+    --popover: 40 60% 98%;
+    --popover-foreground: 26 14% 12%;
+    --primary: 26 14% 12%;
+    --primary-foreground: 40 60% 98%;
+    --cta: 1 64% 39%;
+    --cta-foreground: 0 0% 100%;
+    --cta-hover: 1 66% 33%;
+    --secondary: 40 25% 92%;
+    --secondary-foreground: 26 14% 12%;
+    --muted: 40 25% 92%;
+    --muted-foreground: 26 5% 35%;
+    --accent: 40 25% 92%;
+    --accent-foreground: 26 14% 12%;
+    --destructive: 359 77% 30%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 26 14% 12% / 0.12;
+    --input: 26 14% 12% / 0.28;
+    --ring: 26 14% 12%;
+    --section-bg: 40 25% 94%;
+    --radius: 0.75rem;
+    /* The logo shield in ink: the only red is the folder and the main CTA. */
+    --logo-a: var(--ink);
+    --logo-b: var(--ink);
+  }
+
+  html.dossier body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, sans-serif;
+  }
+}
 
 @layer base {
   :root {

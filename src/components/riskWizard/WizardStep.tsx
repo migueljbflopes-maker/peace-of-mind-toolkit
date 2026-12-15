@@ -119,7 +119,7 @@ export default function WizardStep({
           
           {/* Collapsible helper - always visible compact */}
           <Collapsible open={helperOpen} onOpenChange={setHelperOpen}>
-            <CollapsibleTrigger className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors group">
+            <CollapsibleTrigger className="flex min-h-[44px] items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors group">
               <Info className="h-3.5 w-3.5" />
               <span className="group-hover:underline">Why we ask</span>
               <ChevronDown className={cn(

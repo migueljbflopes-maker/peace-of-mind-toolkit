@@ -60,9 +60,9 @@ export default function StartPage() {
   const back = () => (index > 0 ? setIndex(index - 1) : navigate(market.landingPath));
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-[100dvh] flex-col bg-background">
       <Navbar />
-      <main className="max-w-2xl mx-auto px-4 py-5 md:py-8">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pt-5 md:pt-8">
         <InAppNotice />
         <div className="mb-5">
           <h1 className="text-lg font-semibold text-foreground">{START.title}</h1>
@@ -82,7 +82,8 @@ export default function StartPage() {
           />
         </Card>
 
-        <div className="flex gap-3">
+        {/* Sticky so the phone keyboard never hides "Continue" (DESIGN_SYSTEM.md section 6). */}
+        <div className="sticky bottom-0 -mx-4 mt-auto flex gap-3 border-t border-border bg-background px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           <Button variant="outline" onClick={back} className="flex-1 h-12">
             <ArrowLeft className="mr-2 h-4 w-4" />
             {START.back}

@@ -48,10 +48,10 @@ export function Survey({ purchaseId, market, onAnswer }: { purchaseId: string; m
               </p>
             ) : (
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => void answer(q.key, "yes")}>
+                <Button variant="outline" className="h-11" onClick={() => void answer(q.key, "yes")}>
                   {q.yes}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => void answer(q.key, "no")}>
+                <Button variant="outline" className="h-11" onClick={() => void answer(q.key, "no")}>
                   {SUCCESS.no}
                 </Button>
               </div>

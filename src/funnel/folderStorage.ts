@@ -35,3 +35,19 @@ export function saveFolder(folder: Folder): boolean {
     return false;
   }
 }
+
+/** Which builder section (0 to 4) the visitor was on, so /folder reopens it. */
+export const SECTION_KEY = "amiready.funnel.folder.section.v1";
+
+export function loadSection(total: number): number {
+  const n = Number(storage()?.getItem(SECTION_KEY));
+  return Number.isInteger(n) && n >= 0 && n < total ? n : 0;
+}
+
+export function saveSection(n: number) {
+  try {
+    storage()?.setItem(SECTION_KEY, String(n));
+  } catch {
+    // Not essential: /folder reopens at section 1.
+  }
+}

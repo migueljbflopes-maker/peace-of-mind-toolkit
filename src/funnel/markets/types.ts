@@ -67,4 +67,26 @@ export interface Market {
    * and 6 (the UK's Priority Services Register).
    */
   prioritySupport?: { title: string; text: string; source: Source };
+  /** Landing page copy that differs by market (C13, launch spec). */
+  landing: LandingCopy;
+}
+
+/** The lines of the landing page that name this market's guidance or units. */
+export interface LandingCopy {
+  eyebrow: string;
+  h1: string;
+  /** The sub on wider screens. */
+  sub: string;
+  /** The shorter sub on phones. */
+  subShort: string;
+  /** The official guidance the folder is built on, as plain text. */
+  proof: string;
+  problemTitle: string;
+  problemBullets: [string, string, string];
+  /** FAQ 1: "Is this the same as {sameAs}?" */
+  sameAs: string;
+  /** FAQ answers name the guidance this way: "{guidanceShort} tells you what to prepare." */
+  guidanceShort: string;
+  /** "family" in the US, "household" elsewhere, for the final call to action. */
+  household: "household" | "family";
 }

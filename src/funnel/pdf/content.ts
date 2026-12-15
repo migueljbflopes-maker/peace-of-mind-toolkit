@@ -116,6 +116,18 @@ export function isAlert(value: string): boolean {
   return v !== "" && !/^(none( known)?|no( known)?( allergies| medication)?|nil|n\/?a|-+)$/.test(v);
 }
 
+/** "Eva: Penicillin, Levothyroxine 75 mcg · Sanne: Peanuts": the real alerts, for ICE cards. */
+export function alertSummary(people: { name: string; allergies: string; medication: string }[]): string {
+  return people
+    .map((p) => {
+      const first = p.name.trim().split(/\s+/)[0];
+      const items = [p.allergies, p.medication].filter((v) => isAlert(v)).map((v) => v.trim().split(/[(,;]/)[0].trim());
+      return first && items.length ? `${first}: ${items.join(", ")}` : "";
+    })
+    .filter(Boolean)
+    .join(" · ");
+}
+
 const PET_WORDS: Record<Exclude<Pet, "none">, string> = { dog: "Dog", cat: "Cat", other: "Pets" };
 
 /** "2 Adults · 2 Kids · Dog" */

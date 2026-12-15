@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Check, Lock, Minus, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { FLAGS } from "@/config/flags";
@@ -13,6 +13,7 @@ import { loadUnlock } from "../unlockStorage";
 import { DownloadPanel } from "../success/DownloadPanel";
 import { ALL_PAGE_TITLES } from "../pdf/content";
 import { PageOne } from "../preview/PageOne";
+import { IceCard, filledPages } from "../preview/IceCard";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket, type Market } from "../markets";
 import { ALREADY_BOUGHT, PREVIEW } from "../copy/en";
@@ -113,6 +114,9 @@ export default function PreviewPage({
             <p className="text-xs text-muted-foreground mt-3 text-center">
               {PREVIEW.pageOneCaption}
             </p>
+            <div className="mt-8">
+              <IceCard folder={folder} check={check} />
+            </div>
           </div>
 
           <div>
@@ -147,7 +151,7 @@ export default function PreviewPage({
                   </p>
                 )}
                 <p className="flex items-center gap-2 text-sm text-foreground">
-                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  <ShieldCheck className="h-4 w-4 text-foreground" strokeWidth={1.75} />
                   {GUARANTEE}
                 </p>
                 {checkoutEnabled ? (
@@ -162,7 +166,28 @@ export default function PreviewPage({
               </div>
             )}
 
-            <h2 className="mt-10 mb-1 font-semibold text-foreground">
+            <h2 className="mt-10 mb-2 font-semibold text-foreground">{PREVIEW.pagesTitle}</h2>
+            <ol className="mb-8 border-t border-border font-mono text-[13px]" aria-label={PREVIEW.pagesTitle}>
+              {ALL_PAGE_TITLES.map((title, i) => {
+                const filled = filledPages(folder)[i];
+                return (
+                  <li key={title} className="flex items-start gap-3 border-b border-border py-2">
+                    <span className="tabular-nums text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="flex-1 text-foreground">{title}</span>
+                    {filled ? (
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" strokeWidth={1.75} aria-label={PREVIEW.filled} />
+                    ) : (
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                        <span className="sr-only">{PREVIEW.blankLines}</span>
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+
+            <h2 className="mb-1 font-semibold text-foreground">
               {PREVIEW.alsoInFolder}
             </h2>
             <p className="mb-3 text-sm text-muted-foreground">
@@ -191,7 +216,7 @@ export default function PreviewPage({
                     />
                     <span
                       aria-hidden
-                      className="absolute inset-0 flex items-center justify-center text-[10px] sm:text-xs font-bold tracking-[0.3em] text-[#a8201a]/70 -rotate-[35deg] select-none"
+                      className="absolute inset-0 flex items-center justify-center text-[10px] sm:text-xs font-bold tracking-[0.3em] text-ink/60 -rotate-[35deg] select-none"
                     >
                       {PREVIEW.watermark}
                     </span>

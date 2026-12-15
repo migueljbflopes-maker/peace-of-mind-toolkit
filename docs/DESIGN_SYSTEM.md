@@ -53,6 +53,11 @@ preloaded: a serif or grotesk for headings and a neutral sans for text. No
 third family. Body 16px minimum on phones; line length 60 to 75
 characters.
 
+Chosen in C13: IBM Plex Sans (400, 500, 600) for headings and text and IBM
+Plex Mono (400, 500) for labels, indexes and numbers, self-hosted with
+`@fontsource` (latin subset). They are the PDF's families, so the screen
+and the printed folder read as one object. No font is loaded from Google.
+
 ## 4. Forbidden
 
 - Dark mode.

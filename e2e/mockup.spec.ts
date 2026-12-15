@@ -30,11 +30,11 @@ test("on a desktop, the Red Folder mockup is above the fold", async ({ page }) =
   await mockupAboveTheFold(page);
 });
 
-test("all eight mockup pages are served, A4 (Jansen) and US Letter (Smith)", async ({ page }) => {
+test("all eight mockup pages are served: Jansen (NL, A4), Hughes (UK, A4) and Smith (US, Letter)", async ({ page }) => {
   await page.goto("/");
   const served = await page.evaluate(async () => {
     const results: string[] = [];
-    for (const dir of ["", "us/"]) {
+    for (const dir of ["", "uk/", "us/"]) {
       for (let n = 1; n <= 8; n++) {
         const response = await fetch(`/mockup/${dir}page-${n}.webp`);
         results.push(`${response.status} ${response.headers.get("content-type")}`);
@@ -42,7 +42,7 @@ test("all eight mockup pages are served, A4 (Jansen) and US Letter (Smith)", asy
     }
     return results;
   });
-  expect(served).toEqual(Array(16).fill("200 image/webp"));
+  expect(served).toEqual(Array(24).fill("200 image/webp"));
 });
 
 test("/us shows the Smith family's Letter folder", async ({ page }) => {
@@ -50,4 +50,11 @@ test("/us shows the Smith family's Letter folder", async ({ page }) => {
   await page.goto("/us");
   await expect(page.getByRole("figure", { name: "Example Red Folder for the fictional Smith family" }).locator("visible=true")).toBeVisible();
   await expect(page.getByRole("img", { name: /Page 1 of the Red Folder/ }).locator("visible=true")).toHaveAttribute("src", "/mockup/us/page-1.webp");
+});
+
+test("/uk shows the Hughes family's A4 folder", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 800 });
+  await page.goto("/uk");
+  await expect(page.getByRole("figure", { name: "Example Red Folder for the fictional Hughes family" }).locator("visible=true")).toBeVisible();
+  await expect(page.getByRole("img", { name: /Page 1 of the Red Folder/ }).locator("visible=true")).toHaveAttribute("src", "/mockup/uk/page-1.webp");
 });

@@ -29,8 +29,8 @@ export function Logo({ size = 'md', showText = true, linkTo }: LogoProps) {
       >
         <defs>
           <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F97316" />
-            <stop offset="100%" stopColor="#EA580C" />
+            <stop offset="0%" style={{ stopColor: "var(--logo-a, #F97316)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--logo-b, #EA580C)" }} />
           </linearGradient>
           <clipPath id="shieldClip">
             <path d="M42.5 0C20 0 0 10 0 10V55C0 75 42.5 100 42.5 100C42.5 100 85 75 85 55V10C85 10 65 0 42.5 0Z" />

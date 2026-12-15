@@ -44,7 +44,7 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                className="h-11"
                 onClick={() => onChange({ ...folder, people: folder.people.filter((_, j) => j !== i) })}
               >
                 <Trash2 className="h-4 w-4 mr-1" />
@@ -66,7 +66,7 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
         </fieldset>
       ))}
       {folder.people.length < MAX_PEOPLE && (
-        <Button type="button" variant="outline" onClick={() => onChange({ ...folder, people: [...folder.people, emptyPerson()] })}>
+        <Button type="button" variant="outline" className="h-11" onClick={() => onChange({ ...folder, people: [...folder.people, emptyPerson()] })}>
           <Plus className="h-4 w-4 mr-1" />
           Add a person
         </Button>

@@ -77,7 +77,7 @@ export function DownloadPanel({ market }: { market: Market }) {
         <a
           href={ready.url}
           download={fileName}
-          className="flex w-full h-14 items-center justify-center gap-2 rounded-md bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90"
+          className="flex w-full h-14 items-center justify-center gap-2 rounded-[10px] bg-dossier px-6 text-base font-semibold text-white transition-colors duration-150 hover:bg-dossier-ink"
         >
           <Download className="h-5 w-5" />
           {DOWNLOAD.download}
@@ -90,12 +90,12 @@ export function DownloadPanel({ market }: { market: Market }) {
       {ready && (
         <div className="flex flex-wrap gap-2">
           {canShare && (
-            <Button variant="outline" onClick={() => navigator.share({ files: [ready.file], title: fileName }).catch(() => undefined)}>
+            <Button variant="outline" className="h-11" onClick={() => navigator.share({ files: [ready.file], title: fileName }).catch(() => undefined)}>
               <Share2 className="mr-2 h-4 w-4" />
               {DOWNLOAD.share}
             </Button>
           )}
-          <a href={ready.url} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-md border border-border px-4 h-10 text-sm">
+          <a href={ready.url} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-md border border-border px-4 h-11 text-sm">
             <ExternalLink className="h-4 w-4" />
             {DOWNLOAD.open}
           </a>

@@ -44,4 +44,21 @@ export const us: Market = {
     { id: "phone", item: "A cell phone with chargers and a backup battery" },
   ],
   spelling: "us",
+  landing: {
+    eyebrow: "Ready.gov says make a plan. This is the plan, filled in for your family.",
+    h1: "Your family's emergency plan, on paper, in 10 minutes.",
+    sub:
+      "Answer a few questions. Get an 8-page printable pack: your Red Folder with contacts, medication, meeting points and a 72-hour supply list in gallons, plus a fridge sheet, 3 ICE wallet cards and an EVACUATED door sign. Works offline. Your answers stay on this device. Prints on US Letter for a 3-ring binder.",
+    subShort: "8 printable pages: contacts, medication, meeting points and a 72-hour list in gallons. Works offline.",
+    proof: "Follows Ready.gov's Build a Kit guidance (ready.gov/kit): one gallon of water per person per day.",
+    problemTitle: "Ready.gov tells you to make a family plan. It doesn't fill it in for you.",
+    problemBullets: [
+      "When the power or cell network is down, your contacts live in a phone that's dead.",
+      "In a hurry, nobody remembers which medication, which dose, or where the passports are.",
+      "Official guides give you a checklist. They don't fill it in for your family.",
+    ],
+    sameAs: "Ready.gov's family plan",
+    guidanceShort: "Ready.gov",
+    household: "family",
+  },
 };

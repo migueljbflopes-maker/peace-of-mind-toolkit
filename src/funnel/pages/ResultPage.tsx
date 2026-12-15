@@ -15,6 +15,7 @@ import { isValidEmail, sendSupplyList, type SupplyListResult } from "../leads";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket } from "../markets";
 import { RESULT } from "../copy/en";
+import { useStartTarget } from "../landing/StartCta";
 
 export const RESULT_CTA_LABEL = RESULT.cta;
 
@@ -28,6 +29,8 @@ export default function ResultPage() {
   const [state, setState] = useState<EmailState>("idle");
   const [outcome, setOutcome] = useState<SupplyListResult | null>(null);
   const complete = isCheckComplete(check);
+  // CRO 1: a folder already on this device is continued, not restarted.
+  const { resumeLabel } = useStartTarget();
   useEffect(() => {
     if (complete) track("check_completed");
   }, [complete]);
@@ -105,7 +108,7 @@ export default function ResultPage() {
             ))}
             {RESULT.sourceRule(market)}
           </p>
-          <Button variant="outline" size="sm" className="mt-4 print:hidden" onClick={() => window.print()}>
+          <Button variant="outline" className="mt-4 h-11 print:hidden" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
             {RESULT.print}
           </Button>
@@ -118,7 +121,7 @@ export default function ResultPage() {
           <ol className="space-y-3" data-testid="gaps">
             {gaps(check).map((gap) => (
               <li key={gap.id} className="flex gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" aria-hidden />
+                <AlertCircle className="h-5 w-5 text-ink flex-shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden />
                 <div>
                   <p className="font-medium text-foreground">{gap.title}</p>
                   <p className="text-sm text-muted-foreground">{gap.detail}</p>
@@ -128,11 +131,12 @@ export default function ResultPage() {
           </ol>
           <Link to={FOLDER_PATH} className="block mt-6">
             <Button variant="cta" size="lg" className="w-full h-12">
-              {RESULT_CTA_LABEL}
+              {resumeLabel ?? RESULT_CTA_LABEL}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </Link>
-          <p className="text-xs text-muted-foreground text-center mt-2">{RESULT.ctaNote}</p>
+          <p className="text-sm text-foreground text-center mt-3">{RESULT.endowed}</p>
+          <p className="text-xs text-muted-foreground text-center mt-1">{RESULT.ctaNote}</p>
         </Card>
 
         <Card className="p-5 md:p-6 print:hidden">

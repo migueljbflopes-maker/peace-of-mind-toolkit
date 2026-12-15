@@ -57,4 +57,22 @@ export const uk: Market = {
       "equipment: they get extra support when the supply is cut. In Northern Ireland: the Customer Care Register.",
     source: { label: "UK Government: Be ready for emergencies", href: "https://beready.campaign.gov.uk/be-ready-for-emergencies/" },
   },
+  landing: {
+    eyebrow: "Be Ready tells you what to prepare. This is the part you fill in.",
+    h1: "Your household's emergency plan, on paper, in 10 minutes.",
+    sub:
+      "Answer a few questions. Get an 8-page printable pack: your Red Folder with contacts, medication, meeting points and a 72-hour supply list in litres, plus a fridge sheet, 3 ICE wallet cards and an EVACUATED door sign. Works offline. Your answers stay on this device.",
+    subShort: "8 printable pages: contacts, medication, meeting points and a 72-hour list in litres. Works offline.",
+    proof:
+      "Built on the UK Government's Be Ready guidance (beready.campaign.gov.uk): 3 litres of drinking water per person per day.",
+    problemTitle: "The government says be ready for emergencies. It doesn't write down your family's details.",
+    problemBullets: [
+      "When the power or mobile network is down, your contacts live in a phone that's gone flat.",
+      "In a hurry, nobody remembers which medication, which dose, or where the passports are.",
+      "Official guidance gives you a list. It doesn't fill it in for your household.",
+    ],
+    sameAs: "the Be Ready guidance",
+    guidanceShort: "Be Ready",
+    household: "household",
+  },
 };

@@ -25,6 +25,7 @@ import {
 } from "./layout";
 import {
   ALL_PAGE_TITLES,
+  alertSummary as alertsOf,
   BONUS_SHEETS,
   CONTACT_PRESETS,
   FIRST_FIVE_MINUTES,
@@ -912,14 +913,7 @@ function pageSix(c: Ctx) {
 
 /** First names with their real allergy and medication alerts: "Emma: peanuts · Daan: insulin". */
 function alertSummary(c: Ctx): string {
-  return c.input.folder.people
-    .map((p) => {
-      const first = p.name.trim().split(/\s+/)[0];
-      const items = [p.allergies, p.medication].filter((v) => isAlert(v)).map((v) => v.trim().split(/[(,;]/)[0].trim());
-      return first && items.length ? `${first}: ${items.join(", ")}` : "";
-    })
-    .filter(Boolean)
-    .join(" · ");
+  return alertsOf(c.input.folder.people);
 }
 
 /** A heading rule with a label, as on the core pages. */

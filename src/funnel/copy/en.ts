@@ -1,6 +1,6 @@
 import type { Market } from "../markets";
 import { MEALS_PER_PERSON_PER_DAY } from "../supplyList";
-import { RED_FOLDER_VALUE_STACK } from "@/config/redFolder";
+import { RED_FOLDER_CONTENTS, RED_FOLDER_VALUE_STACK } from "@/config/redFolder";
 
 /**
  * Every line of funnel copy on /start, /result, /folder and /preview, in
@@ -34,6 +34,8 @@ export const RESULT = {
   print: "Print this list",
   gapsTitle: "3 gaps in your plan",
   cta: "Fill in your Red Folder (10 min)",
+  /** CRO 4, endowed progress: the check already counts. */
+  endowed: "Already done: your household and your 72-hour list. 5 short sections left.",
   ctaNote: "Free to fill in. Your answers stay on this device.",
   emailLabel: "Email me this supply list",
   optional: "(optional)",
@@ -51,6 +53,8 @@ export const RESULT = {
 export const FOLDER = {
   title: "Your Red Folder",
   section: (n: number, total: number) => `Section ${n}/${total}`,
+  /** CRO 3: a way past a section without guilt. True: the PDF prints blank lines. */
+  skip: "Skip — it prints as blank lines to fill in by hand",
   back: "Back",
   next: "Next section",
   finish: "Preview my Red Folder",
@@ -78,6 +82,11 @@ export const PREVIEW = {
   blurredNote: "Pages 2–8 are shown blurred, with example data. Yours hold your own answers.",
   valueStack: RED_FOLDER_VALUE_STACK,
   backToEdit: "Back to edit your folder",
+  iceLabel: "Your ICE card, from your answers",
+  iceCaption: "One of your 3 ICE cards (page 8), with your answers.",
+  pagesTitle: "Your 8 pages",
+  filled: "filled in",
+  blankLines: "prints with blank lines to fill in by hand",
 };
 
 export const DOWNLOAD = {
@@ -131,3 +140,86 @@ export const IN_APP = {
 export const ALREADY_BOUGHT = {
   title: "You've already bought your Red Folder on this device.",
 };
+
+/** The landing pages /, /uk and /us (C13). Market lines come from market.landing. */
+export const LANDING = {
+  cta: "Start my Red Folder — free to fill",
+  resume: (section: number, total: number) => `Continue my Red Folder (section ${section}/${total})`,
+  microcopy: (market: Market) => `You only pay (${market.price.label}, once) when you download the final PDF.`,
+  trust: ["Works offline", "No account", "Answers stay on your device"],
+  contentsTitle: "Contents · 8 printable pages",
+  contents: RED_FOLDER_CONTENTS,
+  exampleNote: (family: string) => `Example: the fictional ${family} family. Yours holds your own answers.`,
+  howTitle: "How it works",
+  how: [
+    { title: "Tell us who lives with you", text: "Adults, kids, pets, medication, type of home. 2 minutes." },
+    {
+      title: "Fill in your Red Folder",
+      text: "Contacts, meeting points, where your documents are. We pre-fill the 72-hour supply list for your household size.",
+    },
+    { title: "Print it. Put it with your kit.", text: "8 pages that work without power, internet or a charged phone." },
+  ],
+  getTitle: "This is what you get",
+  getIntro: (market: Market) =>
+    `The 6-page Red Folder and 2 bonus sheets, on ${market.pdfFormat === "letter" ? "US Letter" : "A4"}, filled in with your answers. Slip it into any ring binder.`,
+  coverLabel: "The Red Folder",
+  coverSub: "Emergency",
+  pageCaptions: [
+    "Page 1 — Who's in the house",
+    "Page 2 — Who to call, and the out-of-area contact",
+    "Page 3 — Plan A: stay. Plan B: leave.",
+    "Page 4 — Your 72-hour supply list, calculated",
+    "Page 5 — Where the documents are",
+    "Page 6 — Water, gas, power, and phone SOS",
+    "Bonus 1 — The fridge sheet",
+    "Bonus 2 — 3 ICE cards, door sign, spine label",
+  ],
+  fridgeTest: "The 10-second test: could a babysitter read this to a paramedic?",
+  priceTitle: (market: Market) => `${market.price.label}, once. No subscription, no account.`,
+  priceText: "Fill it in for free. Pay only when you download the clean PDF. 14-day refund, no questions.",
+  priceIncludes: (market: Market) =>
+    `8 printable pages (${market.pdfFormat === "letter" ? "US Letter" : "A4"}): the 6-page Red Folder, a fridge sheet, 3 ICE wallet cards, an EVACUATED door sign and a spine label.`,
+  priceCta: "Start my Red Folder",
+  faqTitle: "Questions",
+  finalTitle: "10 minutes now, or 10 phone calls when the network is down.",
+  footerKitPage: "72-hour kit in the Netherlands (in English)",
+  footerContinuity: "Keeping your folder up to date",
+};
+
+/** The landing FAQ (7), with the market's guidance, unit, paper and price. */
+export function landingFaq(market: Market): { q: string; a: string }[] {
+  const paper = market.pdfFormat === "letter" ? "US Letter" : "A4";
+  const unit = market.water.unitName[1];
+  return [
+    {
+      q: `Is this the same as ${market.landing.sameAs}?`,
+      a: `No. ${market.landing.guidanceShort} tells you what to prepare. The Red Folder is your ${market.landing.household}'s filled-in version: names, doses, numbers, meeting points, and a supply list sized in ${unit}.`,
+    },
+    {
+      q: "Where is my data stored?",
+      a: "Your answers and your PDF are created and kept on this device. We only keep your email and payment receipt, and your household size and country if you ask us to email you the supply list. Switch off Wi-Fi after the page loads if you want to check.",
+    },
+    {
+      q: "Do I need an account?",
+      a: "No. After payment you download the PDF here, and we email you a link to unlock the download on another device.",
+    },
+    {
+      q: "Can I use it on another device?",
+      a: "Yes, with the unlock link, but you'll fill it in again there. Your answers never travel between devices. That's the point.",
+    },
+    { q: "Can I update it later?", a: "Yes. Your answers stay on this device; edit and re-download any time." },
+    {
+      q: `What exactly do I get for ${market.price.label}?`,
+      a: `8 printable pages (${paper}): the 6-page Red Folder, a fridge sheet for sitters and paramedics, 3 ICE cards for wallets and bags, an EVACUATED door sign and a spine label. One payment, no renewal.`,
+    },
+    { q: "What if it's not useful?", a: "Email us within 14 days and we refund you." },
+    ...(market.prioritySupport
+      ? [
+          {
+            q: "Is anyone at home on powered medical equipment?",
+            a: "Join the Priority Services Register through your energy supplier and water company. It's free. Your Red Folder prints a reminder box about it on pages 2 and 6.",
+          },
+        ]
+      : []),
+  ];
+}
