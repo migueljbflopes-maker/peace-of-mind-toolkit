@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { InAppNotice } from "../success/InAppNotice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import WizardStep from "@/components/riskWizard/WizardStep";
@@ -58,6 +59,7 @@ export default function StartPage() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="max-w-2xl mx-auto px-4 py-5 md:py-8">
+        <InAppNotice />
         <div className="mb-5">
           <h1 className="text-lg font-semibold text-foreground">{START.title}</h1>
           <p className="text-xs text-muted-foreground mb-4">

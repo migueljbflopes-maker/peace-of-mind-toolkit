@@ -79,3 +79,55 @@ export const PREVIEW = {
   valueStack: RED_FOLDER_VALUE_STACK,
   backToEdit: "Back to edit your folder",
 };
+
+export const DOWNLOAD = {
+  preparing: "Preparing your PDF on this device…",
+  download: "Download my Red Folder (PDF)",
+  share: "Save or share",
+  open: "Open the PDF",
+  failed: "The PDF could not be made in this browser. Try again, or open this page in Safari or Chrome.",
+  retry: "Try again",
+  printTip: "Print all 8 pages. Pages 7 and 8 are the fridge sheet and the cut-out kit.",
+  onDevice: "Made on this device from your answers. Nothing was sent to us.",
+  noFolder: "Your answers are not on this device. They stay where you typed them. Fill in your folder here, then download it.",
+  noFolderCta: "Fill in my Red Folder",
+};
+
+export const SUCCESS = {
+  verifying: "Checking your payment…",
+  title: "Payment received. Your Red Folder is unlocked.",
+  emailNote: "We've also emailed you a receipt and a link to unlock the download on another device.",
+  emailPending:
+    "We could not email your receipt yet. Reload this page in a minute to try again; this device keeps your download unlocked meanwhile.",
+  notPaid: "We could not confirm this payment. If you were charged, use the link in your receipt email, or reply to it.",
+  unavailable: "We could not check your payment right now. Check your connection and try again.",
+  retry: "Check again",
+  backToPreview: "Back to my preview",
+  surveyTitle: "Two quick questions (one click each)",
+  thanks: "Thanks, noted.",
+  surveyFailed: "That didn't save. Please try again.",
+  yes: "Yes, I'd use this",
+  yesShort: "Yes",
+  no: "No",
+};
+
+export const SURVEY_QUESTIONS = {
+  compiler: () => "Want to merge your scanned passports, deeds and insurance policies into this PDF — offline, in your browser?",
+  continuity: (priceLabel: string) =>
+    `Would you pay ${priceLabel}/year for a yearly review reminder and a trusted-contact notice if you stop responding for months?`,
+};
+
+export const UNLOCK = {
+  verifying: "Checking your unlock link…",
+  title: "Your Red Folder is unlocked on this device.",
+  invalid: "This unlock link is not valid. Use the link in your receipt email, or reply to it for help.",
+};
+
+export const IN_APP = {
+  warning: (app: string) =>
+    `You're in the ${app} app's browser, which often can't save a PDF. Open this page in Safari or Chrome: tap ··· and choose "Open in browser".`,
+};
+
+export const ALREADY_BOUGHT = {
+  title: "You've already bought your Red Folder on this device.",
+};

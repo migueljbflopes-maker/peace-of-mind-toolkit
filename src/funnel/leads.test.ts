@@ -2,14 +2,19 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const server = vi.hoisted(() => ({
   calls: [] as { name: string; body: unknown }[],
+  inserts: [] as { table: string; row: unknown }[],
+  insertError: null as unknown,
   answer: { data: { ok: true, sent: true }, error: null } as { data: unknown; error: unknown },
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    from: () => {
-      throw new Error("the funnel writes no table directly");
-    },
+    from: (table: string) => ({
+      insert: async (row: unknown) => {
+        server.inserts.push({ table, row });
+        return { error: server.insertError };
+      },
+    }),
     functions: {
       invoke: async (name: string, options: { body: unknown }) => {
         server.calls.push({ name, body: options.body });
@@ -20,7 +25,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import { MARKET_PRICES } from "@/config/pricing";
-import { isValidEmail, sendSupplyList, startCheckout } from "./leads";
+import { answerSurvey, isValidEmail, joinWaitlist, sendSupplyList, startCheckout, verifyPurchase } from "./leads";
 
 describe("sendSupplyList (docs/data-inventory.md: leads)", () => {
   beforeEach(() => {
@@ -77,5 +82,46 @@ describe("startCheckout (C10: one checkout per market)", () => {
     expect(await startCheckout("us")).toEqual({ ok: false });
     server.answer = { data: { url: "javascript:alert(1)" }, error: null };
     expect(await startCheckout("nl")).toEqual({ ok: false });
+  });
+});
+
+describe("verifyPurchase, answerSurvey, joinWaitlist (C11)", () => {
+  beforeEach(() => {
+    server.calls = [];
+    server.inserts = [];
+    server.insertError = null;
+  });
+
+  it("sends only the session id or the token, and keeps only what the server confirmed", async () => {
+    server.answer = { data: { ok: true, purchaseId: "p-1", market: "uk", unlockToken: "t", receiptSent: true }, error: null };
+    expect(await verifyPurchase({ sessionId: "cs_test_1" })).toEqual({ ok: true, purchaseId: "p-1", market: "uk", unlockToken: "t", receiptSent: true });
+    server.answer = { data: { ok: true, purchaseId: "p-1", market: "uk" }, error: null };
+    expect(await verifyPurchase({ token: "abc" })).toEqual({ ok: true, purchaseId: "p-1", market: "uk", receiptSent: false });
+    expect(server.calls).toEqual([
+      { name: "verify-purchase", body: { session_id: "cs_test_1" } },
+      { name: "verify-purchase", body: { token: "abc" } },
+    ]);
+  });
+
+  it("a 4xx is a definite no; anything else may pass on a retry", async () => {
+    server.answer = { data: null, error: { context: { status: 402 } } };
+    expect(await verifyPurchase({ sessionId: "cs_test_1" })).toEqual({ ok: false, reason: "not_unlocked" });
+    server.answer = { data: null, error: { context: { status: 502 } } };
+    expect(await verifyPurchase({ sessionId: "cs_test_1" })).toEqual({ ok: false, reason: "unavailable" });
+    server.answer = { data: { ok: true }, error: null };
+    expect(await verifyPurchase({ sessionId: "cs_test_1" })).toEqual({ ok: false, reason: "unavailable" });
+  });
+
+  it("stores a survey answer as purchase id, question and yes/no only", async () => {
+    expect(await answerSurvey("p-1", "continuity", "no")).toBe(true);
+    expect(server.inserts).toEqual([{ table: "survey_answers", row: { purchase_id: "p-1", question: "continuity", answer: "no" } }]);
+    server.insertError = { message: "duplicate" };
+    expect(await answerSurvey("p-1", "continuity", "yes")).toBe(false);
+  });
+
+  it("joins the waitlist with the email and the source only", async () => {
+    expect(await joinWaitlist(" a@b.nl ")).toBe(true);
+    expect(await joinWaitlist("nope")).toBe(false);
+    expect(server.inserts).toEqual([{ table: "waitlist", row: { email: "a@b.nl", source: "continuity" } }]);
   });
 });

@@ -8,13 +8,19 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "../pdf/jansenFixture";
 
-const server = vi.hoisted(() => ({ calls: [] as unknown[][], result: { ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" } as unknown }));
+const server = vi.hoisted(() => ({
+  calls: [] as unknown[][],
+  result: { ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" } as unknown,
+  owned: { ok: false, reason: "not_unlocked" } as unknown,
+}));
 vi.mock("../leads", () => ({
   startCheckout: async (...args: unknown[]) => {
     server.calls.push(args);
     return server.result;
   },
+  verifyPurchase: async () => server.owned,
 }));
+vi.mock("../pdf/lazy", () => ({ buildRedFolderBlob: async () => new Blob(["%PDF"]) }));
 vi.mock("@/components/Navbar", () => ({ default: () => null }));
 
 import PreviewPage from "./PreviewPage";
@@ -33,6 +39,8 @@ describe("PreviewPage checkout", () => {
     localStorage.setItem("amiready.funnel.check.v1", JSON.stringify(JANSEN_CHECK));
     localStorage.setItem("amiready.funnel.folder.v1", JSON.stringify(JANSEN_FOLDER));
     server.calls = [];
+    server.owned = { ok: false, reason: "not_unlocked" };
+    localStorage.removeItem("amiready.funnel.unlock.v1");
     assign.mockReset();
     Object.defineProperty(window, "location", { value: { ...window.location, assign }, writable: true });
   });
@@ -59,5 +67,15 @@ describe("PreviewPage checkout", () => {
     renderPage(false);
     fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
     expect(server.calls).toEqual([]);
+  });
+
+  it("after a purchase on this device, offers the download instead of the payment, once the server agrees", async () => {
+    localStorage.setItem("amiready.funnel.unlock.v1", JSON.stringify({ token: "T".repeat(43), purchaseId: "p-1", market: "nl" }));
+    server.owned = { ok: true, purchaseId: "p-1", market: "nl" };
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    renderPage(true);
+    expect(await screen.findByText("You've already bought your Red Folder on this device.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Download my Red Folder —/ })).toBeNull();
   });
 });

@@ -68,6 +68,12 @@ export const MARKET_PRICES: Record<MarketId, MarketPrice> = {
 };
 
 /**
+ * The yearly continuity offer asked about on /success (BOARD_DECISIONS 3.5,
+ * survey question 2). A smoke test: nothing is sold at this price.
+ */
+export const CONTINUITY_PRICE_LABEL: Record<MarketId, string> = { nl: "€49", uk: "£49", us: "$49" };
+
+/**
  * The legacy /riskfunnel wallet checkout charges a fixed amount set in
  * supabase/functions/create-payment-intent (4900 cents). Its screens show
  * this, so the price shown there and the price charged never differ. It is

@@ -29,7 +29,8 @@ import StartPage from "./funnel/pages/StartPage";
 import ResultPage from "./funnel/pages/ResultPage";
 import FolderPage from "./funnel/pages/FolderPage";
 import PreviewPage from "./funnel/pages/PreviewPage";
-import { FOLDER_PATH, PREVIEW_PATH, RESULT_PATH, START_PATH } from "./funnel/paths";
+import SuccessPage, { UnlockPage } from "./funnel/pages/SuccessPage";
+import { FOLDER_PATH, PREVIEW_PATH, RESULT_PATH, START_PATH, SUCCESS_PATH, UNLOCK_PATH } from "./funnel/paths";
 
 // Lazy loaded: less-visited routes
 const Vault = lazy(() => import("./pages/premium/Vault"));
@@ -117,6 +118,8 @@ const App = () => (
                 <Route path={RESULT_PATH} element={<ResultPage />} />
                 <Route path={FOLDER_PATH} element={<FolderPage />} />
                 <Route path={PREVIEW_PATH} element={<PreviewPage />} />
+                <Route path={SUCCESS_PATH} element={<SuccessPage />} />
+                <Route path={UNLOCK_PATH} element={<UnlockPage />} />
                 <Route path="/tools/risk" element={<RiskCalculator />} />
                 <Route path="/tools/supplies" element={<SuppliesPlanner />} />
                 <Route path="/login" element={<Auth />} />

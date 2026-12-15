@@ -10,7 +10,9 @@
  *   with the unlock link, once. Never the PDF, never an answer.
  * - `{ "token": "…" }` (from /unlock): the 256-bit random token from that
  *   email must match a purchase.
- * The answer is `{ ok, purchaseId, market, unlockToken? }`; never the email.
+ * The answer is `{ ok, purchaseId, market, unlockToken?, receiptSent? }`;
+ * never the email. `receiptSent` is true only once Resend accepted the
+ * receipt, so /success claims an email only then.
  * The unlock is decided here, never from a query parameter alone.
  */
 import Stripe from "stripe";
@@ -73,6 +75,7 @@ Deno.serve(async (req) => {
       .single();
     if (error || !row) throw new Error("purchase not stored");
 
+    let receiptSent = !!row.receipt_sent_at;
     if (!row.receipt_sent_at) {
       // Claim the send first, so two tabs never send two receipts.
       const { data: claimed } = await db
@@ -85,6 +88,7 @@ Deno.serve(async (req) => {
       if (claimed?.length && resendKey) {
         const email = purchaseEmail({ ...paid, unlockUrl: unlockUrl(appUrl, row.unlock_token, row.market) });
         const sent = await sendWithResend(fetch, resendKey, { from: Deno.env.get("RESEND_FROM") ?? DEFAULT_FROM, to: paid.email, email });
+        receiptSent = sent;
         if (!sent) {
           console.error("[verify-purchase] receipt not accepted by Resend");
           await db.from("purchases").update({ receipt_sent_at: null }).eq("id", row.id);
@@ -95,7 +99,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ ok: true, purchaseId: row.id, market: row.market, unlockToken: row.unlock_token }, 200);
+    return json({ ok: true, purchaseId: row.id, market: row.market, unlockToken: row.unlock_token, receiptSent }, 200);
   } catch (error) {
     if ((error as { code?: string } | null)?.code === "resource_missing") return json(NOT_UNLOCKED, 404);
     console.error("[verify-purchase] error", error instanceof Error ? error.message : "unknown");

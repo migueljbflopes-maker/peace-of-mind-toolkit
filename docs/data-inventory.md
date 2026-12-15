@@ -32,6 +32,13 @@ text, document locations, house instructions or home address (the optional
 builder field added in C9b stays in local storage and is printed on page 1
 only).
 
+After a verified purchase, this browser's local storage keeps
+`amiready.funnel.unlock.v1` (the unlock token, the purchase id and the
+market) so `/preview` and a reload of `/success` can offer the download
+again; the token is re-checked with `verify-purchase` before every offer.
+`amiready.funnel.survey.v1` remembers which of the two `/success` questions
+were answered. Neither holds an answer from the folder.
+
 The market (`nl`, `uk` or `us`) is kept in the browser tab's session storage
 (`amiready.funnel.market.v1`) so the funnel keeps the price and units the
 visitor arrived with. It names a market, not the visitor. From C10 it is

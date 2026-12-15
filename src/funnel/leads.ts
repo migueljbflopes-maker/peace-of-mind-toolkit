@@ -64,3 +64,59 @@ export async function startCheckout(market: MarketId): Promise<{ ok: true; url: 
     return { ok: false };
   }
 }
+
+export type Unlock =
+  | { ok: true; purchaseId: string; market: MarketId; unlockToken?: string; receiptSent: boolean }
+  | { ok: false; reason: "not_unlocked" | "unavailable" };
+
+/**
+ * Asks the server whether this browser may download the clean PDF
+ * (supabase/functions/verify-purchase). The proof is the Stripe Checkout
+ * Session id from /success or the unlock token from the email link; the
+ * server decides, never this page. Sends nothing else.
+ */
+export async function verifyPurchase(proof: { sessionId: string } | { token: string }): Promise<Unlock> {
+  const body = "sessionId" in proof ? { session_id: proof.sessionId } : { token: proof.token };
+  try {
+    const { data, error } = await supabase.functions.invoke("verify-purchase", { body });
+    const answer = data as { ok?: unknown; purchaseId?: unknown; market?: unknown; unlockToken?: unknown; receiptSent?: unknown } | null;
+    if (answer?.ok === true && typeof answer.purchaseId === "string") {
+      const market: MarketId = answer.market === "uk" || answer.market === "us" ? answer.market : "nl";
+      return {
+        ok: true,
+        purchaseId: answer.purchaseId,
+        market,
+        receiptSent: answer.receiptSent === true,
+        ...(typeof answer.unlockToken === "string" ? { unlockToken: answer.unlockToken } : {}),
+      };
+    }
+    // A 4xx answer is a definite no; anything else may pass on a retry.
+    const status = (error as { context?: { status?: number } } | null)?.context?.status;
+    return { ok: false, reason: status && status >= 400 && status < 500 ? "not_unlocked" : "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type SurveyQuestion = "compiler" | "continuity";
+
+/** One click on /success: the purchase id, the question key and yes or no (data-inventory: survey_answers). */
+export async function answerSurvey(purchaseId: string, question: SurveyQuestion, answer: "yes" | "no"): Promise<boolean> {
+  try {
+    const { error } = await supabase.from("survey_answers").insert({ purchase_id: purchaseId, question, answer });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** The /continuity waitlist: the email and where it came from, nothing else. */
+export async function joinWaitlist(email: string): Promise<boolean> {
+  if (!isValidEmail(email)) return false;
+  try {
+    const { error } = await supabase.from("waitlist").insert({ email: email.trim(), source: "continuity" });
+    return !error;
+  } catch {
+    return false;
+  }
+}

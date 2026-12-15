@@ -1,0 +1,97 @@
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+
+// Conversion sprint C11 (docs/BOARD_DECISIONS.md 3.5): /success and /unlock
+// unlock only on verify-purchase's word, the PDF is made in this browser and
+// saved by a plain link, and nothing from the folder goes to the server.
+// verify-purchase itself is stood in for here; its logic has unit tests.
+
+const VERIFY_FN = "**/functions/v1/verify-purchase";
+const TOKEN = "T".repeat(43);
+const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house" };
+const FOLDER = {
+  people: [{ name: "Anna de Boer", dateOfBirth: "1990-05-01", allergies: "Latex", medication: "Ventolin inhaler", bloodType: "B-" }],
+  localContacts: [{}, {}, {}],
+  outOfAreaContact: { name: "Kim Smit", phone: "06 5555 0000", relation: "Friend" },
+  plans: { stay: { meetingPoint: "The church on the square", notes: "" }, leave: {} },
+  documents: {},
+  house: {},
+  homeAddress: "Kerkstraat 1, Utrecht",
+};
+
+async function withAnswers(page: Page, withFolder = true) {
+  await page.addInitScript(
+    ([check, folder]) => {
+      if (!folder) return;
+      localStorage.setItem("amiready.funnel.check.v1", check);
+      localStorage.setItem("amiready.funnel.folder.v1", folder);
+    },
+    [JSON.stringify(CHECK), withFolder ? JSON.stringify(FOLDER) : ""] as const,
+  );
+}
+
+/** Every request body the page sends, to check no answer leaves. */
+function recordBodies(page: Page): string[] {
+  const bodies: string[] = [];
+  page.on("request", (request) => bodies.push(`${request.url()} ${request.postData() ?? ""}`));
+  return bodies;
+}
+
+test("after payment, /success verifies the session and saves an 8-page PDF made on this device", async ({ page }) => {
+  await withAnswers(page);
+  const asked: unknown[] = [];
+  await page.route(VERIFY_FN, async (route) => {
+    asked.push(route.request().postDataJSON());
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, purchaseId: "p-1", market: "nl", unlockToken: TOKEN, receiptSent: true }) });
+  });
+  await page.route("**/rest/v1/survey_answers**", (route) => route.fulfill({ status: 201, body: "" }));
+  const bodies = recordBodies(page);
+
+  await page.goto("/success?session_id=cs_test_e2e1234567890&m=nl");
+  await expect(page.getByRole("heading", { name: "Payment received. Your Red Folder is unlocked." })).toBeVisible();
+  expect(asked).toEqual([{ session_id: "cs_test_e2e1234567890" }]);
+
+  const link = page.getByRole("link", { name: "Download my Red Folder (PDF)" });
+  await expect(link).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  expect(download.suggestedFilename()).toBe("The-de-Boer-household-Red-Folder.pdf");
+  const pdf = readFileSync((await download.path())!).toString("latin1");
+  expect(pdf.startsWith("%PDF-")).toBe(true);
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(8);
+
+  await page.getByRole("button", { name: "No" }).first().click();
+  await expect(page.getByText("Thanks, noted.")).toBeVisible();
+
+  for (const answer of ["Anna", "Kim Smit", "Ventolin", "Kerkstraat", "church"]) {
+    expect(bodies.filter((b) => b.includes(answer)), answer).toEqual([]);
+  }
+});
+
+test("a session the server does not confirm unlocks nothing", async ({ page }) => {
+  await withAnswers(page);
+  await page.route(VERIFY_FN, (route) => route.fulfill({ status: 402, contentType: "application/json", body: JSON.stringify({ ok: false, error: "not_unlocked" }) }));
+  await page.goto("/success?session_id=cs_test_e2e1234567890");
+  await expect(page.getByRole("alert")).toContainText("We could not confirm this payment.");
+  await expect(page.getByRole("link", { name: /Download my Red Folder/ })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("amiready.funnel.unlock.v1"))).toBeNull();
+});
+
+test("the email link unlocks another device, which fills in its own answers", async ({ page }) => {
+  await withAnswers(page, false);
+  await page.route(VERIFY_FN, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, purchaseId: "p-1", market: "uk" }) }));
+  await page.goto(`/unlock?token=${TOKEN}&m=uk`);
+  await expect(page.getByRole("heading", { name: "Your Red Folder is unlocked on this device." })).toBeVisible();
+  await expect(page.getByText(/Your answers are not on this device/)).toBeVisible();
+  await page.getByRole("link", { name: "Fill in my Red Folder" }).click();
+  await expect(page).toHaveURL(/\/start$/);
+});
+
+test("the landing page does not load the PDF code or its fonts", async ({ page }) => {
+  const scripts: string[] = [];
+  page.on("request", (request) => request.resourceType() === "script" && scripts.push(request.url()));
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: /Page 1 of the Red Folder/ }).first()).toBeVisible();
+  const loaded = await page.evaluate((urls) => Promise.all(urls.map((url) => fetch(url).then((r) => r.text()))), scripts);
+  for (const source of loaded) expect(source).not.toContain("FolderSans");
+});

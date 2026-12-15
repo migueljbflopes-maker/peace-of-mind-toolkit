@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
 // Conversion sprint C9 (docs/BOARD_DECISIONS.md 3.4): page 1 drawn from the
-// visitor's own answers, pages 2-6 blurred with PREVIEW, the €29 checkout,
+// visitor's own answers, pages 2-8 blurred with PREVIEW, the €29 checkout,
 // and no builder data in the request that opens it.
 
 const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house" };
@@ -50,22 +50,28 @@ test("page 1 shows the visitor's own answers; pages 2-8 are blurred previews", a
   await expect(page.getByText("Pages 2–8 are shown blurred, with example data.")).toBeVisible();
 });
 
-test("until the download exists, payment is not open and no checkout is requested", async ({ page }) => {
-  // src/config/flags.ts redFolderCheckout is off until C10-C11. The button's
-  // behaviour when it is on is tested in src/funnel/pages/PreviewPage.test.tsx.
+test("the payment button asks for a checkout in the visitor's market, with the price shown and no builder data", async ({ page }) => {
   await withAnswers(page);
-  const asked: string[] = [];
+  const bodies: unknown[] = [];
   await page.route(CHECKOUT_FN, async (route) => {
-    asked.push(route.request().url());
-    await route.abort();
+    bodies.push(route.request().postDataJSON());
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_e2e" }) });
   });
+  await page.route("https://checkout.stripe.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Stripe test page</h1>" }));
   await page.goto("/preview");
-  const button = page.getByRole("button", { name: "Download my Red Folder — €29" });
-  await expect(button).toBeDisabled();
-  await expect(page.getByRole("note")).toHaveText("Payment is not open yet. Your folder stays saved on this device until it is.");
-  await expect(page.getByText("The PDF is made on this device after payment")).toHaveCount(0);
-  await button.click({ force: true });
-  expect(asked).toEqual([]);
+  await expect(page.getByText("The PDF is made on this device after payment")).toBeVisible();
+  await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
+  await expect(page.getByRole("heading", { name: "Stripe test page" })).toBeVisible();
+  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR" }]);
+  expect(JSON.stringify(bodies)).not.toContain("Anna");
+});
+
+test("when the server refuses (for example a price that no longer matches), the page says so", async ({ page }) => {
+  await withAnswers(page);
+  await page.route(CHECKOUT_FN, (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "price_mismatch" }) }));
+  await page.goto("/preview");
+  await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
+  await expect(page.getByRole("alert")).toContainText("The payment page did not open.");
 });
 
 test("back from Stripe without paying: nothing charged, folder still here", async ({ page }) => {
