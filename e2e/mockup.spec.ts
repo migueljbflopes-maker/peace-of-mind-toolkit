@@ -58,3 +58,38 @@ test("/uk shows the Hughes family's A4 folder", async ({ page }) => {
   await expect(page.getByRole("figure", { name: "Example Red Folder for the fictional Hughes family" }).locator("visible=true")).toBeVisible();
   await expect(page.getByRole("img", { name: /Page 1 of the Red Folder/ }).locator("visible=true")).toHaveAttribute("src", "/mockup/uk/page-1.webp");
 });
+
+// C15c: the public mockups show the structure, not a copyable template.
+// Page 1 is at most 640 px wide; pages 2 to 8 are at most 560 px wide and
+// only their top part is drawn: the lower half of each image is blank paper.
+// The 2400 px files are for the banners only and are never in public/.
+test("public mockups are small, and pages 2 to 8 are cut below their top part", async ({ page }) => {
+  await page.goto("/");
+  const report = await page.evaluate(async () => {
+    const out: { src: string; width: number; inkBelowHalf: number }[] = [];
+    for (const dir of ["", "uk/", "us/"]) {
+      for (let n = 1; n <= 8; n++) {
+        const src = `/mockup/${dir}page-${n}.webp`;
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(img, 0, 0);
+        const half = Math.floor(img.naturalHeight / 2);
+        const data = ctx.getImageData(0, half, img.naturalWidth, img.naturalHeight - half).data;
+        let ink = 0;
+        for (let i = 0; i < data.length; i += 4) if (data[i] < 200 || data[i + 1] < 200 || data[i + 2] < 200) ink++;
+        out.push({ src, width: img.naturalWidth, inkBelowHalf: ink });
+      }
+    }
+    return out;
+  });
+  for (const { src, width, inkBelowHalf } of report) {
+    const first = src.endsWith("page-1.webp");
+    expect(width, src).toBeLessThanOrEqual(first ? 640 : 560);
+    if (!first) expect(inkBelowHalf, src).toBe(0);
+  }
+});
