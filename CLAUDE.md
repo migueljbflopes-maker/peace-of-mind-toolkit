@@ -6,6 +6,36 @@ emergency contacts (panic button and automatic check-in).
 
 The work is driven by `docs/backlog.md`. Read it before starting anything.
 
+## Conversion sprint (until 2027-01-18): this section overrides the rest
+
+Owner decision of 2026-12-15. Until Board #3 on 2027-01-18, the work is
+driven by `docs/BOARD_DECISIONS.md`, not by `docs/backlog.md`. Where they
+disagree, the Board file wins. The commit plan is in `docs/PHASE_A_AUDIT.md`
+section 6 (blocks C0 to C15); the Board's source copy is
+`docs/REUNIAO_01_BOARD.md`.
+
+- **Subtraction, not refactoring.** No new product features, no architecture
+  migration. Hidden modules stay in the code behind `src/config/flags.ts`;
+  nothing is deleted.
+- **Paused, not reversed:** architecture decisions 2 and 3 (panic button,
+  automatic check-in) stay in the code with their flags off. The invariants
+  below still hold for any code that runs.
+- **English only.** The locale is forced to EN and the language switcher is
+  hidden. New strings for the funnel are written in English only; the
+  "both languages" rule in Stack is suspended for them.
+- **Privacy rule.** Funnel answers (household check, Red Folder builder) and
+  the generated PDF never leave the browser. The server stores only what
+  `docs/data-inventory.md` lists for the funnel. Funnel code lives in
+  `src/funnel/` and must not import the Supabase client, except the module
+  that writes leads, waitlist and survey answers.
+- **One price source.** The price shown comes from `src/config/pricing.ts`;
+  the price charged comes from the Stripe Price ID secret. Never write a
+  price into a component.
+- **Old purchase flow is isolated.** See `docs/BOARD_DECISIONS.md` 3.5: the
+  legacy webhook ignores sessions with `metadata.funnel = 'red_folder_v1_1'`.
+- One commit per block, `npm run verify` passing, the owner validates each
+  batch of blocks before the next one starts.
+
 ## Stack
 
 - React 18, Vite, TypeScript, Tailwind, shadcn/ui. Routing in `src/App.tsx`.
