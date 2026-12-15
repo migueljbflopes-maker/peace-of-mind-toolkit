@@ -1,0 +1,123 @@
+/**
+ * The Red Folder builder's data (docs/BOARD_DECISIONS.md 3.3). Everything
+ * here is typed by the visitor and stays in this browser
+ * (src/funnel/folderStorage.ts). No field of it is ever sent to a server.
+ */
+
+export const MAX_TEXT = 500;
+export const MAX_PEOPLE = 12;
+
+export const BLOOD_TYPES = ["", "O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"] as const;
+export type BloodType = (typeof BLOOD_TYPES)[number];
+
+export interface Person {
+  name: string;
+  dateOfBirth: string; // yyyy-mm-dd, or ""
+  allergies: string;
+  medication: string; // names and doses, free text
+  bloodType: BloodType;
+}
+
+export interface Contact {
+  name: string;
+  phone: string;
+  relation: string;
+}
+
+export interface Plans {
+  stay: { meetingPoint: string; notes: string };
+  leave: { meetingPoint: string; destination: string; notes: string };
+}
+
+export interface Documents {
+  originalsLocation: string;
+  copies: string;
+}
+
+export interface House {
+  water: string;
+  gas: string;
+  fuseBox: string;
+  notes: string;
+}
+
+export interface Folder {
+  people: Person[];
+  localContacts: [Contact, Contact, Contact];
+  outOfAreaContact: Contact;
+  plans: Plans;
+  documents: Documents;
+  house: House;
+}
+
+export const emptyPerson = (): Person => ({ name: "", dateOfBirth: "", allergies: "", medication: "", bloodType: "" });
+export const emptyContact = (): Contact => ({ name: "", phone: "", relation: "" });
+
+export function emptyFolder(people = 1): Folder {
+  const count = Math.min(Math.max(people, 1), MAX_PEOPLE);
+  return {
+    people: Array.from({ length: count }, emptyPerson),
+    localContacts: [emptyContact(), emptyContact(), emptyContact()],
+    outOfAreaContact: emptyContact(),
+    plans: { stay: { meetingPoint: "", notes: "" }, leave: { meetingPoint: "", destination: "", notes: "" } },
+    documents: { originalsLocation: "", copies: "" },
+    house: { water: "", gas: "", fuseBox: "", notes: "" },
+  };
+}
+
+export const SECTIONS = [
+  { id: "people", title: "People" },
+  { id: "contacts", title: "Contacts" },
+  { id: "plans", title: "Plan A and Plan B" },
+  { id: "documents", title: "Documents" },
+  { id: "house", title: "House" },
+] as const;
+
+export type SectionId = (typeof SECTIONS)[number]["id"];
+
+// ---- parsing untrusted stored data -------------------------------------
+
+const text = (v: unknown): string => (typeof v === "string" ? v.slice(0, MAX_TEXT) : "");
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+const date = (v: unknown): string => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
+
+function parsePerson(v: unknown): Person {
+  const r = obj(v);
+  const blood = BLOOD_TYPES.includes(r.bloodType as BloodType) ? (r.bloodType as BloodType) : "";
+  return {
+    name: text(r.name),
+    dateOfBirth: date(r.dateOfBirth),
+    allergies: text(r.allergies),
+    medication: text(r.medication),
+    bloodType: blood,
+  };
+}
+
+function parseContact(v: unknown): Contact {
+  const r = obj(v);
+  return { name: text(r.name), phone: text(r.phone), relation: text(r.relation) };
+}
+
+/** Rebuilds a folder from stored data; unknown keys are dropped, bad values emptied. */
+export function parseFolder(raw: unknown): Folder | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const people = Array.isArray(r.people) ? r.people.slice(0, MAX_PEOPLE).map(parsePerson) : [];
+  const local = Array.isArray(r.localContacts) ? r.localContacts : [];
+  const plans = obj(r.plans);
+  const stay = obj(plans.stay);
+  const leave = obj(plans.leave);
+  const documents = obj(r.documents);
+  const house = obj(r.house);
+  return {
+    people: people.length ? people : [emptyPerson()],
+    localContacts: [parseContact(local[0]), parseContact(local[1]), parseContact(local[2])],
+    outOfAreaContact: parseContact(r.outOfAreaContact),
+    plans: {
+      stay: { meetingPoint: text(stay.meetingPoint), notes: text(stay.notes) },
+      leave: { meetingPoint: text(leave.meetingPoint), destination: text(leave.destination), notes: text(leave.notes) },
+    },
+    documents: { originalsLocation: text(documents.originalsLocation), copies: text(documents.copies) },
+    house: { water: text(house.water), gas: text(house.gas), fuseBox: text(house.fuseBox), notes: text(house.notes) },
+  };
+}

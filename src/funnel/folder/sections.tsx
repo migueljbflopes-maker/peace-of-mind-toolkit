@@ -1,0 +1,162 @@
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  BLOOD_TYPES,
+  MAX_PEOPLE,
+  emptyPerson,
+  type BloodType,
+  type Contact,
+  type Folder,
+} from "../folder";
+import { Field } from "./Field";
+
+export interface SectionProps {
+  folder: Folder;
+  onChange: (folder: Folder) => void;
+}
+
+/** Section 1: the people in the household. */
+export function PeopleSection({ folder, onChange }: SectionProps) {
+  const setPerson = (index: number, patch: Partial<Folder["people"][number]>) =>
+    onChange({ ...folder, people: folder.people.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        One block per person. A doctor or a neighbour who finds the folder should be able to read it.
+      </p>
+      {folder.people.map((person, i) => (
+        <fieldset key={i} className="space-y-4 rounded-lg border border-border p-4" aria-label={`Person ${i + 1}`}>
+          <div className="flex items-center justify-between">
+            <legend className="font-semibold">Person {i + 1}</legend>
+            {folder.people.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onChange({ ...folder, people: folder.people.filter((_, j) => j !== i) })}
+              >
+                <Trash2 className="h-4 w-4 mr-1" />
+                Remove
+              </Button>
+            )}
+          </div>
+          <Field label="Full name" value={person.name} onChange={(name) => setPerson(i, { name })} />
+          <Field label="Date of birth" type="date" value={person.dateOfBirth} onChange={(dateOfBirth) => setPerson(i, { dateOfBirth })} />
+          <Field label="Allergies" value={person.allergies} onChange={(allergies) => setPerson(i, { allergies })} placeholder="e.g. penicillin, peanuts" />
+          <Field
+            label="Medication and dose"
+            multiline
+            value={person.medication}
+            onChange={(medication) => setPerson(i, { medication })}
+            placeholder="e.g. Metformin 500 mg, twice a day"
+          />
+          <BloodTypeSelect value={person.bloodType} onChange={(bloodType) => setPerson(i, { bloodType })} />
+        </fieldset>
+      ))}
+      {folder.people.length < MAX_PEOPLE && (
+        <Button type="button" variant="outline" onClick={() => onChange({ ...folder, people: [...folder.people, emptyPerson()] })}>
+          <Plus className="h-4 w-4 mr-1" />
+          Add a person
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function BloodTypeSelect({ value, onChange }: { value: BloodType; onChange: (value: BloodType) => void }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-sm font-medium">
+        Blood type
+        <select
+          className="mt-1.5 block h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+          value={value}
+          onChange={(e) => onChange(e.target.value as BloodType)}
+        >
+          {BLOOD_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {type || "Don't know"}
+            </option>
+          ))}
+        </select>
+      </Label>
+    </div>
+  );
+}
+
+function ContactFields({ title, contact, onChange }: { title: string; contact: Contact; onChange: (c: Contact) => void }) {
+  return (
+    <fieldset className="space-y-4 rounded-lg border border-border p-4" aria-label={title}>
+      <legend className="font-semibold">{title}</legend>
+      <Field label="Name" value={contact.name} onChange={(name) => onChange({ ...contact, name })} />
+      <Field label="Phone" type="tel" value={contact.phone} onChange={(phone) => onChange({ ...contact, phone })} />
+      <Field label="Relation" value={contact.relation} onChange={(relation) => onChange({ ...contact, relation })} placeholder="e.g. neighbour, sister, GP" />
+    </fieldset>
+  );
+}
+
+/** Section 2: three local contacts and one outside the area. */
+export function ContactsSection({ folder, onChange }: SectionProps) {
+  const setLocal = (index: number, contact: Contact) => {
+    const local = [...folder.localContacts] as Folder["localContacts"];
+    local[index] = contact;
+    onChange({ ...folder, localContacts: local });
+  };
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Phones die. Write the numbers down here so they are on paper when you need them.
+      </p>
+      {folder.localContacts.map((contact, i) => (
+        <ContactFields key={i} title={`Local contact ${i + 1}`} contact={contact} onChange={(c) => setLocal(i, c)} />
+      ))}
+      <ContactFields
+        title="Out-of-area contact"
+        contact={folder.outOfAreaContact}
+        onChange={(outOfAreaContact) => onChange({ ...folder, outOfAreaContact })}
+      />
+      <p className="text-xs text-muted-foreground">
+        Someone outside your region. When local lines are busy, everyone calls this person to pass messages.
+      </p>
+    </div>
+  );
+}
+
+/** Section 3: Plan A (stay home) and Plan B (leave), in your own words. */
+export function PlansSection({ folder, onChange }: SectionProps) {
+  const { stay, leave } = folder.plans;
+  const setStay = (patch: Partial<typeof stay>) => onChange({ ...folder, plans: { ...folder.plans, stay: { ...stay, ...patch } } });
+  const setLeave = (patch: Partial<typeof leave>) => onChange({ ...folder, plans: { ...folder.plans, leave: { ...leave, ...patch } } });
+  return (
+    <div className="space-y-6">
+      <fieldset className="space-y-4 rounded-lg border border-border p-4" aria-label="Plan A: stay home">
+        <legend className="font-semibold">Plan A: stay home</legend>
+        <Field
+          label="Meeting point if you are apart"
+          value={stay.meetingPoint}
+          onChange={(meetingPoint) => setStay({ meetingPoint })}
+          placeholder="e.g. at home; if the street is closed, at the library on Dorpsstraat"
+        />
+        <Field label="Notes" multiline value={stay.notes} onChange={(notes) => setStay({ notes })} placeholder="Who checks on whom, where the supplies are" />
+      </fieldset>
+      <fieldset className="space-y-4 rounded-lg border border-border p-4" aria-label="Plan B: leave">
+        <legend className="font-semibold">Plan B: leave</legend>
+        <Field
+          label="Meeting point outside the neighbourhood"
+          value={leave.meetingPoint}
+          onChange={(meetingPoint) => setLeave({ meetingPoint })}
+          placeholder="e.g. the car park of the sports centre"
+        />
+        <Field
+          label="Where you go"
+          value={leave.destination}
+          onChange={(destination) => setLeave({ destination })}
+          placeholder="e.g. Oma and Opa's house in Zwolle"
+        />
+        <Field label="Notes" multiline value={leave.notes} onChange={(notes) => setLeave({ notes })} placeholder="How you get there, what you take" />
+      </fieldset>
+    </div>
+  );
+}
