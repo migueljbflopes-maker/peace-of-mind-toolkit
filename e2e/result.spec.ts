@@ -32,6 +32,10 @@ test("the list is sized to the household, with no email asked first", async ({ p
     "https://www.government.nl/documents/question-and-answer/the-emergency-kit",
   );
 
+  // Only the 72 hours and the 3 L of water are credited to the official source.
+  await expect(page.getByTestId("sources")).toContainText("3 litres of water per person per day");
+  await expect(page.getByTestId("sources")).toContainText("The number of meals (3 a day per person) is our practical estimate");
+
   const gaps = page.getByTestId("gaps").locator("li");
   await expect(gaps).toHaveCount(3);
   await expect(gaps.nth(2)).toContainText("Medication list missing");

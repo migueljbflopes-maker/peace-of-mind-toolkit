@@ -83,17 +83,18 @@ export default function ResultPage() {
             ))}
           </ul>
 
-          <p className="text-xs text-muted-foreground mt-6">
-            Source:{" "}
+          <p className="text-xs text-muted-foreground mt-6" data-testid="sources">
+            From the official guidance (
             {SOURCES.map((source, i) => (
               <span key={source.href}>
-                {i > 0 && " · "}
+                {i > 0 && ", "}
                 <a href={source.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                   {source.label}
                 </a>
               </span>
             ))}
-            . Water: 3 litres per person per day, as in the official list. Meals: 3 a day per person.
+            ): be ready for 72 hours, with 3 litres of water per person per day, and the kit items listed. The number of
+            meals (3 a day per person) is our practical estimate, not an official figure.
           </p>
           <Button variant="outline" size="sm" className="mt-4 print:hidden" onClick={() => window.print()}>
             <Printer className="mr-2 h-4 w-4" />
