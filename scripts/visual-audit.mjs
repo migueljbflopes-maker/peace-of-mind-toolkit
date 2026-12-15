@@ -66,7 +66,9 @@ const SCREENS = [
   { path: "/folder", market: "nl", seed: "folder" },
   { path: "/preview", market: "nl", seed: "folder" },
   { path: "/success?session_id=cs_test_visualaudit01", market: "nl", seed: "folder", unlocked: true },
-  { path: "/continuity", market: "nl", optional: true },
+  { path: "/continuity", market: "nl" },
+  { path: "/continuity/waitlist", market: "nl" },
+  { path: "/72-hour-kit-netherlands-english", market: "nl" },
 ];
 
 const VIEWPORTS = [

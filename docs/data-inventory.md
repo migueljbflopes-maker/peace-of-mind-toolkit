@@ -21,7 +21,7 @@ live in the browser's local storage on the device where they were typed.
 | Email, Stripe Checkout Session id, paid_at, unlock token, market, receipt_sent_at | `purchases` table, written by `verify-purchase` | Server-verified unlock, the re-download link, and sending the receipt once | Email only |
 | Market, price shown (amount, currency) | `create-red-folder-checkout`; market also in the Checkout Session metadata | Charge the market's Stripe Price, and refuse if it differs from the price shown | No |
 | Purchase id, question key, yes/no | `survey_answers` table | Two one-click questions on `/success` | No |
-| Email, source, created_at | `waitlist` table | `/continuity/waitlist` | Email only |
+| Email, source, created_at | `waitlist` table | `/continuity/waitlist` (Offer B fake door). No client can read or delete it; the owner removes an address on request to privacy@am-i-ready.com and deletes the table when the test ends (Board #3) | Email only |
 | Email, card and billing details | Stripe | Payment; we never see the card | Held by Stripe |
 | Email address, receipt, unlock link (no PDF, no answers) | Resend | Purchase email | Email only |
 | Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, and per event only: section number and, when the visitor used "Skip", `skipped: "true"` (`builder_section_completed`; it says a section was left to fill in by hand, never what was in it), question key and yes/no (`survey_answered`), price paid (`purchase`); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) | No |

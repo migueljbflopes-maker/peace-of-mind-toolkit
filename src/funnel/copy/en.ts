@@ -182,8 +182,9 @@ export const LANDING = {
   priceCta: "Start my Red Folder",
   faqTitle: "Questions",
   finalTitle: "10 minutes now, or 10 phone calls when the network is down.",
+  footerGuides: "Guides",
   footerKitPage: "72-hour kit in the Netherlands (in English)",
-  footerContinuity: "Keeping your folder up to date",
+  footerContinuity: "Keeping your folder current",
 };
 
 /** The landing FAQ (7), with the market's guidance, unit, paper and price. */
@@ -223,3 +224,50 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
       : []),
   ];
 }
+
+/**
+ * /continuity: the Offer B smoke test (BOARD_DECISIONS 3.6). A fake door,
+ * said plainly: nothing is live, nothing is charged.
+ */
+export const CONTINUITY = {
+  h1: "If something happens to you, would your family know where everything is?",
+  sub: "A yearly check that your Red Folder is current, and a notice to the people you choose if you stop responding for months. Your documents stay with you, not on our servers.",
+  bullets: [
+    "A yearly reminder to review your Red Folder, so the numbers, doses and meeting points stay current.",
+    "A notice to up to 3 trusted contacts, only after a multi-step confirmation: several reminders to you, and a verifier you choose who can stop it.",
+    "We send only a short message you write, never your documents.",
+  ],
+  cta: (priceLabel: string) => `Reserve founder price — ${priceLabel}/year`,
+  notLive: "Not live yet. Nothing is charged; reserving only puts you on the list.",
+  disclaimer: "Not a will or legal estate planning.",
+  waitlistTitle: "Reserve the founder price",
+  waitlistText: "Not live yet. Leave your email and we'll tell you when it is. No charge.",
+  emailLabel: "Email",
+  emailPlaceholder: "you@example.com",
+  join: "Tell me when it's live",
+  joining: "Saving…",
+  joined: (email: string) => `Thanks. We'll email ${email} when it's live. Nothing was charged.`,
+  failed: "That didn't save. Check your connection and try again.",
+  invalid: "Please enter a valid email address.",
+  waitlistNote: "We keep only this email, to tell you when it's live, and delete the list when this test ends. Email privacy@am-i-ready.com to be removed sooner.",
+  back: "Back",
+};
+
+/** /72-hour-kit-netherlands-english (BOARD_DECISIONS 3.7): one CTA, no affiliate links. */
+export const KIT_NL = {
+  eyebrow: "The Dutch 72-hour emergency kit, in English",
+  h1: "What goes in a 72-hour emergency kit in the Netherlands",
+  intro:
+    "The Dutch government asks every household to be able to manage on its own for 72 hours in an emergency: a long power cut, no mobile network, no tap water. This is its checklist, summarised in English.",
+  waterTitle: "Water",
+  waterText: (rule: string) => `The official advice: ${rule}, for 3 days.`,
+  foodTitle: "Food",
+  foodText: "Food that keeps and needs no cooking or fridge, enough for 3 days.",
+  kitTitle: "In the kit",
+  paperTitle: "The part you can't buy",
+  paperText:
+    "The list asks for copies of documents and a list of important phone numbers. Which numbers, which doses, where everyone meets: that part only you can write down.",
+  sourcesTitle: "Sources",
+  cta: "Get this list sized for your household",
+  ctaNote: "Free. Six questions, and your answers stay on this device.",
+};

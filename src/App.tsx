@@ -32,7 +32,10 @@ import ResultPage from "./funnel/pages/ResultPage";
 import FolderPage from "./funnel/pages/FolderPage";
 import PreviewPage from "./funnel/pages/PreviewPage";
 import SuccessPage, { UnlockPage } from "./funnel/pages/SuccessPage";
-import { FOLDER_PATH, PREVIEW_PATH, RESULT_PATH, START_PATH, SUCCESS_PATH, UNLOCK_PATH } from "./funnel/paths";
+import { CONTINUITY_PATH, FOLDER_PATH, KIT_NL_PATH, PREVIEW_PATH, RESULT_PATH, START_PATH, SUCCESS_PATH, UNLOCK_PATH, WAITLIST_PATH } from "./funnel/paths";
+const ContinuityPage = lazy(() => import("./funnel/organic/ContinuityPage"));
+const WaitlistPage = lazy(() => import("./funnel/organic/ContinuityPage").then((m) => ({ default: m.WaitlistPage })));
+const KitNlPage = lazy(() => import("./funnel/organic/KitNlPage"));
 
 // Lazy loaded: less-visited routes
 const Vault = lazy(() => import("./pages/premium/Vault"));
@@ -124,6 +127,9 @@ const App = () => (
                 <Route path={PREVIEW_PATH} element={<PreviewPage />} />
                 <Route path={SUCCESS_PATH} element={<SuccessPage />} />
                 <Route path={UNLOCK_PATH} element={<UnlockPage />} />
+                <Route path={CONTINUITY_PATH} element={<ContinuityPage />} />
+                <Route path={WAITLIST_PATH} element={<WaitlistPage />} />
+                <Route path={KIT_NL_PATH} element={<KitNlPage />} />
                 <Route path="/tools/risk" element={<RiskCalculator />} />
                 <Route path="/tools/supplies" element={<SuppliesPlanner />} />
                 <Route path="/login" element={<Auth />} />

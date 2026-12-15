@@ -2,6 +2,8 @@ import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/Logo";
 import { FUNNEL_START_PATH } from "@/config/routes";
+import { CONTINUITY_PATH, KIT_NL_PATH } from "@/funnel/paths";
+import { LANDING } from "@/funnel/copy/en";
 
 const Footer = forwardRef<HTMLElement>((_, ref) => {
   const currentYear = new Date().getFullYear();
@@ -9,7 +11,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
   return (
     <footer ref={ref} className="border-t border-border bg-background">
       <div className="container-wide section-padding py-12">
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-5">
           {/* Brand */}
           <div className="lg:col-span-2">
             <div className="mb-4">
@@ -31,6 +33,23 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
               <li>
                 <Link to={FUNNEL_START_PATH} className="text-sm text-muted-foreground hover:text-primary transition-colors">
                   72-hour supply list
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Guides (C14): organic pages, not in the nav */}
+          <div>
+            <h4 className="font-semibold text-foreground mb-4">{LANDING.footerGuides}</h4>
+            <ul className="space-y-1">
+              <li>
+                <Link to={KIT_NL_PATH} className="inline-flex min-h-[44px] items-center text-sm text-muted-foreground hover:text-foreground">
+                  {LANDING.footerKitPage}
+                </Link>
+              </li>
+              <li>
+                <Link to={CONTINUITY_PATH} className="inline-flex min-h-[44px] items-center text-sm text-muted-foreground hover:text-foreground">
+                  {LANDING.footerContinuity}
                 </Link>
               </li>
             </ul>
