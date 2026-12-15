@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it, expect } from "vitest";
-import { parsePriceEur, PRICE_EUR, PRICE_LABEL, LEGACY_RISKFUNNEL_PRICE_EUR } from "./pricing";
+import { parsePriceEur, PRICE_EUR, PRICE_LABEL, LEGACY_RISKFUNNEL_PRICE_EUR, MARKET_PRICES } from "./pricing";
 
 describe("the Red Folder price", () => {
   it("is €29 unless the build says otherwise", () => {
@@ -20,6 +20,12 @@ describe("the Red Folder price", () => {
     for (const bad of ["39.5", "-1", "0", "abc", "1000"]) {
       expect(() => parsePriceEur(bad), bad).toThrow(/whole number of euros/);
     }
+  });
+
+  it("each market has its own price and Stripe secret: EUR 29 NL, GBP 25 UK, USD 29 US", () => {
+    expect(MARKET_PRICES.nl).toEqual({ currency: "EUR", amount: 29, label: "\u20ac29", stripePriceSecret: "STRIPE_PRICE_ID_NL" });
+    expect(MARKET_PRICES.uk).toEqual({ currency: "GBP", amount: 25, label: "\u00a325", stripePriceSecret: "STRIPE_PRICE_ID_UK" });
+    expect(MARKET_PRICES.us).toEqual({ currency: "USD", amount: 29, label: "$" + "29", stripePriceSecret: "STRIPE_PRICE_ID_US" });
   });
 
   it("the legacy /riskfunnel wallet keeps the amount its server function charges", () => {
@@ -38,8 +44,8 @@ function sources(dir: string): string[] {
 }
 
 describe("no product price is written into a component", () => {
-  it("no file under src/ but src/config/pricing.ts names €29, €39 or €49 or their amounts in cents", () => {
-    const pattern = /€\s?(29|39|49)\b|\b(29|39|49)\s?€|\b(2900|3900|4900)\b/;
+  it("no file under src/ but src/config/pricing.ts names a product price in euros, pounds or dollars, or its amount in cents", () => {
+    const pattern = /€\s?(29|39|49)\b|\b(29|39|49)\s?€|£\s?(25|29|35)\b|\$\s?(25|29|39)\b|\b(2900|3900|4900)\b/;
     const offenders = sources(path.resolve("src"))
       .filter((file) => !file.endsWith(path.join("src", "config", "pricing.ts")))
       .flatMap((file) =>

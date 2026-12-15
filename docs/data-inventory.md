@@ -26,7 +26,15 @@ live in the browser's local storage on the device where they were typed.
 
 Nothing else from the funnel may be sent. In particular: no builder field, no
 city or postal code, no names, dates of birth, medication, contacts, plan
-text, document locations or house instructions.
+text, document locations, house instructions or home address (the optional
+builder field added in C9b stays in local storage and is printed on page 1
+only).
+
+The market (`nl`, `uk` or `us`) is kept in the browser tab's session storage
+(`amiready.funnel.market.v1`) so the funnel keeps the price and units the
+visitor arrived with. It names a market, not the visitor. From C10 it is
+sent to Stripe as Checkout metadata and from C12 as a Plausible event
+property; it is not sensitive.
 
 ## 2. Legacy app (account-based, behind flags during the sprint)
 

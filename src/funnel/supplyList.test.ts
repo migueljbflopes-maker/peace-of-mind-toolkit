@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { EMPTY_CHECK, type HouseholdCheck } from "./householdCheck";
-import { BASE_ITEMS, gaps, householdSize, supplyList } from "./supplyList";
+import { gaps, householdSize, supplyList, waterLabel } from "./supplyList";
+import { MARKETS } from "./markets";
 
 const check = (over: Partial<HouseholdCheck>): HouseholdCheck => ({
   ...EMPTY_CHECK,
@@ -12,7 +13,7 @@ const check = (over: Partial<HouseholdCheck>): HouseholdCheck => ({
   ...over,
 });
 
-const line = (c: HouseholdCheck, id: string) => supplyList(c).find((l) => l.id === id);
+const line = (c: HouseholdCheck, id: string, market = MARKETS.nl) => supplyList(c, market).find((l) => l.id === id);
 
 describe("72-hour supply list (BOARD_DECISIONS 3.2)", () => {
   it("water is 3 L per person per day for 3 days", () => {
@@ -33,10 +34,19 @@ describe("72-hour supply list (BOARD_DECISIONS 3.2)", () => {
     expect(line(both, "medication")?.amount).toBeUndefined();
   });
 
-  it("ends with the official kit items, which carry no invented quantities", () => {
-    const list = supplyList(check({}));
-    expect(list.slice(-BASE_ITEMS.length)).toEqual(BASE_ITEMS);
-    expect(BASE_ITEMS.every((l) => l.amount === undefined && !/\d/.test(l.item))).toBe(true);
+  it("ends with the market's official kit items, which carry no invented quantities", () => {
+    for (const market of Object.values(MARKETS)) {
+      const list = supplyList(check({}), market);
+      expect(list.slice(-market.kitItems.length)).toEqual(market.kitItems);
+      expect(market.kitItems.every((l) => !("amount" in l) && !/\d/.test(l.item))).toBe(true);
+    }
+  });
+
+  it("the UK uses 3 litres per person per day, the US one gallon", () => {
+    const four = check({ adults: 2, children: 2 });
+    expect(line(four, "water", MARKETS.uk)?.amount).toMatch(/^36 litres \(3 L × 4 people × 3 days\)/);
+    expect(line(four, "water", MARKETS.us)?.amount).toMatch(/^12 gallons \(1 gal × 4 people × 3 days\)/);
+    expect(waterLabel(1, { ...MARKETS.us, water: { ...MARKETS.us.water, perPersonPerDay: 1 / 3 } })).toBe("1 gallon");
   });
 
   it("counts adults and children", () => {

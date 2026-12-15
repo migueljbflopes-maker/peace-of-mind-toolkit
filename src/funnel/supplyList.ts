@@ -1,28 +1,19 @@
 import type { HouseholdCheck, Pet } from "./householdCheck";
 
+import type { Market } from "./markets";
+
 /**
- * The free 72-hour supply list on /result (docs/BOARD_DECISIONS.md 3.2).
+ * The free 72-hour supply list on /result (docs/BOARD_DECISIONS.md 3.2),
+ * for one market (src/funnel/markets).
  *
- * Only one quantity comes from the official guidance: 3 litres of water per
- * person per day (Government of the Netherlands, "What does the emergency
- * kit contain?", SOURCES[0]). The 3 meals per person per day is the Board's
- * sizing rule (3.2). Every other line has no quantity, as in the guidance.
+ * Only one quantity comes from the official guidance: the market's water
+ * rule (3 litres per person per day in NL and the UK, one gallon in the
+ * US). The 3 meals per person per day is our practical estimate, the same
+ * everywhere. Every other line has no quantity, as in the guidance.
  */
 
 export const DAYS = 3;
-export const WATER_LITRES_PER_PERSON_PER_DAY = 3;
 export const MEALS_PER_PERSON_PER_DAY = 3;
-
-export const SOURCES = [
-  {
-    label: "Government of the Netherlands: What does the emergency kit contain?",
-    href: "https://www.government.nl/documents/question-and-answer/the-emergency-kit",
-  },
-  {
-    label: "Denk Vooruit: Putting together an emergency kit",
-    href: "https://english.denkvooruit.nl/prepare-yourself/putting-together-an-emergency-kit",
-  },
-] as const;
 
 export interface SupplyLine {
   id: string;
@@ -31,20 +22,16 @@ export interface SupplyLine {
   amount?: string;
 }
 
-/** The items of the official kit, without quantities, in the guidance's order. */
-export const BASE_ITEMS: SupplyLine[] = [
-  { id: "light", item: "A torch, a charged power bank and spare batteries" },
-  { id: "papers", item: "Copies of ID documents and a list of important phone numbers" },
-  { id: "cash", item: "Cash" },
-  { id: "radio", item: "A battery-powered or wind-up radio" },
-  { id: "candles", item: "Candles or tea lights, and matches" },
-  { id: "first-aid", item: "A first aid kit with instructions" },
-  { id: "blankets", item: "Blankets" },
-  { id: "tools", item: "Basic tools: hammer, saw, pliers" },
-  { id: "keys", item: "Spare keys for the house and the car" },
-  { id: "hygiene", item: "Toilet paper, wipes, soap or hand sanitiser, sanitary towels, toothpaste and toothbrushes" },
-  { id: "whistle", item: "A whistle" },
-];
+/** Total water for the household, in the market's unit. */
+export function waterTotal(people: number, market: Market): number {
+  return people * market.water.perPersonPerDay * DAYS;
+}
+
+/** "36 litres", "1 gallon": the water total with its unit written out. */
+export function waterLabel(people: number, market: Market): string {
+  const total = waterTotal(people, market);
+  return `${total} ${market.water.unitName[total === 1 ? 0 : 1]}`;
+}
 
 export function householdSize(check: HouseholdCheck): number {
   return (check.adults ?? 0) + (check.children ?? 0);
@@ -59,14 +46,14 @@ function petList(pets: Pet[]): string {
 }
 
 /** The lines sized to this household, then the official kit items. */
-export function supplyList(check: HouseholdCheck): SupplyLine[] {
+export function supplyList(check: HouseholdCheck, market: Market): SupplyLine[] {
   const people = householdSize(check);
   const peopleLabel = `${people} ${people === 1 ? "person" : "people"}`;
   const lines: SupplyLine[] = [
     {
       id: "water",
       item: "Drinking water",
-      amount: `${people * WATER_LITRES_PER_PERSON_PER_DAY * DAYS} litres (${WATER_LITRES_PER_PERSON_PER_DAY} L × ${peopleLabel} × ${DAYS} days)`,
+      amount: `${waterLabel(people, market)} (${market.water.perPersonPerDay} ${market.water.unit} × ${peopleLabel} × ${DAYS} days)`,
     },
     {
       id: "food",
@@ -82,7 +69,7 @@ export function supplyList(check: HouseholdCheck): SupplyLine[] {
       item: `At least ${DAYS} days of every medication, and a way to keep any medical device working without mains power`,
     });
   }
-  return [...lines, ...BASE_ITEMS];
+  return [...lines, ...market.kitItems];
 }
 
 export interface Gap {

@@ -1,7 +1,8 @@
 import { jsPDF } from "jspdf";
 import type { Folder, Person } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
-import { supplyList, SOURCES } from "../supplyList";
+import { supplyList } from "../supplyList";
+import { MARKETS, type Market } from "../markets/index";
 import {
   BOTTOM,
   COLOR,
@@ -43,6 +44,8 @@ export interface RedFolderInput {
   folder: Folder;
   check: HouseholdCheck;
   updatedAt: Date;
+  /** Units, sources and kit list (C9b). Default: the Netherlands. */
+  market?: Market;
 }
 
 export { SECTION_TITLES };
@@ -328,7 +331,8 @@ function suppliesSection(flow: Flow, input: RedFolderInput) {
   const { doc } = flow;
   const people = (input.check.adults ?? 0) + (input.check.children ?? 0);
   flow.section(3, `Enough to look after ${people} ${people === 1 ? "person" : "people"} at home for 3 days without power, water or shops. Tick each item when it is in place.`);
-  const lines = supplyList(input.check);
+  const market = input.market ?? MARKETS.nl;
+  const lines = supplyList(input.check, market);
   const sized = lines.filter((l) => l.amount || l.id === "pets" || l.id === "medication");
   const base = lines.filter((l) => !sized.includes(l));
 
@@ -343,7 +347,7 @@ function suppliesSection(flow: Flow, input: RedFolderInput) {
 
   flow.y += 3;
   const note =
-    `Official guidance (${SOURCES.map((s) => s.label).join("; ")}): be ready for 72 hours, with 3 litres of water per person per day. ` +
+    `Official guidance (${market.sources.map((s) => s.label).join("; ")}): be ready for 72 hours, with ${market.water.officialRule}. ` +
     "The number of meals (3 a day per person) is a practical estimate, not an official figure. Check expiry dates once a year.";
   flow.ensure(wrappedHeight(doc, note, W, 8) + 2);
   paragraph(doc, note, X, flow.y, W, 8, COLOR.muted);

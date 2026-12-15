@@ -1,0 +1,49 @@
+import type { MarketId, MarketPrice } from "@/config/pricing";
+
+export type { MarketId };
+
+export interface Source {
+  label: string;
+  href: string;
+}
+
+/** One line of the official kit list, without a quantity. */
+export interface KitItem {
+  id: string;
+  item: string;
+}
+
+/**
+ * Everything that changes between the Netherlands, the United Kingdom and
+ * the United States (C9b). The funnel is English only in all three.
+ *
+ * Only the water rule is a quantity from official guidance. Meals are our
+ * practical estimate, the same in every market (src/funnel/supplyList.ts).
+ */
+export interface Market {
+  id: MarketId;
+  /** "the Netherlands", for running text. */
+  name: string;
+  /** Where its landing page lives. */
+  landingPath: "/" | "/uk" | "/us";
+  /** ISO code preselected on /start; the visitor can change it. */
+  defaultCountry: "NL" | "GB" | "US";
+  price: MarketPrice;
+  /** The number to print and show first. */
+  emergencyNumber: string;
+  /** The official public alert channel, by its name in that country. */
+  alertSystem: string;
+  pdfFormat: "a4" | "letter";
+  water: {
+    unit: "L" | "gal";
+    /** "litre"/"litres" or "gallon"/"gallons". */
+    unitName: [singular: string, plural: string];
+    perPersonPerDay: number;
+    /** Exactly what the official source says, for the source note. */
+    officialRule: string;
+  };
+  /** The official guidance the list and the water rule come from. */
+  sources: Source[];
+  /** The official kit list, in the source's order, without quantities. */
+  kitItems: KitItem[];
+}

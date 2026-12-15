@@ -15,6 +15,8 @@ import {
 } from "../householdCheck";
 import { hasStoredCheck, loadCheck, saveCheck } from "../storage";
 import { RESULT_PATH } from "../paths";
+import { useMarket } from "../markets";
+import { START } from "../copy/en";
 
 const TOTAL = HOUSEHOLD_STEPS.length;
 
@@ -32,7 +34,8 @@ function resumeAt(check: HouseholdCheck): number {
 /** /start: the six-question household check (docs/BOARD_DECISIONS.md 3.1). */
 export default function StartPage() {
   const navigate = useNavigate();
-  const [check, setCheck] = useState<HouseholdCheck>(loadCheck);
+  const market = useMarket();
+  const [check, setCheck] = useState<HouseholdCheck>(() => loadCheck(market.defaultCountry));
   const [index, setIndex] = useState(() => resumeAt(check));
 
   useEffect(() => saveCheck(check), [check]);
@@ -49,16 +52,16 @@ export default function StartPage() {
     if (last) navigate(RESULT_PATH);
     else setIndex(index + 1);
   };
-  const back = () => (index > 0 ? setIndex(index - 1) : navigate("/"));
+  const back = () => (index > 0 ? setIndex(index - 1) : navigate(market.landingPath));
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="max-w-2xl mx-auto px-4 py-5 md:py-8">
         <div className="mb-5">
-          <h1 className="text-lg font-semibold text-foreground">Household check</h1>
+          <h1 className="text-lg font-semibold text-foreground">{START.title}</h1>
           <p className="text-xs text-muted-foreground mb-4">
-            Six quick questions. Your answers stay on this device.
+            {START.intro}
           </p>
           <WizardProgress currentStep={index} totalSteps={TOTAL} readinessPreview={null} />
         </div>
@@ -76,10 +79,10 @@ export default function StartPage() {
         <div className="flex gap-3">
           <Button variant="outline" onClick={back} className="flex-1 h-12">
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+            {START.back}
           </Button>
           <Button onClick={next} disabled={!isStepAnswered(check, index)} className="flex-1 h-12">
-            {last ? "See my supply list" : "Continue"}
+            {last ? START.finish : START.next}
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>

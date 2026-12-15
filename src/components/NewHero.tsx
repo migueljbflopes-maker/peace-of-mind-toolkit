@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { CheckCircle } from "lucide-react";
 import { FUNNEL_START_PATH } from "@/config/routes";
-import { PRICE_LABEL } from "@/config/pricing";
+import { useMarket } from "@/funnel/markets";
 import { RedFolderMockup } from "@/components/RedFolderMockup";
 
 /**
@@ -13,6 +13,7 @@ import { RedFolderMockup } from "@/components/RedFolderMockup";
 export const HERO_CTA_LABEL = "Start my Red Folder — free to fill";
 
 const NewHero = () => {
+  const market = useMarket();
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#fbf6f4] to-background">
       <div className="container-wide section-padding grid md:grid-cols-[1.1fr_0.9fr] gap-6 md:gap-12 items-center py-6 md:py-16">
@@ -38,7 +39,7 @@ const NewHero = () => {
                 {HERO_CTA_LABEL}
               </Button>
             </Link>
-            <p className="text-sm text-muted-foreground">You only pay ({PRICE_LABEL}, once) when you download the final PDF.</p>
+            <p className="text-sm text-muted-foreground">You only pay ({market.price.label}, once) when you download the final PDF.</p>
           </div>
 
           <div className="flex flex-wrap justify-center md:justify-start gap-4 md:gap-6">

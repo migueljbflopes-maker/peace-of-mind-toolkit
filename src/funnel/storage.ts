@@ -15,9 +15,13 @@ function storage(): Storage | null {
   }
 }
 
-export function loadCheck(): HouseholdCheck {
+/**
+ * The stored answers, or an empty check with the market's country
+ * preselected (C9b) when nothing is stored yet.
+ */
+export function loadCheck(defaultCountry: string = EMPTY_CHECK.country): HouseholdCheck {
   const raw = storage()?.getItem(CHECK_STORAGE_KEY);
-  if (!raw) return { ...EMPTY_CHECK };
+  if (!raw) return { ...EMPTY_CHECK, country: defaultCountry };
   try {
     return parseCheck(JSON.parse(raw));
   } catch {

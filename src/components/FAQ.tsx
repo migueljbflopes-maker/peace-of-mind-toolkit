@@ -4,9 +4,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { PRICE_LABEL } from "@/config/pricing";
+import { useMarket } from "@/funnel/markets";
 
 const FAQ = () => {
+  const market = useMarket();
   // Board FAQ (docs/REUNIAO_01_BOARD.md section 2, rev. 2 answers from
   // docs/BOARD_DECISIONS.md section 5).
   const faqs = [
@@ -31,7 +32,7 @@ const FAQ = () => {
         "Yes, with the unlock link, but you'll fill it in again there. Your answers never travel between devices. That's the point.",
     },
     {
-      question: `Is it really ${PRICE_LABEL} once?`,
+      question: `Is it really ${market.price.label} once?`,
       answer: "Yes. One payment, no renewal.",
     },
     {

@@ -25,6 +25,46 @@ export const PRICE_EUR = parsePriceEur(import.meta.env.VITE_RED_FOLDER_PRICE_EUR
 /** "€29" */
 export const PRICE_LABEL = `€${PRICE_EUR}`;
 
+// ---- Red Folder price per market (C9b) ---------------------------------
+
+/** The three markets the funnel sells in (src/funnel/markets). */
+export type MarketId = "nl" | "uk" | "us";
+
+export interface MarketPrice {
+  currency: "EUR" | "GBP" | "USD";
+  /** Whole units of the currency. */
+  amount: number;
+  /** As shown: the currency sign and the amount. */
+  label: string;
+  /**
+   * The edge-function secret holding the Stripe Price that is charged.
+   * The shown amount and that Price must change together.
+   */
+  stripePriceSecret: "STRIPE_PRICE_ID_NL" | "STRIPE_PRICE_ID_UK" | "STRIPE_PRICE_ID_US";
+}
+
+function parseWhole(raw: string | undefined, fallback: number, name: string): number {
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value <= 0 || value > 999) {
+    throw new Error(`${name} must be a whole number, got "${raw}"`);
+  }
+  return value;
+}
+
+const PRICE_GBP = parseWhole(import.meta.env.VITE_RED_FOLDER_PRICE_GBP, 25, "VITE_RED_FOLDER_PRICE_GBP");
+const PRICE_USD = parseWhole(import.meta.env.VITE_RED_FOLDER_PRICE_USD, 29, "VITE_RED_FOLDER_PRICE_USD");
+
+/**
+ * NL charges STRIPE_PRICE_ID_NL, falling back to STRIPE_PRICE_ID_PREMIUM
+ * (the server decides; see create-red-folder-checkout).
+ */
+export const MARKET_PRICES: Record<MarketId, MarketPrice> = {
+  nl: { currency: "EUR", amount: PRICE_EUR, label: PRICE_LABEL, stripePriceSecret: "STRIPE_PRICE_ID_NL" },
+  uk: { currency: "GBP", amount: PRICE_GBP, label: `£${PRICE_GBP}`, stripePriceSecret: "STRIPE_PRICE_ID_UK" },
+  us: { currency: "USD", amount: PRICE_USD, label: `$${PRICE_USD}`, stripePriceSecret: "STRIPE_PRICE_ID_US" },
+};
+
 /**
  * The legacy /riskfunnel wallet checkout charges a fixed amount set in
  * supabase/functions/create-payment-intent (4900 cents). Its screens show

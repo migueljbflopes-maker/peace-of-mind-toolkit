@@ -42,6 +42,8 @@ export interface House {
 }
 
 export interface Folder {
+  /** Optional (C9b). Printed on page 1 for whoever calls the emergency number. */
+  homeAddress: string;
   people: Person[];
   localContacts: [Contact, Contact, Contact];
   outOfAreaContact: Contact;
@@ -56,6 +58,7 @@ export const emptyContact = (): Contact => ({ name: "", phone: "", relation: "" 
 export function emptyFolder(people = 1): Folder {
   const count = Math.min(Math.max(people, 1), MAX_PEOPLE);
   return {
+    homeAddress: "",
     people: Array.from({ length: count }, emptyPerson),
     localContacts: [emptyContact(), emptyContact(), emptyContact()],
     outOfAreaContact: emptyContact(),
@@ -110,6 +113,7 @@ export function parseFolder(raw: unknown): Folder | null {
   const documents = obj(r.documents);
   const house = obj(r.house);
   return {
+    homeAddress: text(r.homeAddress),
     people: people.length ? people : [emptyPerson()],
     localContacts: [parseContact(local[0]), parseContact(local[1]), parseContact(local[2])],
     outOfAreaContact: parseContact(r.outOfAreaContact),

@@ -10,6 +10,8 @@ import {
   type Folder,
 } from "../folder";
 import { Field } from "./Field";
+import { FOLDER } from "../copy/en";
+import { useMarket } from "../markets";
 
 export interface SectionProps {
   folder: Folder;
@@ -18,6 +20,7 @@ export interface SectionProps {
 
 /** Section 1: the people in the household. */
 export function PeopleSection({ folder, onChange }: SectionProps) {
+  const market = useMarket();
   const setPerson = (index: number, patch: Partial<Folder["people"][number]>) =>
     onChange({ ...folder, people: folder.people.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
 
@@ -26,6 +29,13 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
       <p className="text-sm text-muted-foreground">
         One block per person. A doctor or a neighbour who finds the folder should be able to read it.
       </p>
+      <Field
+        label={FOLDER.addressLabel}
+        multiline
+        value={folder.homeAddress}
+        onChange={(homeAddress) => onChange({ ...folder, homeAddress })}
+        hint={FOLDER.addressHint(market)}
+      />
       {folder.people.map((person, i) => (
         <fieldset key={i} className="space-y-4 rounded-lg border border-border p-4" aria-label={`Person ${i + 1}`}>
           <div className="flex items-center justify-between">

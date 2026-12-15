@@ -108,6 +108,8 @@ const App = () => (
                 <Suspense fallback={<LazyFallback />}>
               <Routes>
                 <Route path="/" element={<Index />} />
+                <Route path="/uk" element={<Index />} />
+                <Route path="/us" element={<Index />} />
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/library" element={<Library />} />
                 <Route path="/tips" element={<Tips />} />

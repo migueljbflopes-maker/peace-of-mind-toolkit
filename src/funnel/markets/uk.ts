@@ -1,0 +1,42 @@
+import { MARKET_PRICES } from "@/config/pricing";
+import type { Market } from "./types";
+
+/**
+ * The United Kingdom, at "/uk". Water and kit items from the UK
+ * Government's "Be ready for emergencies" (prepare.campaign.gov.uk now
+ * redirects there), checked 2026-12-15: "3 litres per person per day for
+ * drinking", bottled water for 3 days.
+ */
+export const uk: Market = {
+  id: "uk",
+  name: "the United Kingdom",
+  landingPath: "/uk",
+  defaultCountry: "GB",
+  price: MARKET_PRICES.uk,
+  emergencyNumber: "999",
+  alertSystem: "Emergency Alerts",
+  pdfFormat: "a4",
+  water: {
+    unit: "L",
+    unitName: ["litre", "litres"],
+    perPersonPerDay: 3,
+    officialRule: "3 litres of drinking water per person per day",
+  },
+  sources: [
+    {
+      label: "UK Government: Be ready for emergencies",
+      href: "https://beready.campaign.gov.uk/be-ready-for-emergencies/",
+    },
+  ],
+  kitItems: [
+    { id: "hygiene", item: "Hand sanitiser, wet wipes and bathroom products" },
+    { id: "light", item: "A torch and spare batteries" },
+    { id: "blankets", item: "Blankets, sleeping bags and warm clothing" },
+    { id: "radio", item: "An FM radio, battery or wind-up" },
+    { id: "power-bank", item: "A charged power bank" },
+    { id: "cash", item: "Cash (coins and notes) and cards" },
+    { id: "papers", item: "Copies of IDs and important documents" },
+    { id: "numbers", item: "Important phone numbers and information" },
+    { id: "first-aid", item: "A first aid kit" },
+  ],
+};

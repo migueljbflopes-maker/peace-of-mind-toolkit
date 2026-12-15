@@ -21,6 +21,7 @@ describe("Red Folder model (BOARD_DECISIONS 3.3)", () => {
     folder.people[0] = { name: "Anna Jansen", dateOfBirth: "1984-03-02", allergies: "penicillin", medication: "Metformin 500 mg", bloodType: "A+" };
     folder.outOfAreaContact = { name: "Piet", phone: "+31 6 1234 5678", relation: "brother" };
     folder.plans.leave.destination = "Zwolle";
+    folder.homeAddress = "Lindengracht 42, Amsterdam";
     expect(parseFolder(JSON.parse(JSON.stringify(folder)))).toEqual(folder);
   });
 
@@ -36,6 +37,8 @@ describe("Red Folder model (BOARD_DECISIONS 3.3)", () => {
     expect(parsed.people[0]).not.toHaveProperty("ssn");
     expect(parsed).not.toHaveProperty("extra");
     expect(parsed.localContacts).toHaveLength(3);
+    expect(parsed.homeAddress).toBe("");
+    expect(parseFolder({ homeAddress: 42 })!.homeAddress).toBe("");
     expect(parseFolder(null)).toBeNull();
   });
 });

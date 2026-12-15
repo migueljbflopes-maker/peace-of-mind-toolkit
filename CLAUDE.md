@@ -35,6 +35,12 @@ section 6 (blocks C0 to C15); the Board's source copy is
   legacy webhook ignores sessions with `metadata.funnel = 'red_folder_v1_1'`.
 - One commit per block, `npm run verify` passing, the owner validates each
   batch of blocks before the next one starts.
+- **Design system.** Every funnel screen follows `docs/DESIGN_SYSTEM.md`
+  ("Anti-AI-Slop"); the printed Red Folder follows `docs/PDF_DESIGN_SPEC.md`.
+  Read the relevant one before writing or restyling any funnel UI or PDF.
+- **Markets.** NL (`/`), UK (`/uk`), US (`/us`), English only. Price, water
+  unit, emergency number, paper size and official sources come from
+  `src/funnel/markets/`; funnel copy from `src/funnel/copy/en.ts`.
 
 ## Stack
 

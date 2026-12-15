@@ -11,6 +11,7 @@ import { loadCheck } from "../storage";
 import { isCheckComplete } from "../householdCheck";
 import { householdSize } from "../supplyList";
 import { PREVIEW_PATH, RESULT_PATH } from "../paths";
+import { FOLDER } from "../copy/en";
 import {
   ContactsSection,
   DocumentsSection,
@@ -29,7 +30,7 @@ const SECTION_VIEWS: ((props: SectionProps) => JSX.Element)[] = [
   HouseSection,
 ];
 
-export const FINISH_LABEL = "Preview my Red Folder";
+export const FINISH_LABEL = FOLDER.finish;
 
 const TOTAL = SECTIONS.length;
 const SECTION_KEY = "amiready.funnel.folder.section.v1";
@@ -77,9 +78,9 @@ export default function FolderPage() {
       <main className="max-w-2xl mx-auto px-4 py-5 md:py-8">
         <div className="mb-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h1 className="text-lg font-semibold text-foreground">Your Red Folder</h1>
+            <h1 className="text-lg font-semibold text-foreground">{FOLDER.title}</h1>
             <span className="text-sm font-medium text-muted-foreground">
-              Section {index + 1}/{TOTAL}
+              {FOLDER.section(index + 1, TOTAL)}
             </span>
           </div>
           <Progress value={((index + 1) / TOTAL) * 100} className="h-1.5" />
@@ -93,18 +94,16 @@ export default function FolderPage() {
         <div className="flex gap-3">
           <Button variant="outline" className="flex-1 h-12" onClick={() => (index > 0 ? setIndex(index - 1) : navigate(RESULT_PATH))}>
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+            {FOLDER.back}
           </Button>
           <Button className="flex-1 h-12" onClick={() => (hasNext ? setIndex(index + 1) : navigate(PREVIEW_PATH))}>
-            {hasNext ? "Next section" : FINISH_LABEL}
+            {hasNext ? FOLDER.next : FINISH_LABEL}
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
 
         <p role="status" className="text-xs text-center mt-4 text-muted-foreground">
-          {saved === false
-            ? "This browser would not save your answers. Keep this page open until you download the PDF."
-            : "Saved on this device only. Nothing you type here is sent to us."}
+          {saved === false ? FOLDER.notSaved : FOLDER.saved}
         </p>
       </main>
     </div>
