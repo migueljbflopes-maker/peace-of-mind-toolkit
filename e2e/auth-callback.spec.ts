@@ -166,10 +166,18 @@ async function standInBackend(page: Page, issuedAt: number, userAnswerDelayMs: n
 
 async function expectSignedInOnDashboard(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // Signed in: the phone menu names the account.
-  await page.getByRole("button", { name: "Toggle menu" }).click();
-  await expect(page.getByText(EMAIL, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Toggle menu" }).click();
+  // Signed in: the browser holds a session for the account. (Before the
+  // conversion sprint the phone menu named the account; the sprint's nav has
+  // no account items.)
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage)
+          .filter((key) => /^sb-.*-auth-token$/.test(key))
+          .map((key) => JSON.parse(localStorage.getItem(key) ?? "{}")?.user?.email ?? null),
+      ),
+    )
+    .toContain(EMAIL);
 }
 
 test("a magic link followed on a slow connection signs the visitor in and takes them to the page they asked for", async ({
@@ -188,8 +196,8 @@ test("a magic link followed on a slow connection signs the visitor in and takes 
   await expect(page.getByText("Signing you in...")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await expectSignedInOnDashboard(page);
-  await page.getByRole("button", { name: "Toggle menu" }).click();
-  await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
+  // (The "Log out" item of the phone menu was checked here before the
+  // conversion sprint; the sprint's nav has no account items.)
 
   // The tokens were checked with the auth server once: by the client, and
   // not a second time by the page.

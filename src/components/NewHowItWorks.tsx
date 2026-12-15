@@ -1,37 +1,35 @@
-import { Shield, Settings, Download } from "lucide-react";
+import { Users, ClipboardList, Printer } from "lucide-react";
+import { HOW_IT_WORKS_ANCHOR } from "@/config/routes";
 
 const NewHowItWorks = () => {
   const steps = [
     {
-      icon: Shield,
+      icon: Users,
       number: "1",
-      title: "Assess your readiness",
-      description: "Take our free 3-minute risk check to understand your current preparedness level.",
+      title: "Tell us who lives with you",
+      description: "Adults, kids, pets, medication, type of home. 2 minutes.",
     },
     {
-      icon: Settings,
+      icon: ClipboardList,
       number: "2",
-      title: "Set up your tools",
-      description: "Configure your Safe Toolkit and Panic Button with your personal information.",
+      title: "Fill in your Red Folder",
+      description: "Contacts, meeting points, where your documents are. We pre-fill the 72-hour supply list for your household size.",
     },
     {
-      icon: Download,
+      icon: Printer,
       number: "3",
-      title: "Be ready anywhere",
-      description: "Access everything offline. Print your Red Folder. Stay calm in any situation.",
+      title: "Print it. Put it with your kit.",
+      description: "A 6-page PDF that works without power, internet or a charged phone.",
     },
   ];
 
   return (
-    <section className="py-16 md:py-20 bg-background">
+    <section id={HOW_IT_WORKS_ANCHOR} className="py-16 md:py-20 bg-background scroll-mt-16">
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
             How it works
           </h2>
-          <p className="text-muted-foreground max-w-md mx-auto">
-            Three simple steps to complete peace of mind.
-          </p>
         </div>
 
         <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">

@@ -1,0 +1,124 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+
+// Conversion sprint C2 (docs/BOARD_DECISIONS.md sections 1, 2 and 5): the nav
+// has four items, the landing page has one CTA, the footer lists one tool,
+// the switched-off modules cannot be reached, and none of the banned strings
+// is on a page a visitor reads before buying.
+
+const BANNED = [
+  "peace of mind",
+  "Before It's Too Late",
+  "Life can change in an instant",
+  "Preparedness made simple",
+  "global instability",
+  "thousands of households",
+  "Panic Button",
+  "Encrypted Vault",
+  "Safe Triggers",
+];
+
+/** The one exception (section 3.6): "estate planning" inside this disclaimer only. */
+const ESTATE_PLANNING_DISCLAIMER = "Not a will or legal estate planning.";
+
+/** Lines of the page that contain a banned string, case-insensitive. */
+function bannedIn(text: string): string[] {
+  const found: string[] = [];
+  const lower = text.toLowerCase();
+  for (const phrase of BANNED) {
+    if (lower.includes(phrase.toLowerCase())) found.push(phrase);
+  }
+  const withoutDisclaimer = lower.split(ESTATE_PLANNING_DISCLAIMER.toLowerCase()).join("");
+  if (withoutDisclaimer.includes("estate planning")) found.push("estate planning (outside the disclaimer)");
+  return found;
+}
+
+const START = "/tools/risk"; // src/config/routes.ts FUNNEL_START_PATH until C4
+
+async function navItems(page: Page) {
+  const nav = page.getByRole("navigation", { name: "Main" });
+  return nav.locator("a").evaluateAll((anchors) =>
+    anchors
+      .filter((anchor) => (anchor as HTMLElement).offsetParent !== null)
+      .map((anchor) => ({ text: (anchor as HTMLElement).innerText.trim(), href: anchor.getAttribute("href") })),
+  );
+}
+
+test.describe("on a desktop screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the nav is Logo · How it works · Pricing · Start my Red Folder", async ({ page }) => {
+    await page.goto("/pricing");
+    const items = await navItems(page);
+    expect(items.map((item) => item.href)).toEqual(["/", "/#how-it-works", "/#pricing", START]);
+    expect(items.slice(1).map((item) => item.text)).toEqual(["How it works", "Pricing", "Start my Red Folder"]);
+  });
+});
+
+test("on a phone, the menu holds How it works, Pricing and Start my Red Folder, and nothing else", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Toggle menu" }).click();
+  const items = await navItems(page);
+  expect(items.map((item) => item.href)).toEqual(["/", "/#how-it-works", "/#pricing", START]);
+  await expect(page.getByText(/Log in|Unlock Premium|Features|Be Prepared|Preparação|Entrar/)).toHaveCount(0);
+});
+
+test("the landing page has one call to action, and every button on it leads to the household check", async ({ page }) => {
+  await page.goto("/");
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Your household's emergency plan, on paper, in 10 minutes.");
+  const targets = await main.locator("a[href]").evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
+  expect([...new Set(targets)]).toEqual([START]);
+  await expect(main.getByRole("link", { name: /Panic|Toolkit|Risk Check/i })).toHaveCount(0);
+});
+
+test("the footer lists one tool, the 72-hour supply list", async ({ page }) => {
+  await page.goto("/");
+  const tools = page.locator("footer").locator("h4", { hasText: "Tools" }).locator("xpath=..").locator("a");
+  await expect(tools).toHaveCount(1);
+  await expect(tools).toHaveText("72-hour supply list");
+  await expect(tools).toHaveAttribute("href", START);
+});
+
+test("pricing lists the six Red Folder pages and none of the hidden modules", async ({ page }) => {
+  await page.goto("/pricing");
+  const main = page.locator("main");
+  for (const item of ["People", "Contacts", "Plan A / Plan B", "72-hour supply list", "Documents", "House instructions"]) {
+    await expect(main.getByText(item, { exact: true })).toBeVisible();
+  }
+  for (const term of ["Works offline", "No account", "No subscription", "14-day refund"]) {
+    await expect(main.getByText(term, { exact: true })).toBeVisible();
+  }
+  await expect(main.getByText(/Vault|Panic|Backup|AI-assisted|exit routes/i)).toHaveCount(0);
+});
+
+test.describe("a switched-off module answers with the not-found page", () => {
+  for (const route of ["/panic", "/panic/setup", "/panic/test", "/panic/history", "/premium/vault", "/premium/backup", "/premium/plans/wizard"]) {
+    test(route, async ({ page }) => {
+      await page.goto(route);
+      await expect(page.getByRole("heading", { level: 1, name: "404" })).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(route);
+    });
+  }
+
+  test("/library stays live for search engines", async ({ page }) => {
+    await page.goto("/library");
+    await expect(page.locator("#root")).not.toBeEmpty();
+    await expect(page.getByText("Page not found")).toHaveCount(0);
+  });
+});
+
+test("no banned string on the pages a visitor reads before buying", async ({ page }) => {
+  for (const route of ["/", "/pricing"]) {
+    await page.goto(route);
+    await expect(page.locator("main")).not.toBeEmpty();
+    expect(bannedIn(await page.locator("body").innerText()), `on ${route}`).toEqual([]);
+  }
+});
+
+test("the banned-string check itself: it catches each phrase and allows the disclaimer", () => {
+  expect(bannedIn("Get PEACE OF MIND today")).toEqual(["peace of mind"]);
+  expect(bannedIn(`Footer. ${ESTATE_PLANNING_DISCLAIMER}`)).toEqual([]);
+  expect(bannedIn("We do estate planning.")).toEqual(["estate planning (outside the disclaimer)"]);
+});

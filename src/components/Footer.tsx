@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/Logo";
+import { FUNNEL_START_PATH } from "@/config/routes";
 
 const Footer = forwardRef<HTMLElement>((_, ref) => {
   const currentYear = new Date().getFullYear();
@@ -15,7 +16,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
               <Logo size="sm" showText linkTo="/" />
             </div>
             <p className="text-sm text-muted-foreground max-w-sm mb-4">
-              Your offline-first preparedness toolkit. Be prepared, even when the internet is down.
+              Your household's emergency plan, on paper. Works offline.
             </p>
             <p className="text-xs text-muted-foreground/70">
               ⚠️ Disclaimer: Always follow guidance from your local civil protection authorities. 
@@ -28,23 +29,8 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
             <h4 className="font-semibold text-foreground mb-4">Tools</h4>
             <ul className="space-y-2.5">
               <li>
-                <Link to="/tools/risk" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                  Risk Calculator
-                </Link>
-              </li>
-              <li>
-                <Link to="/tools/supplies" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                  Supplies Planner
-                </Link>
-              </li>
-              <li>
-                <Link to="/library" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                  Library
-                </Link>
-              </li>
-              <li>
-                <Link to="/tips" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                  Tips & Peace of Mind
+                <Link to={FUNNEL_START_PATH} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  72-hour supply list
                 </Link>
               </li>
             </ul>

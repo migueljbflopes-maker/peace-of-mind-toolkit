@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Shield } from "lucide-react";
+import { FUNNEL_START_PATH } from "@/config/routes";
 
 const FinalCTA = () => {
   return (
@@ -16,29 +17,18 @@ const FinalCTA = () => {
           </div>
 
           <h2 className="text-3xl sm:text-4xl font-bold text-primary-foreground mb-4">
-            Start free. Upgrade when you're ready.
+            10 minutes now, or 10 phone calls when the network is down.
           </h2>
-          <p className="text-lg text-primary-foreground/80 mb-8 max-w-xl mx-auto">
-            Join thousands of households who have taken the first step toward peace of mind.
-          </p>
+          <div className="mb-8" />
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/tools/risk">
+          <div className="flex justify-center">
+            <Link to={FUNNEL_START_PATH}>
               <Button
                 size="xl"
                 className="bg-white text-primary hover:bg-white/90 font-semibold shadow-lg"
               >
-                Start Free
+                Start my Red Folder — free to fill
                 <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link to="/pricing">
-              <Button
-                variant="ghost"
-                size="xl"
-                className="border-2 border-white/30 bg-transparent text-white hover:bg-white/10 font-semibold"
-              >
-                View Pricing
               </Button>
             </Link>
           </div>

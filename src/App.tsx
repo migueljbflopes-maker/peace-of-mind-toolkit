@@ -11,7 +11,7 @@ import { MasterKeyGate } from "@/components/security/MasterKeyGate";
 import { lazy, Suspense } from "react";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import ScrollToTop from "./components/ScrollToTop";
-import { FORCED_LOCALE } from "@/config/flags";
+import { FLAGS, FORCED_LOCALE } from "@/config/flags";
 
 // Eagerly loaded: high-traffic pages
 import Index from "./pages/Index";
@@ -54,6 +54,14 @@ const AdminPrompts = lazy(() => import("./pages/admin/Prompts"));
 const AuthDebugPanel = import.meta.env.DEV 
   ? lazy(() => import("./components/AuthDebugPanel"))
   : null;
+
+/**
+ * A route of a module switched off in src/config/flags.ts answers with the
+ * not-found page. The module's code stays; only the way in is closed.
+ */
+function gated(on: boolean, element: React.ReactNode) {
+  return on ? element : <NotFound />;
+}
 
 // Page tracking wrapper
 function PageTracker({ children }: { children: React.ReactNode }) {
@@ -103,18 +111,18 @@ const App = () => (
                 <Route path="/login" element={<Auth />} />
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/premium/vault" element={<MasterKeyGate><Vault /></MasterKeyGate>} />
+                <Route path="/premium/vault" element={gated(FLAGS.vault, <MasterKeyGate><Vault /></MasterKeyGate>)} />
                 <Route path="/premium/plans" element={<MasterKeyGate><Plans /></MasterKeyGate>} />
-                <Route path="/premium/plans/wizard" element={<MasterKeyGate><PlansWizard /></MasterKeyGate>} />
+                <Route path="/premium/plans/wizard" element={gated(FLAGS.aiExitRoutes, <MasterKeyGate><PlansWizard /></MasterKeyGate>)} />
                 <Route path="/premium/red-folder" element={<MasterKeyGate><RedFolder /></MasterKeyGate>} />
-                <Route path="/premium/backup" element={<MasterKeyGate><Backup /></MasterKeyGate>} />
+                <Route path="/premium/backup" element={gated(FLAGS.cloudBackup, <MasterKeyGate><Backup /></MasterKeyGate>)} />
                 <Route path="/premium/onboarding" element={<Onboarding />} />
                 <Route path="/premium/risk" element={<RiskAssessment />} />
                 <Route path="/toolkit" element={<Navigate to="/pricing" replace />} />
-                <Route path="/panic" element={<Panic />} />
-                <Route path="/panic/setup" element={<PanicSetup />} />
-                <Route path="/panic/test" element={<PanicTest />} />
-                <Route path="/panic/history" element={<PanicHistory />} />
+                <Route path="/panic" element={gated(FLAGS.panicButton, <Panic />)} />
+                <Route path="/panic/setup" element={gated(FLAGS.panicButton, <PanicSetup />)} />
+                <Route path="/panic/test" element={gated(FLAGS.panicButton, <PanicTest />)} />
+                <Route path="/panic/history" element={gated(FLAGS.panicButton, <PanicHistory />)} />
                 <Route path="/riskfunnel" element={<RiskFunnel />} />
                 <Route path="/purchase-success" element={<PurchaseSuccess />} />
                 <Route path="/claim" element={<Claim />} />

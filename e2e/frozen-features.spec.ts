@@ -74,13 +74,12 @@ test("navigation, landing page and dashboard link to no frozen route", async ({ 
     await page.goto(route);
     await expect(page.locator("#root")).not.toBeEmpty();
 
-    // The phone menu, with both of its groups open.
+    // The phone menu, open. (Conversion sprint C2: it has no groups any more,
+    // only "How it works", "Pricing" and "Start my Red Folder".)
     const menu = page.getByRole("button", { name: "Toggle menu" });
     if (await menu.count()) {
       await menu.click();
-      await page.getByRole("button", { name: "Features" }).click();
-      await page.getByRole("button", { name: /Be Prepared|Preparação/ }).click();
-      await expect(page.getByRole("link", { name: /Risk Calculator|Calculadora de Risco/ }).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: "Start my Red Folder" }).last()).toBeVisible();
     }
 
     const paths = await linkPaths(page);

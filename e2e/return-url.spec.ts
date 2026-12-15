@@ -49,7 +49,9 @@ for (const address of HOSTILE_RETURN_ADDRESSES) {
 }
 
 test("signed out, a return address with an encoded slash in its query is kept whole", async ({ page }) => {
-  const route = "/premium/plans/wizard?next=%2Fx&plan=B";
+  // /premium/plans/wizard is switched off in the conversion sprint (C2); the
+  // plans page sits behind the same sign-in card.
+  const route = "/premium/plans?next=%2Fx&plan=B";
 
   // From the page itself: its sign-in card remembers the address.
   await page.goto(route);

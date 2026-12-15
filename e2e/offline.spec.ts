@@ -35,21 +35,19 @@ test("a route other than / opens with no network after a first visit to /", asyn
 }) => {
   await firstVisit(page);
 
-  // /panic is a client-side route in a lazily loaded chunk that the first
+  // /privacy is a client-side route in a lazily loaded chunk that the first
   // visit never requested: both the shell and the chunk must come from cache.
+  // (Before the conversion sprint this used /panic, which is switched off
+  // now; its offline wording is not reachable, so it is no longer checked.)
   await context.setOffline(true);
   const offlinePage = await context.newPage();
   const errors: string[] = [];
   offlinePage.on("pageerror", (e) => errors.push(e.message));
-  await offlinePage.goto("/panic");
+  await offlinePage.goto("/privacy");
   await expect(offlinePage.locator("#root")).not.toBeEmpty();
   await expect(offlinePage.locator("h1").first()).toBeVisible({ timeout: 5000 });
+  await expect(offlinePage.getByText("Page not found")).toHaveCount(0);
   expect(errors).toEqual([]);
-
-  // What the page says about offline must be what the code does: until
-  // backlog B-05 nothing is queued, an alert needs a connection.
-  await expect(offlinePage.getByText(/queues messages/i)).toHaveCount(0);
-  await expect(offlinePage.getByText(/Needs an internet connection|Precisa de ligação à internet/)).toBeVisible();
 });
 
 test("the sign-in callback route gets the shell offline, query string included", async ({

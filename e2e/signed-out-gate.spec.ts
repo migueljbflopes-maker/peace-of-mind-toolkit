@@ -5,12 +5,12 @@ import { test, expect } from "./fixtures";
 // Returning to the route after a real sign-in is in
 // e2e/backend/signup-master-password.spec.ts.
 
+// Conversion sprint C2: /premium/vault, /premium/backup and
+// /premium/plans/wizard are switched off (src/config/flags.ts) and answer with
+// the not-found page instead; e2e/sprint-landing.spec.ts covers them.
 const GATED_ROUTES = [
-  "/premium/vault",
   "/premium/plans",
-  "/premium/plans/wizard?plan=B&from=pricing",
   "/premium/red-folder",
-  "/premium/backup",
 ];
 
 for (const route of GATED_ROUTES) {
