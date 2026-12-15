@@ -18,7 +18,8 @@
     "functions:check-locks": "node scripts/lock-functions.mjs",
     "functions:lock": "node scripts/lock-functions.mjs --write",
     "seed:local": "node scripts/with-local-supabase.mjs node scripts/seed-local.mjs",
-    "verify": "npm run typecheck && npm run test && npm run build && npm run test:e2e"
+    "verify": "npm run typecheck && npm run test && npm run build && npm run test:e2e",
+    "mockup": "node scripts/build-mockup.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
