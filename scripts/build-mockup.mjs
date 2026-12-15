@@ -3,7 +3,8 @@
 //   NL  Jansen (A4)       -> public/mockup/page-1..8.webp
 //   UK  Hughes (A4)       -> public/mockup/uk/page-1..8.webp
 //   US  Smith (US Letter) -> public/mockup/us/page-1..8.webp
-// Web images: page 1 at 640 px, pages 2 to 8 cut (see cutPage). With --hires <dir>, it also writes 2400 px
+// Web images: page 1 at 560 px with its lower half blurred, pages 2 to 8
+// cut (see pageOne and cutPage). With --hires <dir>, it also writes 2400 px
 // wide WebPs to <dir>/{nl,uk,us}/ for banners and ads (not served by the app).
 // Needs pdftoppm (poppler) and ImageMagick.
 //
@@ -34,10 +35,35 @@ function webp(src, width, target, quality) {
 // Public images (C15c): enough to see the structure, not a template to copy.
 // Page 1 is the hero; pages 2 to 8 keep only their top part and fade into
 // blank paper. The full pages at 2400 px go to --hires (banners) only.
-const PAGE_ONE_WIDTH = 640;
+const PAGE_ONE_WIDTH = 560;
+const PAGE_ONE_SHARP = 0.5; // page 1: top half sharp, then blurred
 const CUT_WIDTH = 560;
 const KEEP = 0.3; // share of the page height kept sharp
 const FADE = 0.12; // then faded to white
+
+// Page 1 sells the product: its top half (address, emergency number,
+// contacts, the first two people) stays readable; the rest is blurred so the
+// layout shows but the text cannot be read or copied.
+function pageOne(src, target) {
+  const small = `${target}.png`;
+  execFileSync("convert", [src, "-resize", `${PAGE_ONE_WIDTH}x`, small]);
+  const h = parseInt(execFileSync("identify", ["-format", "%h", small]).toString(), 10);
+  const sharp = Math.round(h * PAGE_ONE_SHARP);
+  const fade = Math.round(h * 0.06);
+  execFileSync("convert", [
+    small,
+    "(", "+clone", "-blur", "0x5", ")",
+    "(",
+    "-size", `${PAGE_ONE_WIDTH}x${sharp}`, "xc:black",
+    "-size", `${PAGE_ONE_WIDTH}x${fade}`, "gradient:black-white",
+    "-size", `${PAGE_ONE_WIDTH}x${h - sharp - fade}`, "xc:white",
+    "-append",
+    ")",
+    "-composite", "-strip", "-quality", "84", "-define", "webp:method=6", target,
+  ]);
+  rmSync(small);
+  console.log(`${target}: ${Math.round(statSync(target).size / 1024)} KB (page 1)`);
+}
 
 function cutPage(src, target) {
   const small = `${target}.png`;
@@ -76,7 +102,7 @@ for (const [name, flag, dir, market] of FAMILIES) {
   const big = hires ? join(hires, market) : null;
   if (big) mkdirSync(big, { recursive: true });
   pages.forEach((file, i) => {
-    if (i === 0) webp(join(work, file), PAGE_ONE_WIDTH, join(out, "page-1.webp"), 84);
+    if (i === 0) pageOne(join(work, file), join(out, "page-1.webp"));
     else cutPage(join(work, file), join(out, `page-${i + 1}.webp`));
     if (big) webp(join(work, file), 2400, join(big, `page-${i + 1}.webp`), 90);
   });

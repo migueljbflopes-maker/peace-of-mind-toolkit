@@ -60,13 +60,14 @@ test("/uk shows the Hughes family's A4 folder", async ({ page }) => {
 });
 
 // C15c: the public mockups show the structure, not a copyable template.
-// Page 1 is at most 640 px wide; pages 2 to 8 are at most 560 px wide and
-// only their top part is drawn: the lower half of each image is blank paper.
+// Every page is at most 560 px wide. Page 1 keeps its top half readable and
+// blurs the rest (no dark, sharp text in its lowest 40%); pages 2 to 8 draw
+// only their top part: the lower half of each image is blank paper.
 // The 2400 px files are for the banners only and are never in public/.
 test("public mockups are small, and pages 2 to 8 are cut below their top part", async ({ page }) => {
   await page.goto("/");
   const report = await page.evaluate(async () => {
-    const out: { src: string; width: number; inkBelowHalf: number }[] = [];
+    const out: { src: string; width: number; inkBelowHalf: number; darkLowest: number }[] = [];
     for (const dir of ["", "uk/", "us/"]) {
       for (let n = 1; n <= 8; n++) {
         const src = `/mockup/${dir}page-${n}.webp`;
@@ -82,14 +83,18 @@ test("public mockups are small, and pages 2 to 8 are cut below their top part", 
         const data = ctx.getImageData(0, half, img.naturalWidth, img.naturalHeight - half).data;
         let ink = 0;
         for (let i = 0; i < data.length; i += 4) if (data[i] < 200 || data[i + 1] < 200 || data[i + 2] < 200) ink++;
-        out.push({ src, width: img.naturalWidth, inkBelowHalf: ink });
+        const low = Math.floor(img.naturalHeight * 0.6);
+        const lowest = ctx.getImageData(0, low, img.naturalWidth, img.naturalHeight - low).data;
+        let dark = 0;
+        for (let i = 0; i < lowest.length; i += 4) if (lowest[i] < 120 && lowest[i + 1] < 120 && lowest[i + 2] < 120) dark++;
+        out.push({ src, width: img.naturalWidth, inkBelowHalf: ink, darkLowest: dark });
       }
     }
     return out;
   });
-  for (const { src, width, inkBelowHalf } of report) {
-    const first = src.endsWith("page-1.webp");
-    expect(width, src).toBeLessThanOrEqual(first ? 640 : 560);
-    if (!first) expect(inkBelowHalf, src).toBe(0);
+  for (const { src, width, inkBelowHalf, darkLowest } of report) {
+    expect(width, src).toBeLessThanOrEqual(560);
+    if (src.endsWith("page-1.webp")) expect(darkLowest, src).toBe(0);
+    else expect(inkBelowHalf, src).toBe(0);
   }
 });

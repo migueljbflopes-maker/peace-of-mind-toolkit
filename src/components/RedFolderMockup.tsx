@@ -21,8 +21,8 @@ export function mockupFor(market: Market): MockupSet {
   const dir = market.id === "nl" ? "" : `${market.id}/`;
   return {
     pages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/mockup/${dir}page-${n}.webp`),
-    width: 640,
-    height: us ? 828 : 905,
+    width: 560,
+    height: us ? 725 : 792,
     family: { nl: "Jansen", uk: "Hughes", us: "Smith" }[market.id],
   };
 }
