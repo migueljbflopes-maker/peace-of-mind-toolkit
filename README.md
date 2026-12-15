@@ -94,6 +94,16 @@ Supabase: migrations in `supabase/migrations`, edge functions in
 `supabase/functions`. The web app reads its Supabase and Stripe publishable
 keys from `.env`.
 
+### Analytics (build variables)
+
+Both are public values, set in the hosting provider's build settings for
+the production site only, so staging and local runs send nothing:
+
+- `VITE_PLAUSIBLE_DOMAIN`: the site name in Plausible (for example
+  `am-i-ready.com`). Empty means no Plausible at all.
+- `VITE_GOOGLE_ADS_CONVERSION`: `AW-<id>/<label>` from Google Ads. Empty
+  means no cookie banner and no Google request.
+
 ### Edge function dependencies
 
 What is tested must be what is deployed, so no dependency of a function

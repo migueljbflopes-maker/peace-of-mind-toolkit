@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { track } from "@/analytics/track";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -96,7 +97,14 @@ export default function FolderPage() {
             <ArrowLeft className="mr-2 h-4 w-4" />
             {FOLDER.back}
           </Button>
-          <Button className="flex-1 h-12" onClick={() => (hasNext ? setIndex(index + 1) : navigate(PREVIEW_PATH))}>
+          <Button
+            className="flex-1 h-12"
+            onClick={() => {
+              track("builder_section_completed", { n: (index + 1) as 1 | 2 | 3 | 4 | 5 });
+              if (hasNext) setIndex(index + 1);
+              else navigate(PREVIEW_PATH);
+            }}
+          >
             {hasNext ? FOLDER.next : FINISH_LABEL}
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>

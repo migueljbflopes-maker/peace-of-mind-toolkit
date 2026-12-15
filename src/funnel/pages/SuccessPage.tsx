@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
+import { track } from "@/analytics/track";
 import { Button } from "@/components/ui/button";
 import { verifyPurchase, type SurveyQuestion } from "../leads";
 import { loadUnlock, saveUnlock } from "../unlockStorage";
@@ -51,7 +52,10 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
     rememberMarket(result.market);
     setMarketId(result.market);
     setState({ kind: "unlocked", purchaseId: result.purchaseId, receiptSent: result.receiptSent });
-    events?.onVerified?.({ purchaseId: result.purchaseId, market: result.market, fresh: stored?.purchaseId !== result.purchaseId });
+    const fresh = stored?.purchaseId !== result.purchaseId;
+    // `purchase` once per purchase on this device, on /success only.
+    if (mode === "success" && fresh) track("purchase", { value: MARKETS[result.market].price.amount });
+    events?.onVerified?.({ purchaseId: result.purchaseId, market: result.market, fresh });
   }, [mode, sessionId, token, events]);
 
   useEffect(() => {

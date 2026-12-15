@@ -10,6 +10,7 @@ import { VaultKeyProvider } from "@/contexts/VaultKeyContext";
 import { MasterKeyGate } from "@/components/security/MasterKeyGate";
 import { lazy, Suspense } from "react";
 import { usePageTracking } from "@/hooks/usePageTracking";
+import { ConsentBanner } from "@/analytics/ConsentBanner";
 import ScrollToTop from "./components/ScrollToTop";
 import { FLAGS, FORCED_LOCALE } from "@/config/flags";
 
@@ -103,6 +104,7 @@ const App = () => (
             <TooltipProvider>
               <Toaster />
               <Sonner />
+              <ConsentBanner />
               <BrowserRouter>
                 <PageTracker>
                 <ScrollToTop />

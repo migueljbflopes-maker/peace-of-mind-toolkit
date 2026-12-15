@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/analytics/track";
 import { CONTINUITY_PRICE_LABEL } from "@/config/pricing";
 import type { Market } from "../markets";
 import { answerSurvey, type SurveyQuestion } from "../leads";
@@ -28,6 +29,7 @@ export function Survey({ purchaseId, market, onAnswer }: { purchaseId: string; m
     const next = { ...loadSurvey(), [key]: value };
     setAnswers(next);
     saveSurvey(next);
+    track("survey_answered", { q: key, a: value });
     onAnswer?.(key, value);
   };
 

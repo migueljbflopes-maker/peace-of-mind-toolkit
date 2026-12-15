@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { track } from "@/analytics/track";
 import { Link, Navigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Check, Printer } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -26,8 +27,12 @@ export default function ResultPage() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<EmailState>("idle");
   const [outcome, setOutcome] = useState<SupplyListResult | null>(null);
+  const complete = isCheckComplete(check);
+  useEffect(() => {
+    if (complete) track("check_completed");
+  }, [complete]);
 
-  if (!isCheckComplete(check)) return <Navigate to={START_PATH} replace />;
+  if (!complete) return <Navigate to={START_PATH} replace />;
 
   const people = householdSize(check);
   const country = COUNTRY_LIST.find((c) => c.value === check.country)?.label ?? check.country;

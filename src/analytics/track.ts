@@ -1,0 +1,82 @@
+import { init, track as send } from "@plausible-analytics/tracker";
+import { getMarket } from "@/funnel/markets";
+import { MARKET_PRICES } from "@/config/pricing";
+import { analyticsReferrer, analyticsUrl, utmOf, type FunnelEvent, type FunnelEvents } from "./events";
+import { loadAdsConsent, trackAdsConversion } from "./googleAds";
+
+/**
+ * Funnel measurement (C12, BOARD_DECISIONS section 6). Plausible: no
+ * cookies, no personal data; page path, event name, UTM parameters and the
+ * market only (docs/data-inventory.md). Off when VITE_PLAUSIBLE_DOMAIN is
+ * empty, and Plausible itself ignores localhost, so tests send nothing.
+ */
+const UTM_STORAGE_KEY = "amiready.analytics.utm.v1";
+let started = false;
+let enabled = false;
+
+function storedUtm(): Record<string, string> {
+  try {
+    return JSON.parse(sessionStorage.getItem(UTM_STORAGE_KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function rememberUtm(href: string) {
+  const utm = utmOf(href);
+  if (!Object.keys(utm).length) return;
+  try {
+    sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(utm));
+  } catch {
+    // Not kept for later pages; harmless.
+  }
+}
+
+export function startAnalytics(domain: string | undefined = import.meta.env.VITE_PLAUSIBLE_DOMAIN) {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  rememberUtm(window.location.href);
+  if (domain?.trim()) {
+    enabled = true;
+    init({
+      domain: domain.trim(),
+      autoCapturePageviews: true,
+      bindToWindow: false,
+      logging: false,
+      customProperties: () => ({ market: getMarket().id }),
+      transformRequest: (payload) => cleanPayload(payload, window.location.origin),
+    });
+  }
+  loadAdsConsent();
+}
+
+/** Plausible's request with the page URL and referrer stripped of ids and tokens. */
+export function cleanPayload<P extends { u: string; r?: string | null }>(payload: P, ownOrigin: string): P {
+  return { ...payload, u: analyticsUrl(payload.u, storedUtm()), r: analyticsReferrer(payload.r, ownOrigin) };
+}
+
+type Listener = (event: FunnelEvent, props: Record<string, string | number>) => void;
+const listeners = new Set<Listener>();
+
+/** For tests: hears every tracked event with its final properties. */
+export function onTrack(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function track<E extends FunnelEvent>(event: E, ...[props]: FunnelEvents[E] extends Record<string, never> ? [] : [FunnelEvents[E]]) {
+  const market = getMarket();
+  const all: Record<string, string | number> = { ...(props ?? {}), market: market.id };
+  for (const listener of listeners) listener(event, all);
+  try {
+    if (event === "purchase") {
+      const price = MARKET_PRICES[market.id];
+      if (enabled) send(event, { props: all, revenue: { amount: price.amount, currency: price.currency } });
+      trackAdsConversion(price.amount, price.currency);
+    } else if (enabled) {
+      send(event, { props: all });
+    }
+  } catch {
+    // Analytics never breaks the page.
+  }
+}

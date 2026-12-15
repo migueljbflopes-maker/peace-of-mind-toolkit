@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { track } from "@/analytics/track";
 import { InAppNotice } from "../success/InAppNotice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -40,6 +41,9 @@ export default function StartPage() {
   const [index, setIndex] = useState(() => resumeAt(check));
 
   useEffect(() => saveCheck(check), [check]);
+  useEffect(() => {
+    if (index === 0) track("check_started");
+  }, [index]);
 
   const update = useCallback((key: string, value: string | string[]) => {
     setCheck((current) => applyAnswer(current, key, value));

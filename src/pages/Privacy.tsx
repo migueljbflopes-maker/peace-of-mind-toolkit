@@ -192,8 +192,14 @@ export default function Privacy() {
                 </ul>
                 <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900">
                   <p className="text-sm text-green-700 dark:text-green-300">
-                    <strong>No third-party analytics or tracking.</strong> We do not use Google Analytics, 
-                    Facebook Pixel, or any advertising cookies.
+                    <strong>Cookieless analytics by default.</strong> We count page views and funnel
+                    steps with Plausible, which sets no cookies and records no personal data. We do not use
+                    Google Analytics or Facebook Pixel. Only if you accept the cookie banner do we load the
+                    Google Ads tag on our pages. It sets a Google advertising cookie, receives the page address
+                    (without its query) and your IP address, and is told when a purchase completes (its value
+                    and currency, never your answers). Your answers and your Red Folder never
+                    leave your browser, except the household size and country you send if you ask us to
+                    email you the supply list.
                   </p>
                 </div>
               </CardContent>

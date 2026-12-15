@@ -24,7 +24,8 @@ live in the browser's local storage on the device where they were typed.
 | Email, source, created_at | `waitlist` table | `/continuity/waitlist` | Email only |
 | Email, card and billing details | Stripe | Payment; we never see the card | Held by Stripe |
 | Email address, receipt, unlock link (no PDF, no answers) | Resend | Purchase email | Email only |
-| Page path, event name, UTM parameters, no cookies | Plausible | Funnel measurement (11 events) | No |
+| Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, and per event only: section number (`builder_section_completed`), question key and yes/no (`survey_answered`), price paid (`purchase`); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) | No |
+| Conversion value and currency on `purchase`, the page path without query (no referrer, no automatic page views), plus what the Google tag collects itself on every page once loaded (a Google advertising cookie, IP address, browser details, ad click id) | Google Ads, only when the build sets `VITE_GOOGLE_ADS_CONVERSION` **and** the visitor accepted the cookie banner (`amiready.consent.ads.v1` in local storage) | Which ad brought a buyer | No answer from the funnel; the cookie is why consent is asked |
 
 Nothing else from the funnel may be sent. In particular: no builder field, no
 city or postal code, no names, dates of birth, medication, contacts, plan
@@ -45,6 +46,14 @@ visitor arrived with. It names a market, not the visitor. From C10 it is
 sent to Stripe as Checkout metadata, to `send-supply-list` for the units
 of the emailed list (not stored), and from C12 as a Plausible event
 property; it is not sensitive.
+
+UTM parameters from the landing URL are kept in the tab's session storage
+(`amiready.analytics.utm.v1`) so later funnel events keep their campaign.
+A Stripe session id or an unlock token in the URL is never sent to
+Plausible or Google: both get the page path without its query, Plausible
+gets no same-site referrer, and gtag runs with `send_page_view: false`
+and a cleaned `page_location` (`src/analytics/`). UTM values that contain
+an `@` are dropped.
 
 ## 2. Legacy app (account-based, behind flags during the sprint)
 

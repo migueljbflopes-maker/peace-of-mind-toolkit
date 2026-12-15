@@ -8,6 +8,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "../pdf/jansenFixture";
 import { UNLOCK_STORAGE_KEY } from "../unlockStorage";
+import { onTrack } from "@/analytics/track";
 
 const server = vi.hoisted(() => ({
   verify: [] as unknown[],
@@ -131,5 +132,22 @@ describe("SuccessPage / UnlockPage", () => {
     renderAt(`/unlock?token=${"T".repeat(43)}`);
     expect(await screen.findByText(/Your answers are not on this device./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Fill in my Red Folder" }).getAttribute("href")).toBe("/start");
+  });
+
+  it("counts the purchase once, with its market and value, and never on /unlock", async () => {
+    const events: unknown[] = [];
+    const off = onTrack((event, props) => events.push([event, props]));
+    server.result = { ok: true, purchaseId: "p-2", market: "us", unlockToken: "U".repeat(43), receiptSent: true };
+    const first = renderAt("/success?session_id=cs_test_abcdefghij1");
+    await screen.findByRole("heading", { name: "Payment received. Your Red Folder is unlocked." });
+    first.unmount();
+    renderAt("/success?session_id=cs_test_abcdefghij1");
+    await waitFor(() => expect(server.verify).toHaveLength(2));
+    await screen.findByRole("heading", { name: "Payment received. Your Red Folder is unlocked." });
+    renderAt(`/unlock?token=${"U".repeat(43)}`);
+    await waitFor(() => expect(server.verify).toHaveLength(3));
+    off();
+    const purchases = events.filter((e) => (e as [string])[0] === "purchase");
+    expect(purchases).toEqual([["purchase", { value: 29, market: "us" }]]);
   });
 });

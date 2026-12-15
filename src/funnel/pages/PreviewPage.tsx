@@ -16,6 +16,7 @@ import { PageOne } from "../preview/PageOne";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket, type Market } from "../markets";
 import { ALREADY_BOUGHT, PREVIEW } from "../copy/en";
+import { track } from "@/analytics/track";
 
 export const GUARANTEE = PREVIEW.guarantee;
 
@@ -53,6 +54,11 @@ export default function PreviewPage({
   const [owned, setOwned] = useState(false);
   const mockup = mockupFor(market);
 
+  const ready = isCheckComplete(check) && !!folder;
+  useEffect(() => {
+    if (ready) track("preview_viewed");
+  }, [ready]);
+
   useEffect(() => {
     const unlock = loadUnlock();
     if (!unlock) return;
@@ -73,6 +79,7 @@ export default function PreviewPage({
     setState("opening");
     const result = await startCheckout(market.id);
     if (result.ok) {
+      track("checkout_started");
       onCheckoutStarted?.();
       window.location.assign(result.url);
     } else setState("failed");
