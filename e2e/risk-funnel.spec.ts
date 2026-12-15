@@ -843,37 +843,29 @@ test("the connection drops before the analysing screen: the result still appears
 // ── 5. In Portuguese ────────────────────────────────────────────────────────
 
 test.describe("on a Portuguese phone", () => {
-  // The funnel has no language switch: it follows the phone's language.
+  // Conversion sprint (CLAUDE.md, src/config/flags.ts): the app is English
+  // only. Before the sprint the funnel followed the phone's language and this
+  // test expected Portuguese; now a Portuguese phone gets the English funnel.
   test.use({ locale: "pt-PT" });
 
-  test("the questions, the result and the offer are in Portuguese, and the price is the same €49", async ({
+  test("the questions, the result and the offer are in English, and the price is the same", async ({
     page,
     stripeLoads,
     pageErrors,
   }) => {
     await stripeLoads(null);
     const c = CASES[2];
-    // walkToResult checks each Portuguese heading on the way.
-    await walkToResult(page, c.answers, { lang: "pt" });
+    // walkToResult checks each English heading on the way.
+    await walkToResult(page, c.answers);
 
-    // Same answers, same score; the words are Portuguese.
-    expect(await readResult(page, "pt")).toEqual({
-      level: "Alto",
-      score: c.score,
-      outOf: 100,
-      reasons: ["Localização em Hamburg apresenta riscos específicos", "Reserva de água para 3+ dias é essencial"],
-    });
+    expect(await readResult(page)).toEqual({ level: c.level, score: c.score, outOf: 100, reasons: c.reasons });
 
-    const offer = await openOffer(page, "pt");
-    await expect(offer.getByText("Feito para Hamburg. Acesso instantâneo após pagamento.")).toBeVisible();
-    await expect(offer.getByText("Pagamento único €120 €49 · Sem subscrições")).toBeVisible();
-    await expect(offer.getByText(/Desconto expira em \d\d:\d\d/)).toBeVisible();
-    await expect(offer.getByRole("button", { name: "COMEÇAR AGORA" })).toBeEnabled();
-    expect(euroAmounts(await offer.innerText())).toEqual([49, 120, 49]);
+    const offer = await openOffer(page);
+    await expect(offer.getByRole("button", { name: TEXT.en.offerCta })).toBeEnabled();
     expect((await stripeStub(page)).paymentRequests[0].total.amount).toBe(4900);
 
-    // No English left on the offer.
-    await expect(offer.getByText(/One-time|No subscriptions|Instant access|START NOW/)).toHaveCount(0);
+    // No Portuguese left on the offer.
+    await expect(offer.getByText(/Pagamento único|Sem subscrições|Acesso instantâneo|COMEÇAR AGORA/)).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });

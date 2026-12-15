@@ -11,6 +11,7 @@ import { MasterKeyGate } from "@/components/security/MasterKeyGate";
 import { lazy, Suspense } from "react";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import ScrollToTop from "./components/ScrollToTop";
+import { FORCED_LOCALE } from "@/config/flags";
 
 // Eagerly loaded: high-traffic pages
 import Index from "./pages/Index";
@@ -81,7 +82,7 @@ function LazyFallback() {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <LocaleProvider>
+    <LocaleProvider forceLocale={FORCED_LOCALE}>
       <AuthProvider>
         <EntitlementsProvider>
           <VaultKeyProvider>

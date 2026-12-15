@@ -7,8 +7,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { FLAGS } from '@/config/flags';
 
+/** Hidden while the app is English only (FLAGS.languageSwitcher). */
 export function LanguageSwitcher() {
+  if (!FLAGS.languageSwitcher) return null;
+  return <LanguageSwitcherMenu />;
+}
+
+function LanguageSwitcherMenu() {
   const { locale, setLocale } = useLocale();
 
   return (

@@ -260,12 +260,15 @@ test.describe("with the phone in English", () => {
 test.describe("with the phone in Portuguese", () => {
   test.use({ locale: "pt-PT" });
 
-  test("a magic link the auth server never answers ends in a message, and the visitor can go to the sign-in page", async ({
+  // Conversion sprint (CLAUDE.md, src/config/flags.ts): the app is English
+  // only, whatever the phone's language. Before the sprint this test expected
+  // the Portuguese texts.
+  test("a magic link the auth server never answers ends in a message in English, and the visitor can go to the sign-in page", async ({
     page,
   }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
-    const texts = TIMEOUT_TEXTS["pt-PT"];
+    const texts = TIMEOUT_TEXTS["en-US"];
     const { alert, backend } = await waitForTheTimeoutMessage(page, texts);
 
     await alert.getByRole("button", { name: texts.signIn }).click();

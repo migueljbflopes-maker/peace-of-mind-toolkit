@@ -12,8 +12,15 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
+/**
+ * `forceLocale` pins the app to one language (conversion sprint: English
+ * only, see src/config/flags.ts). When it is set, the device language, a
+ * stored choice and the profile are ignored, setLocale does nothing and the
+ * profile is never read.
+ */
+export function LocaleProvider({ children, forceLocale }: { children: ReactNode; forceLocale?: Locale }) {
   const [locale, setLocaleState] = useState<Locale>(() => {
+    if (forceLocale) return forceLocale;
     const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
     if (stored === 'en' || stored === 'pt') return stored;
     const browserLang = navigator.language.toLowerCase();
@@ -22,6 +29,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   });
 
   const setLocale = useCallback(async (newLocale: Locale) => {
+    if (forceLocale) return;
     setLocaleState(newLocale);
     localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
     const { data: { user } } = await supabase.auth.getUser();
@@ -31,9 +39,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         .upsert({ user_id: user.id, locale: newLocale, updated_at: new Date().toISOString() })
         .select();
     }
-  }, []);
+  }, [forceLocale]);
 
   useEffect(() => {
+    if (forceLocale) return;
     let active = true;
     const timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -72,7 +81,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       timers.forEach(clearTimeout);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [forceLocale]);
 
   const t = translations[locale] as TranslationKeys;
 
