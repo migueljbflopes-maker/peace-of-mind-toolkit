@@ -33,7 +33,7 @@ function bannedIn(text: string): string[] {
   return found;
 }
 
-const START = "/tools/risk"; // src/config/routes.ts FUNNEL_START_PATH until C4
+const START = "/start"; // src/config/routes.ts FUNNEL_START_PATH
 
 async function navItems(page: Page) {
   const nav = page.getByRole("navigation", { name: "Main" });

@@ -157,7 +157,7 @@ export const RISK_WIZARD: WizardSchema = {
           fields: [
             { key: 'country_code', label: 'Country', kind: 'select', required: true, options: 'COUNTRY_LIST' },
             { key: 'city', label: 'City', kind: 'text', required: true, placeholder: 'e.g., Eindhoven' },
-            { key: 'postal_code', label: 'Postal code (optional)', kind: 'text', required: false, placeholder: 'e.g., 5611' }
+            { key: 'postal_code', label: 'Postal code', kind: 'text', required: false, placeholder: 'e.g., 5611' }
           ],
           onAnswer: { callGeoRisk: true }
         },

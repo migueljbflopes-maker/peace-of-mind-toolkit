@@ -1,0 +1,39 @@
+import { EMPTY_CHECK, parseCheck, type HouseholdCheck } from "./householdCheck";
+
+/**
+ * Funnel answers live in this browser only (CLAUDE.md, conversion sprint
+ * privacy rule; docs/data-inventory.md section 1). Nothing in this file
+ * talks to a server.
+ */
+export const CHECK_STORAGE_KEY = "amiready.funnel.check.v1";
+
+function storage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null; // storage disabled (some private modes)
+  }
+}
+
+export function loadCheck(): HouseholdCheck {
+  const raw = storage()?.getItem(CHECK_STORAGE_KEY);
+  if (!raw) return { ...EMPTY_CHECK };
+  try {
+    return parseCheck(JSON.parse(raw));
+  } catch {
+    return { ...EMPTY_CHECK };
+  }
+}
+
+export function saveCheck(check: HouseholdCheck): void {
+  try {
+    storage()?.setItem(CHECK_STORAGE_KEY, JSON.stringify(check));
+  } catch {
+    // Quota or disabled storage: the check still works for this visit.
+  }
+}
+
+/** Whether this browser already holds household check answers. */
+export function hasStoredCheck(): boolean {
+  return Boolean(storage()?.getItem(CHECK_STORAGE_KEY));
+}
