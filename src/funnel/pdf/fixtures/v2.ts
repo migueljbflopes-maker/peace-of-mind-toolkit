@@ -63,6 +63,7 @@ const D: V2Fixture = {
   check: { country: "NL", adults: 5, children: 0, pets: ["none"], medication: true, home: "house", hasGas: true, hasCar: true },
   folder: {
     homeAddress: "Molenweg 112, 6541 CD Nijmegen",
+    postcode: "",
     people: [
       { name: "Henk Vos", dateOfBirth: "1958-05-30", allergies: "Iodine contrast", medication: "Metformin 500 mg, twice a day with meals", bloodType: "B+", needs: [] },
       { name: "Marga Vos", dateOfBirth: "1960-12-01", allergies: "None known", medication: "Levothyroxine 50 mcg, every morning", bloodType: "O-", needs: [] },

@@ -20,6 +20,7 @@ export const JANSEN_CHECK: HouseholdCheck = {
 
 export const JANSEN_FOLDER: Folder = {
   homeAddress: "Lindengracht 42, 1015 KK Amsterdam",
+  postcode: "",
   people: [
     { name: "Eva Jansen", dateOfBirth: "1986-04-12", allergies: "Penicillin", medication: "Levothyroxine 75 mcg, one tablet every morning", bloodType: "A+", needs: [] },
     { name: "Mark Jansen", dateOfBirth: "1984-09-03", allergies: "None known", medication: "None", bloodType: "O+", needs: [] },

@@ -17,6 +17,7 @@ import { Field } from "./Field";
 import { FOLDER } from "../copy/en";
 import { useMarket } from "../markets";
 import { ChoiceCard, ChoiceGroup, LocalOnlyBadge } from "../check/controls";
+import { isPostcode4, postcodeFromAddress } from "../data/nl/postcode";
 
 export interface SectionProps {
   folder: Folder;
@@ -31,6 +32,34 @@ const SPECIES: Record<string, string> = { dog: "Dog", cat: "Cat", other: "" };
 function petRows(folder: Folder, check: HouseholdCheck): PetEntry[] {
   if (folder.pets.length) return folder.pets;
   return check.pets.filter((p) => p !== "none").map((p) => ({ name: "", species: SPECIES[p] ?? "" }));
+}
+
+/** V2-3, Netherlands only: the optional 4-digit postcode, with a suggestion taken from the address on the device. */
+function PostcodeField({ folder, onChange }: Pick<SectionProps, "folder" | "onChange">) {
+  const value = folder.postcode ?? "";
+  const suggestion = postcodeFromAddress(folder.homeAddress);
+  const invalid = value !== "" && !isPostcode4(value);
+  return (
+    <div className="space-y-2">
+      <Field
+        label={FOLDER.postcodeLabel}
+        value={value}
+        onChange={(v) => onChange({ ...folder, postcode: v.replace(/\D/g, "").slice(0, 4) })}
+        placeholder="3581"
+        hint={FOLDER.postcodeHint}
+      />
+      {invalid && (
+        <p role="alert" className="text-sm text-destructive">
+          {FOLDER.postcodeInvalid}
+        </p>
+      )}
+      {suggestion && suggestion !== value && (
+        <Button type="button" variant="outline" className="h-11" onClick={() => onChange({ ...folder, postcode: suggestion })}>
+          {FOLDER.postcodeSuggest(suggestion)}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /** Section 1: the people in the household. */
@@ -52,6 +81,7 @@ export function PeopleSection({ folder, onChange, check }: SectionProps) {
         onChange={(homeAddress) => onChange({ ...folder, homeAddress })}
         hint={FOLDER.addressHint(market)}
       />
+      {market.id === "nl" && <PostcodeField folder={folder} onChange={onChange} />}
       {folder.people.map((person, i) => (
         <fieldset key={i} className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={`Person ${i + 1}`}>
           <div className="flex items-center justify-between">

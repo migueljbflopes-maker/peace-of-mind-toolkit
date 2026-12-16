@@ -6,6 +6,7 @@ import { MARKETS } from "../markets/registry";
 import { householdCapabilities, type HouseholdCapabilities } from "../capabilities";
 import type { Market } from "../markets/types";
 import { NL, type BilingualString } from "./i18n/nl";
+import { LOCAL_DATA_CHECKED, regionForPostcode, type SafetyRegion } from "../data/nl/regions";
 import {
   COLOR,
   band,
@@ -90,6 +91,8 @@ interface Ctx {
   fillable: boolean;
   /** Field names used so far, to keep them unique. */
   fields: Map<string, number>;
+  /** V2-3, Netherlands only: the safety region found for the optional postcode, looked up on the device. */
+  region: SafetyRegion | null;
   /** Section being drawn: COVER, START, 0–5 (the six core sections), MODULES, FRIDGE or CUT_OUT. */
   section: number;
   y: number;
@@ -214,7 +217,12 @@ function footers(c: Ctx) {
     doc.setPage(page);
     const y = f.height - MARGIN_BOTTOM;
     rule(doc, X(c), f.right, y - 3.6);
-    text(doc, `Keep printed with your 72-hour kit · Generated offline ${isoDate(c.input.updatedAt)}`, X(c), y, { size: 8, color: COLOR.ink2 });
+    // V2-3: when the postcode found local data, say how fresh it is. At 8 pt the footer only has room
+    // for it in place of "Keep printed with your 72-hour kit".
+    const left = c.region
+      ? `Generated offline ${isoDate(c.input.updatedAt)} · Local data checked: ${LOCAL_DATA_CHECKED}`
+      : `Keep printed with your 72-hour kit · Generated offline ${isoDate(c.input.updatedAt)}`;
+    text(doc, left, X(c), y, { size: 8, color: COLOR.ink2 });
     text(doc, `Next review: ${isoDate(nextReview(c.input.updatedAt))} · Emergency: ${c.emergency}`, f.right, y, {
       size: 8,
       color: COLOR.ink2,
@@ -707,8 +715,12 @@ function officialNumbers(c: Ctx) {
     const x = X(c) + 4 + (i % cols) * cw;
     const y = c.y + 12 + Math.floor(i / cols) * 11;
     caps(doc, n.label, x, y);
+    const radio = n.unit === "MHz" ? c.region?.calamiteitenzender : undefined;
     if (n.number) {
       text(doc, n.number, x, y + 5.2, { face: "monoBold", size: i === 0 ? 12 : 10.5, color: i === 0 ? COLOR.red : COLOR.ink });
+    } else if (radio) {
+      // V2-3: the broadcaster for this postcode; its official frequencies are listed below the box.
+      text(doc, wrap(doc, radio.name, cw - 6, "sansSemi", 9)[0], x, y + 5.2, { face: "sansSemi", size: 9 });
     } else {
       penLine(doc, x, y + 5.6, cw - (n.unit ? 18 : 8));
       if (n.unit) text(doc, n.unit, x + cw - 16, y + 5.2, { face: "mono", size: 8, color: COLOR.ink2 });
@@ -829,25 +841,27 @@ function prioritySupportBox(c: Ctx) {
 /** Where official information comes from: the market's own channels, and the NL siren line (P1). */
 function officialInfoBox(c: Ctx) {
   const { doc } = c;
-  const info = officialInfo(c.market);
+  const info = officialInfo(c.market, c.region);
   // The widest label sets the column (caps are drawn small, with letter spacing).
   const labelW = Math.max(42, ...info.rows.map((r) => (setType(doc, "sansSemi", 8), doc.getTextWidth(r.label.toUpperCase()) + r.label.length * 0.3 + 4)));
   const rowH = PEN;
-  const h = 7 + info.rows.length * rowH + (info.siren ? 16 : 1);
+  // A printed row (no pen line) may wrap: the frequency list of a region with several transmitters.
+  const rowLines = info.rows.map((r) => (r.pen || !r.text ? [r.text] : wrap(doc, r.text, W(c) - labelW, "sans", 8.4)));
+  const h = 7 + rowLines.reduce((s, l) => s + rowH + (l.length - 1) * lh(8.4), 0) + (info.siren ? 16 : 1);
   ensure(c, h + 4);
   rule(doc, X(c), c.f.right, c.y, "strong");
   caps(doc, "Where official information comes from", X(c), c.y + 4.8, { color: COLOR.ink });
   let y = c.y + 11;
-  for (const r of info.rows) {
+  info.rows.forEach((r, i) => {
     caps(doc, r.label, X(c), y);
     let used = 0;
     if (r.text) {
-      text(doc, r.text, X(c) + labelW, y, { size: 8.4, color: r.pen ? COLOR.ink2 : COLOR.ink });
+      text(doc, rowLines[i], X(c) + labelW, y, { size: 8.4, color: r.pen ? COLOR.ink2 : COLOR.ink });
       used = doc.getTextWidth(r.text) + 2; // the font is still the one just drawn
     }
     if (r.pen) penLine(doc, X(c) + labelW + used, y + 0.4, W(c) - labelW - used);
-    y += rowH;
-  }
+    y += rowH + (rowLines[i].length - 1) * lh(8.4);
+  });
   if (info.siren) {
     fill(doc, COLOR.red);
     const lines = wrap(doc, info.siren, W(c) - ALERT_INDENT, "sansSemi", INSTRUCTION_PT);
@@ -1954,6 +1968,7 @@ export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: b
     emergency: emergencyNumber(input.check.country),
     fillable: options.fillable ?? true,
     fields: new Map(),
+    region: market.id === "nl" ? regionForPostcode(input.folder.postcode ?? "") : null,
     section: 0,
     y: 0,
     pages: [],

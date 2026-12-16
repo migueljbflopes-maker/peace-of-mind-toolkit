@@ -82,3 +82,38 @@ test("the optional home address is saved on this device with the folder", async 
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("amiready.funnel.folder.v1") ?? "{}").homeAddress))
     .toBe("Lindengracht 42, Amsterdam");
 });
+
+test("V2-3: the optional postcode is NL only, suggested from the address, kept on this device and never sent", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (r) => sent.push(`${r.url()} ${r.postData() ?? ""}`));
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "amiready.funnel.check.v1",
+      JSON.stringify({ country: "NL", adults: 1, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false }),
+    ),
+  );
+  await page.goto("/folder");
+  await page.getByLabel("Home address (optional)").fill("Kastanjelaan 7, 3581 AB Utrecht");
+  const postcode = page.getByLabel("Postcode, 4 digits (optional)");
+  await expect(postcode).toBeVisible();
+  await postcode.fill("35");
+  await expect(page.getByRole("alert")).toHaveText("Use the 4 digits only, such as 3581.");
+  await page.getByRole("button", { name: "Use 3581 from your address" }).click();
+  await expect(postcode).toHaveValue("3581");
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("amiready.funnel.folder.v1") ?? "{}").postcode))
+    .toBe("3581");
+  expect(sent.filter((s) => s.includes("3581"))).toEqual([]);
+});
+
+test("V2-3: there is no postcode field outside the Netherlands", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "amiready.funnel.check.v1",
+      JSON.stringify({ country: "GB", adults: 1, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false }),
+    ),
+  );
+  await page.goto("/folder?m=uk");
+  await expect(page.getByLabel("Home address (optional)")).toBeVisible();
+  await expect(page.getByLabel("Postcode, 4 digits (optional)")).toHaveCount(0);
+});

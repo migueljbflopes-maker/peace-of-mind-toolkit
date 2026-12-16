@@ -53,7 +53,7 @@ export const HOUSEHOLD_STEPS: WizardStep[] = [
     type: "location",
     required: true,
     title: "Which country do you live in?",
-    helper: "Emergency numbers and official guidance differ by country. We only ask for the country, never your address.",
+    helper: "Emergency numbers and official guidance differ by country. Here we only ask for the country. Your address and postcode are optional later and stay on this device.",
     icon: "MapPin",
     image: "illustration-location",
     fields: [{ key: "country", label: "Country", kind: "select", required: true, options: "COUNTRY_LIST" }],

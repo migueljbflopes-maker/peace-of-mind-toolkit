@@ -64,6 +64,8 @@ export const MAX_PETS = 6;
 export interface Folder {
   /** Optional (C9b). Printed on page 1 for whoever calls the emergency number. */
   homeAddress: string;
+  /** Red Folder v2 (V2-3), optional, Netherlands only: 4 digits, looked up on the device for the safety region. */
+  postcode: string;
   people: Person[];
   localContacts: [Contact, Contact, Contact];
   outOfAreaContact: Contact;
@@ -84,6 +86,7 @@ export function emptyFolder(people = 1): Folder {
   const count = Math.min(Math.max(people, 1), MAX_PEOPLE);
   return {
     homeAddress: "",
+    postcode: "",
     people: Array.from({ length: count }, emptyPerson),
     localContacts: [emptyContact(), emptyContact(), emptyContact()],
     outOfAreaContact: emptyContact(),
@@ -147,6 +150,7 @@ export function parseFolder(raw: unknown): Folder | null {
   };
   return {
     homeAddress: text(r.homeAddress),
+    postcode: /^\d{4}$/.test(text(r.postcode)) ? text(r.postcode) : "",
     people: people.length ? people : [emptyPerson()],
     localContacts: [parseContact(local[0]), parseContact(local[1]), parseContact(local[2])],
     outOfAreaContact: parseContact(r.outOfAreaContact),

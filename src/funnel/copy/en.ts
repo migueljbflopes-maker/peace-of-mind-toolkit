@@ -109,6 +109,12 @@ export const FOLDER = {
   addressLabel: "Home address (optional)",
   addressHint: (market: Market) =>
     `Printed on the cover and the fridge sheet, for whoever calls ${market.emergencyNumber} for you. Leave it empty to write it in by hand. Saved on this device only.`,
+  /** Red Folder v2 (V2-3), Netherlands only. */
+  postcodeLabel: "Postcode, 4 digits (optional)",
+  postcodeHint:
+    "Only the 4 digits, such as 3581. The PDF then prints your safety region and its calamity broadcaster. Looked up on this device, never sent.",
+  postcodeInvalid: "Use the 4 digits only, such as 3581.",
+  postcodeSuggest: (pc: string) => `Use ${pc} from your address`,
   /** Red Folder v2: the promise repeated on every optional block (spec, P1 rules). */
   optionalNote: "Optional. Stays on this device. Leave anything blank and write it by hand after printing.",
   needsLabel: "Needs help in an emergency (optional)",

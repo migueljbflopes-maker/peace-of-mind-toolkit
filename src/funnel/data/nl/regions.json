@@ -1,0 +1,514 @@
+{
+ "$comment": "Bundled with the app; never fetched at run time. Every record has its source. Regions: Rijksoverheid list of the 25 veiligheidsregio's. Calamity broadcaster: only where an official page of the region, a municipality in it or the broadcaster names it; frequencies from the government's Denk Vooruit table or the broadcaster, printed as the official list by transmitter or zone, never one frequency picked for an address. Postcodes: CBS PC4 to municipality to veiligheidsregio; empty until verified.",
+ "checkedOn": "2026-12",
+ "regions": {
+  "groningen": {
+   "name": "Groningen",
+   "regionUrl": "https://veiligheidsregiogroningen.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Radio Noord",
+    "frequencies": [
+     {
+      "place": "Groningen",
+      "mhz": "97.5"
+     },
+     {
+      "place": "Smilde",
+      "mhz": "90.8"
+     },
+     {
+      "place": "Emmen",
+      "mhz": "99.3"
+     }
+    ],
+    "sourceUrl": "https://veiligheidsregiogroningen.nl/app/uploads/2023/08/Convenant-VRG-RTVNoord.pdf",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "fryslan": {
+   "name": "Fryslân",
+   "regionUrl": "https://www.veiligheidsregiofryslan.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Omrop Fryslân",
+    "frequencies": [
+     {
+      "place": "Jirnsum",
+      "mhz": "92.2"
+     },
+     {
+      "place": "Smilde",
+      "mhz": "92.5"
+     }
+    ],
+    "sourceUrl": "https://en.t-diel.nl/crisisbeheersing",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "drenthe": {
+   "name": "Drenthe",
+   "regionUrl": "https://www.vrd.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "ijsselland": {
+   "name": "IJsselland",
+   "regionUrl": "https://www.vrijsselland.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "twente": {
+   "name": "Twente",
+   "regionUrl": "https://www.vrtwente.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "noord-en-oost-gelderland": {
+   "name": "Noord- en Oost-Gelderland",
+   "regionUrl": "https://www.vnog.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Omroep Gelderland",
+    "frequencies": [
+     {
+      "place": "Arnhem",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Ugchelen",
+      "mhz": "103.5"
+     },
+     {
+      "place": "Ruurlo",
+      "mhz": "90.4"
+     },
+     {
+      "place": "Megen",
+      "mhz": "89.1"
+     },
+     {
+      "place": "Zaltbommel",
+      "mhz": "99.6"
+     }
+    ],
+    "sourceUrl": "https://www.vnog.nl/sites/default/files/2026-06/06.%20Convenant%20Omroep%20Gelderland.pdf",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "gelderland-midden": {
+   "name": "Gelderland-Midden",
+   "regionUrl": "https://vggm.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Omroep Gelderland",
+    "frequencies": [
+     {
+      "place": "Arnhem",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Ugchelen",
+      "mhz": "103.5"
+     },
+     {
+      "place": "Ruurlo",
+      "mhz": "90.4"
+     },
+     {
+      "place": "Megen",
+      "mhz": "89.1"
+     },
+     {
+      "place": "Zaltbommel",
+      "mhz": "99.6"
+     }
+    ],
+    "sourceUrl": "https://www.vnog.nl/sites/default/files/2026-06/06.%20Convenant%20Omroep%20Gelderland.pdf",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "gelderland-zuid": {
+   "name": "Gelderland-Zuid",
+   "regionUrl": "https://vrgz.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Omroep Gelderland",
+    "frequencies": [
+     {
+      "place": "Arnhem",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Ugchelen",
+      "mhz": "103.5"
+     },
+     {
+      "place": "Ruurlo",
+      "mhz": "90.4"
+     },
+     {
+      "place": "Megen",
+      "mhz": "89.1"
+     },
+     {
+      "place": "Zaltbommel",
+      "mhz": "99.6"
+     }
+    ],
+    "sourceUrl": "https://www.vnog.nl/sites/default/files/2026-06/06.%20Convenant%20Omroep%20Gelderland.pdf",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "utrecht": {
+   "name": "Utrecht",
+   "regionUrl": "https://vru.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Radio M Utrecht",
+    "frequencies": [
+     {
+      "place": "Lopik",
+      "mhz": "93.1"
+     },
+     {
+      "place": "Rhenen",
+      "mhz": "97.9"
+     }
+    ],
+    "sourceUrl": "https://www.rtvutrecht.nl/als-de-sirene-gaat",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "noord-holland-noord": {
+   "name": "Noord-Holland Noord",
+   "regionUrl": "https://www.vrnhn.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "NH Radio",
+    "frequencies": [
+     {
+      "place": "Amsterdam",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Alkmaar",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Hilversum",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Wieringermeer",
+      "mhz": "93.9"
+     }
+    ],
+    "sourceUrl": "https://wormerland.nl/print/pdf/node/454",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "zaanstreek-waterland": {
+   "name": "Zaanstreek-Waterland",
+   "regionUrl": "https://www.veiligheidsregiozaanstreekwaterland.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "NH Radio",
+    "frequencies": [
+     {
+      "place": "Amsterdam",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Alkmaar",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Hilversum",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Wieringermeer",
+      "mhz": "93.9"
+     }
+    ],
+    "sourceUrl": "https://wormerland.nl/print/pdf/node/454",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "kennemerland": {
+   "name": "Kennemerland",
+   "regionUrl": "https://www.vrk.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "NH Radio",
+    "frequencies": [
+     {
+      "place": "Amsterdam",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Alkmaar",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Hilversum",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Wieringermeer",
+      "mhz": "93.9"
+     }
+    ],
+    "sourceUrl": "https://wormerland.nl/print/pdf/node/454",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "amsterdam-amstelland": {
+   "name": "Amsterdam-Amstelland",
+   "regionUrl": "https://www.veiligheidsregioaa.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "NH Radio",
+    "frequencies": [
+     {
+      "place": "Amsterdam",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Alkmaar",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Hilversum",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Wieringermeer",
+      "mhz": "93.9"
+     }
+    ],
+    "sourceUrl": "https://wormerland.nl/print/pdf/node/454",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "gooi-en-vechtstreek": {
+   "name": "Gooi en Vechtstreek",
+   "regionUrl": "https://www.vrgooienvechtstreek.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "NH Radio",
+    "frequencies": [
+     {
+      "place": "Amsterdam",
+      "mhz": "88.9"
+     },
+     {
+      "place": "Alkmaar",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Hilversum",
+      "mhz": "88.7"
+     },
+     {
+      "place": "Wieringermeer",
+      "mhz": "93.9"
+     }
+    ],
+    "sourceUrl": "https://hilversum.nl/en/veiligheid/ramp-noodsituatie",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "haaglanden": {
+   "name": "Haaglanden",
+   "regionUrl": "https://haaglandenveilig.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Radio West",
+    "frequencies": [
+     {
+      "place": "Den Haag",
+      "mhz": "89.3"
+     },
+     {
+      "place": "Leiden",
+      "mhz": "88.0"
+     }
+    ],
+    "sourceUrl": "https://www.denhaag.nl/nl/veiligheid/voorbereiden-op-een-noodsituatie/",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "hollands-midden": {
+   "name": "Hollands Midden",
+   "regionUrl": "https://www.hollandsmiddenveilig.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "rotterdam-rijnmond": {
+   "name": "Rotterdam-Rijnmond",
+   "regionUrl": "https://www.rijnmondveilig.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "zuid-holland-zuid": {
+   "name": "Zuid-Holland Zuid",
+   "regionUrl": "https://www.zhzveilig.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Radio Rijnmond",
+    "frequencies": [
+     {
+      "place": "Rotterdam",
+      "mhz": "93.4"
+     }
+    ],
+    "sourceUrl": "https://cms.dordrecht.nl/Mediatheek/Bestanden/Bestuur/Risicowijzer_Dordrecht.pdf",
+    "frequencySourceUrl": "https://english.denkvooruit.nl/prepare-yourself/this-is-how-youll-be-alerted/radio",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "zeeland": {
+   "name": "Zeeland",
+   "regionUrl": "https://www.zeelandveilig.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "midden-en-west-brabant": {
+   "name": "Midden- en West-Brabant",
+   "regionUrl": "https://www.vrmwb.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Omroep Brabant",
+    "frequencies": [
+     {
+      "place": "West-Brabant",
+      "mhz": "91.0"
+     },
+     {
+      "place": "Midden-Brabant",
+      "mhz": "91.9"
+     },
+     {
+      "place": "Noordoost-Brabant",
+      "mhz": "95.8"
+     },
+     {
+      "place": "Zuidoost-Brabant",
+      "mhz": "87.6"
+     }
+    ],
+    "sourceUrl": "https://www.omroepbrabant.nl/rampenzender",
+    "frequencySourceUrl": "https://www.omroepbrabant.nl/rampenzender",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "brabant-noord": {
+   "name": "Brabant-Noord",
+   "regionUrl": "https://www.vrbn.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Omroep Brabant",
+    "frequencies": [
+     {
+      "place": "West-Brabant",
+      "mhz": "91.0"
+     },
+     {
+      "place": "Midden-Brabant",
+      "mhz": "91.9"
+     },
+     {
+      "place": "Noordoost-Brabant",
+      "mhz": "95.8"
+     },
+     {
+      "place": "Zuidoost-Brabant",
+      "mhz": "87.6"
+     }
+    ],
+    "sourceUrl": "https://www.omroepbrabant.nl/rampenzender",
+    "frequencySourceUrl": "https://www.omroepbrabant.nl/rampenzender",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "brabant-zuidoost": {
+   "name": "Brabant-Zuidoost",
+   "regionUrl": "https://www.vrbzo.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16",
+   "calamiteitenzender": {
+    "name": "Omroep Brabant",
+    "frequencies": [
+     {
+      "place": "West-Brabant",
+      "mhz": "91.0"
+     },
+     {
+      "place": "Midden-Brabant",
+      "mhz": "91.9"
+     },
+     {
+      "place": "Noordoost-Brabant",
+      "mhz": "95.8"
+     },
+     {
+      "place": "Zuidoost-Brabant",
+      "mhz": "87.6"
+     }
+    ],
+    "sourceUrl": "https://www.omroepbrabant.nl/rampenzender",
+    "frequencySourceUrl": "https://www.omroepbrabant.nl/rampenzender",
+    "checkedOn": "2026-12-16"
+   }
+  },
+  "limburg-noord": {
+   "name": "Limburg-Noord",
+   "regionUrl": "https://www.vrln.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "zuid-limburg": {
+   "name": "Zuid-Limburg",
+   "regionUrl": "https://www.vrzl.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  },
+  "flevoland": {
+   "name": "Flevoland",
+   "regionUrl": "https://www.veiligheidsregioflevoland.nl/",
+   "sourceUrl": "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/veiligheidsregios",
+   "checkedOn": "2026-12-16"
+  }
+ },
+ "postcodes": {},
+ "postcodesSource": null
+}

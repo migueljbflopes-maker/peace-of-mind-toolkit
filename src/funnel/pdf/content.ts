@@ -1,5 +1,6 @@
 import type { HouseholdCheck, Pet } from "../householdCheck";
 import type { Market } from "../markets/types";
+import { frequencyList, type SafetyRegion } from "../data/nl/postcode";
 
 /**
  * Words and fixed content of the printed Red Folder (docs/PDF_DESIGN_SPEC.md).
@@ -313,14 +314,23 @@ export function alertSetup(market: Pick<Market, "alertSystem">) {
  * "What to do when the public warning siren sounds"; the test is at 12:00 on
  * the first Monday of the month). Lines with `pen` are written by hand.
  */
-export function officialInfo(market: Pick<Market, "id" | "alertSystem">): { rows: { label: string; text: string; pen?: boolean }[]; siren: string | null } {
+export function officialInfo(
+  market: Pick<Market, "id" | "alertSystem">,
+  region: SafetyRegion | null = null,
+): { rows: { label: string; text: string; pen?: boolean }[]; siren: string | null } {
   const phone = { label: market.alertSystem, text: "A message on your phone, with what to do. Keep one phone on." };
   if (market.id === "nl") {
+    // V2-3: with a known postcode, the region's own data (src/funnel/data/nl/regions.json); otherwise lines to fill in.
+    const radio = region?.calamiteitenzender;
     return {
       rows: [
         phone,
-        { label: "Regional radio / TV", text: "The regional public broadcaster: frequency in the box above." },
-        { label: "Safety region", text: "Website of your veiligheidsregio:", pen: true },
+        radio
+          ? { label: "Regional radio / TV", text: `${radio.name}, the calamity broadcaster: ${frequencyList(radio)}` }
+          : { label: "Regional radio / TV", text: "The regional public broadcaster: frequency in the box above." },
+        region
+          ? { label: "Safety region", text: `Veiligheidsregio ${region.name}: ${region.regionUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}` }
+          : { label: "Safety region", text: "Website of your veiligheidsregio:", pen: true },
         { label: "Noodsteunpunt", text: "Municipal emergency support point, if phones fail:", pen: true },
       ],
       siren: "Siren: go inside, close windows and doors, turn on the regional radio. Test: first Monday of the month at 12:00.",
