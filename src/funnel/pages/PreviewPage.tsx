@@ -16,6 +16,7 @@ import { PageOne } from "../preview/PageOne";
 import { IceCard, filledPages } from "../preview/IceCard";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket, type Market } from "../markets";
+import { PAPER_SHADOW } from "../landing/MockupStack";
 import { ALREADY_BOUGHT, PREVIEW } from "../copy/en";
 import { track } from "@/analytics/track";
 
@@ -23,13 +24,15 @@ export const GUARANTEE = PREVIEW.guarantee;
 
 type State = "idle" | "opening" | "failed";
 
+const label = "font-mono text-[11px] uppercase leading-4 tracking-[0.12em] text-ink-muted";
+
 function Heading({ market }: { market: Market }) {
   return (
     <>
-      <h1 className="text-2xl md:text-4xl font-bold text-foreground tracking-tight">
+      <h1 className="text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[48px]">
         {PREVIEW.title}
       </h1>
-      <p className="text-lg text-muted-foreground mt-2 md:mt-3">
+      <p className="mt-3 text-lg text-ink-muted">
         {PREVIEW.subtitle(market)}
       </p>
     </>
@@ -86,158 +89,157 @@ export default function PreviewPage({
     } else setState("failed");
   };
 
+  const filled = filledPages(folder);
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
-      <main className="max-w-5xl mx-auto px-4 py-6 md:py-10">
+      <main className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-8 md:py-14">
         {params.get("checkout") === "cancelled" && (
-          <p
-            role="status"
-            className="mb-6 rounded-lg border border-border bg-muted/50 p-3 text-sm"
-          >
+          <p role="status" className="mb-6 border-l-2 border-ink bg-paper-sunk p-3 text-sm text-ink">
             {PREVIEW.cancelled}
           </p>
         )}
 
-        <div className="md:hidden mb-5">
+        <div className="mb-6 md:hidden">
           <Heading market={market} />
         </div>
 
-        <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8 md:gap-12 items-start">
-          <div className="md:sticky md:top-24 max-w-[340px] md:max-w-none mx-auto w-full">
-            <PageOne
-              folder={folder}
-              check={check}
-              updatedAt={updatedAt}
-              market={market}
-            />
-            <p className="text-xs text-muted-foreground mt-3 text-center">
-              {PREVIEW.pageOneCaption}
-            </p>
-            <div className="mt-8">
-              <IceCard folder={folder} check={check} />
-            </div>
-          </div>
-
-          <div>
-            <div className="hidden md:block">
-              <Heading market={market} />
+        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left: what is already theirs, sharp. */}
+          <div className="lg:col-span-7">
+            <div className="grid items-start gap-8 sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] sm:gap-6">
+              <figure className="mx-auto w-full max-w-[380px] sm:max-w-none">
+                <div style={{ boxShadow: PAPER_SHADOW }}>
+                  <PageOne folder={folder} check={check} updatedAt={updatedAt} market={market} />
+                </div>
+                <figcaption className={`${label} mt-4`}>{PREVIEW.pageOneCaption}</figcaption>
+              </figure>
+              <div className="mx-auto w-full max-w-[300px] sm:mt-16 sm:max-w-none">
+                <div className="-rotate-1" style={{ boxShadow: PAPER_SHADOW }}>
+                  <IceCard folder={folder} check={check} />
+                </div>
+              </div>
             </div>
 
-            {owned ? (
-              <div className="md:mt-6 space-y-3">
-                <p role="status" className="font-semibold text-foreground">
-                  {ALREADY_BOUGHT.title}
-                </p>
-                <DownloadPanel market={market} />
-              </div>
-            ) : (
-              <div className="md:mt-6 space-y-3">
-                <Button
-                  variant="cta"
-                  size="lg"
-                  className="w-full h-14 text-base md:text-lg"
-                  onClick={checkout}
-                  disabled={!checkoutEnabled || state === "opening"}
-                >
-                  <Lock className="mr-2 h-4 w-4" />
-                  {state === "opening"
-                    ? PREVIEW.opening
-                    : PREVIEW.checkout(market)}
-                </Button>
-                {state === "failed" && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {PREVIEW.failed}
-                  </p>
-                )}
-                <p className="flex items-center gap-2 text-sm text-foreground">
-                  <ShieldCheck className="h-4 w-4 text-foreground" strokeWidth={1.75} />
-                  {GUARANTEE}
-                </p>
-                {checkoutEnabled ? (
-                  <p className="text-xs text-muted-foreground">
-                    {PREVIEW.paymentNote}
-                  </p>
-                ) : (
-                  <p role="note" className="text-xs text-muted-foreground">
-                    {PREVIEW.closed}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <h2 className="mt-10 mb-2 font-semibold text-foreground">{PREVIEW.pagesTitle}</h2>
-            <ol className="mb-8 border-t border-border font-mono text-[13px]" aria-label={PREVIEW.pagesTitle}>
-              {ALL_PAGE_TITLES.map((title, i) => {
-                const filled = filledPages(folder)[i];
-                return (
-                  <li key={title} className="flex items-start gap-3 border-b border-border py-2">
-                    <span className="tabular-nums text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="flex-1 text-foreground">{title}</span>
-                    {filled ? (
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground" strokeWidth={1.75} aria-label={PREVIEW.filled} />
-                    ) : (
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                        <span className="sr-only">{PREVIEW.blankLines}</span>
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-
-            <h2 className="mb-1 font-semibold text-foreground">
-              {PREVIEW.alsoInFolder}
-            </h2>
-            <p className="mb-3 text-sm text-muted-foreground">
-              {PREVIEW.valueStack}
-            </p>
-            <ul
-              className="grid grid-cols-3 sm:grid-cols-4 gap-3"
-              aria-label={PREVIEW.blurredLabel}
-            >
+            {/* Pages 2 to 8: the example's tops, blurred and locked. */}
+            <h2 className={`${label} mt-14`}>{PREVIEW.alsoInFolder}</h2>
+            <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-muted">{PREVIEW.valueStack}</p>
+            <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4" aria-label={PREVIEW.blurredLabel}>
               {ALL_PAGE_TITLES.slice(1).map((title, i) => (
-                <li key={title} className="text-center">
-                  <div
-                    className="relative overflow-hidden rounded-[3px] bg-white shadow ring-1 ring-black/5"
-                    style={{
-                      aspectRatio: `${mockup.width} / ${mockup.height}`,
-                    }}
-                  >
+                <li key={title}>
+                  <p className={`${label} mb-2 flex items-center gap-1.5 text-[10px]`}>
+                    <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden />
+                    {PREVIEW.lockedTag(i + 2)}
+                  </p>
+                  <div className="relative aspect-[4/3] overflow-hidden bg-white" style={{ boxShadow: PAPER_SHADOW }}>
                     <img
                       src={mockup.pages[i + 1]}
                       alt=""
                       width={mockup.width}
                       height={mockup.height}
                       loading="lazy"
-                      className="h-full w-full scale-110 blur-[3px] select-none"
+                      className="absolute inset-x-0 top-0 w-full scale-105 select-none blur-[2.5px]"
                       draggable={false}
                     />
-                    <span
-                      aria-hidden
-                      className="absolute inset-0 flex items-center justify-center text-[10px] sm:text-xs font-bold tracking-[0.3em] text-ink/60 -rotate-[35deg] select-none"
-                    >
+                    <span aria-hidden className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-medium tracking-[0.3em] text-ink/55 select-none">
                       {PREVIEW.watermark}
                     </span>
                   </div>
-                  <span className="mt-1.5 block text-xs text-muted-foreground">
-                    {i + 2}. {title}
-                  </span>
+                  <span className="mt-2 block text-[13px] leading-5 text-ink">{title}</span>
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground mt-3">
-              {PREVIEW.blurredNote}
-            </p>
+            <p className="mt-4 text-xs text-ink-muted">{PREVIEW.blurredNote}</p>
+          </div>
 
-            <Link
-              to={FOLDER_PATH}
-              className="inline-block mt-8 text-sm underline underline-offset-2 text-muted-foreground"
-            >
+          {/* Right: the checkout, as a ruled form. */}
+          <aside className="lg:sticky lg:top-24 lg:col-span-5" aria-label={PREVIEW.checkoutLabel}>
+            <div className="hidden md:block">
+              <Heading market={market} />
+            </div>
+
+            <div className="mt-6 border border-ink bg-paper-raised">
+              <div className="flex items-baseline justify-between border-b border-rule px-5 py-4">
+                <span className={label}>{PREVIEW.checkoutLabel}</span>
+                <span className="flex items-baseline gap-2">
+                  <span className="font-mono text-[34px] font-medium leading-none tabular-nums text-ink">{market.price.label}</span>
+                  <span className={label}>{PREVIEW.once}</span>
+                </span>
+              </div>
+
+              <div className="px-5 py-5">
+                {owned ? (
+                  <div className="space-y-3">
+                    <p role="status" className="font-semibold text-ink">
+                      {ALREADY_BOUGHT.title}
+                    </p>
+                    <DownloadPanel market={market} />
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <Button
+                      variant="cta"
+                      size="lg"
+                      className="h-14 w-full rounded-[4px] text-base md:text-lg"
+                      onClick={checkout}
+                      disabled={!checkoutEnabled || state === "opening"}
+                    >
+                      <Lock className="mr-2 h-4 w-4" strokeWidth={1.75} />
+                      {state === "opening" ? PREVIEW.opening : PREVIEW.checkout(market)}
+                    </Button>
+                    {state === "failed" && (
+                      <p role="alert" className="text-sm text-destructive">
+                        {PREVIEW.failed}
+                      </p>
+                    )}
+                    {checkoutEnabled ? (
+                      <p className="text-xs leading-5 text-ink-muted">{PREVIEW.paymentNote}</p>
+                    ) : (
+                      <p role="note" className="text-xs leading-5 text-ink-muted">
+                        {PREVIEW.closed}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <ul className="grid grid-cols-1 border-t border-rule text-sm text-ink sm:grid-cols-2">
+                <li className="flex items-center gap-2 border-b border-rule px-5 py-3 sm:border-r">
+                  <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                  {GUARANTEE}
+                </li>
+                <li className="flex items-center gap-2 border-b border-rule px-5 py-3 font-mono text-[11px] uppercase tracking-[0.1em]">
+                  <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+                  {PREVIEW.neverUploaded}
+                </li>
+              </ul>
+
+              <div className="px-5 pb-5 pt-4">
+                <h2 className={label}>{PREVIEW.pagesTitle}</h2>
+                <ol className="mt-2 border-t border-rule font-mono text-[13px]" aria-label={PREVIEW.pagesTitle}>
+                  {ALL_PAGE_TITLES.map((title, i) => (
+                    <li key={title} className="flex items-start gap-3 border-b border-rule py-2">
+                      <span className="tabular-nums text-ink-muted">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="flex-1 text-ink">{title}</span>
+                      {filled[i] ? (
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} aria-label={PREVIEW.filled} />
+                      ) : (
+                        <span className="flex items-center gap-1 text-xs text-ink-muted">
+                          <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                          <span className="sr-only">{PREVIEW.blankLines}</span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+
+            <Link to={FOLDER_PATH} className="mt-6 inline-flex min-h-11 items-center text-sm text-ink underline underline-offset-4">
               {PREVIEW.backToEdit}
             </Link>
-          </div>
+          </aside>
         </div>
       </main>
     </div>

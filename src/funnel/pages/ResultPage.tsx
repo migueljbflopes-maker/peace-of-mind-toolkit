@@ -1,16 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { track } from "@/analytics/track";
 import { Link, Navigate } from "react-router-dom";
-import { AlertCircle, ArrowRight, Check, Printer } from "lucide-react";
+import { ArrowRight, Printer } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { COUNTRY_LIST } from "@/components/riskWizard/schema";
 import { isCheckComplete } from "../householdCheck";
 import { loadCheck } from "../storage";
-import { gaps, householdSize, supplyList } from "../supplyList";
+import { DAYS, MEALS_PER_PERSON_PER_DAY, gaps, householdSize, supplyList, waterTotal } from "../supplyList";
 import { isValidEmail, sendSupplyList, type SupplyListResult } from "../leads";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket } from "../markets";
@@ -55,93 +54,113 @@ export default function ResultPage() {
     setState(result.ok ? "sent" : "failed");
   };
 
+  const fiche = [
+    [RESULT.fiche.household, `${people} ${people === 1 ? "person" : "people"}`],
+    [RESULT.fiche.country, country],
+    [RESULT.fiche.water, `${waterTotal(people, market)} ${market.water.unit}`],
+    [RESULT.fiche.meals, String(people * MEALS_PER_PERSON_PER_DAY * DAYS)],
+    [RESULT.fiche.duration, RESULT.fiche.hours],
+  ];
+  const label = "font-mono text-[11px] uppercase leading-4 tracking-[0.12em] text-ink-muted";
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
-      <main className="max-w-2xl mx-auto px-4 py-6 md:py-10 space-y-6">
-        <header>
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary mb-2">{RESULT.eyebrow}</p>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">{RESULT.title}</h1>
-          <p className="text-muted-foreground mt-2">
+      <main className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-8 md:py-14">
+        <header className="border-b border-ink pb-6">
+          <p className={label}>{RESULT.eyebrow}</p>
+          <h1 className="mt-3 text-[34px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[56px]">{RESULT.title}</h1>
+          <p className="mt-3 text-base text-ink-muted">
             {RESULT.sizedFor(people, country)}{" "}
-            <Link to={START_PATH} className="underline underline-offset-2">
+            <Link to={START_PATH} className="text-ink underline underline-offset-4">
               {RESULT.changeAnswers}
             </Link>
           </p>
         </header>
 
-        <Card className="p-5 md:p-6" aria-labelledby="sized-heading">
-          <h2 id="sized-heading" className="font-semibold mb-3">
-            {RESULT.forHousehold}
-          </h2>
-          <ul className="space-y-3" data-testid="sized-lines">
-            {sized.map((line) => (
-              <li key={line.id} className="flex gap-3">
-                <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" aria-hidden />
-                <div>
-                  <p className="font-medium text-foreground">{line.item}</p>
-                  {line.amount && <p className="text-sm text-muted-foreground">{line.amount}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
+        {/* The spec line of the report: household, country and the two quantities. */}
+        <dl className="grid grid-cols-2 border-b border-rule-strong sm:grid-cols-5">
+          {fiche.map(([k, v], i) => (
+            <div key={k} className={`border-rule py-4 pr-3 ${i > 0 ? "sm:border-l sm:pl-4" : ""} ${i % 2 === 1 ? "border-l pl-4 sm:pl-4" : ""} ${i >= 2 ? "border-t sm:border-t-0" : ""}`}>
+              <dt className={label}>{k}</dt>
+              <dd className="mt-1 font-mono text-[22px] font-medium leading-7 tabular-nums text-ink md:text-[28px] md:leading-9">{v}</dd>
+            </div>
+          ))}
+        </dl>
 
-          <h2 className="font-semibold mt-6 mb-3">{RESULT.alsoInKit}</h2>
-          <ul className="grid gap-2 text-sm text-muted-foreground" data-testid="base-lines">
-            {base.map((line) => (
-              <li key={line.id} className="flex gap-2">
-                <span aria-hidden>•</span>
-                {line.item}
-              </li>
-            ))}
-          </ul>
+        <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-10">
+          <section aria-labelledby="sized-heading" className="lg:col-span-7">
+            <h2 id="sized-heading" className={label}>
+              {RESULT.forHousehold}
+            </h2>
+            <ul className="mt-3 border-t border-rule-strong" data-testid="sized-lines">
+              {sized.map((line, i) => (
+                <li key={line.id} className="grid grid-cols-[2.5rem_1fr] gap-2 border-b border-rule py-4">
+                  <span className="pt-0.5 font-mono text-sm tabular-nums text-ink-muted">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <p className="text-[17px] font-medium leading-6 text-ink">{line.item}</p>
+                    {line.amount && <p className="mt-1 font-mono text-[13px] tabular-nums text-ink-muted">{line.amount}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
 
-          <p className="text-xs text-muted-foreground mt-6" data-testid="sources">
-            {RESULT.sourceIntro}
-            {market.sources.map((source, i) => (
-              <span key={source.href}>
-                {i > 0 && ", "}
-                <a href={source.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                  {source.label}
-                </a>
-              </span>
-            ))}
-            {RESULT.sourceRule(market)}
-          </p>
-          <Button variant="outline" className="mt-4 h-11 print:hidden" onClick={() => window.print()}>
-            <Printer className="mr-2 h-4 w-4" />
-            {RESULT.print}
-          </Button>
-        </Card>
+            <h2 className={`${label} mt-10`}>{RESULT.alsoInKit}</h2>
+            <ul className="mt-3 grid border-t border-rule-strong text-[15px] text-ink sm:grid-cols-2 sm:gap-x-8" data-testid="base-lines">
+              {base.map((line) => (
+                <li key={line.id} className="flex gap-3 border-b border-rule py-2.5">
+                  <span aria-hidden className="mt-[7px] h-2.5 w-2.5 shrink-0 border border-ink" />
+                  {line.item}
+                </li>
+              ))}
+            </ul>
 
-        <Card className="p-5 md:p-6" aria-labelledby="gaps-heading">
-          <h2 id="gaps-heading" className="font-semibold mb-3">
-            {RESULT.gapsTitle}
-          </h2>
-          <ol className="space-y-3" data-testid="gaps">
-            {gaps(check).map((gap) => (
-              <li key={gap.id} className="flex gap-3">
-                <AlertCircle className="h-5 w-5 text-ink flex-shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden />
-                <div>
-                  <p className="font-medium text-foreground">{gap.title}</p>
-                  <p className="text-sm text-muted-foreground">{gap.detail}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <Link to={FOLDER_PATH} className="block mt-6">
-            <Button variant="cta" size="lg" className="w-full h-12">
-              {resumeLabel ?? RESULT_CTA_LABEL}
-              <ArrowRight className="ml-2 h-4 w-4" />
+            <p className="mt-6 max-w-[72ch] text-xs leading-5 text-ink-muted" data-testid="sources">
+              {RESULT.sourceIntro}
+              {market.sources.map((source, i) => (
+                <span key={source.href}>
+                  {i > 0 && ", "}
+                  <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
+                    {source.label}
+                  </a>
+                </span>
+              ))}
+              {RESULT.sourceRule(market)}
+            </p>
+            <Button variant="outline" className="mt-5 h-11 rounded-[4px] border-ink bg-transparent text-ink hover:bg-ink hover:text-paper print:hidden" onClick={() => window.print()}>
+              <Printer className="mr-2 h-4 w-4" strokeWidth={1.75} />
+              {RESULT.print}
             </Button>
-          </Link>
-          <p className="text-sm text-foreground text-center mt-3">{RESULT.endowed}</p>
-          <p className="text-xs text-muted-foreground text-center mt-1">{RESULT.ctaNote}</p>
-        </Card>
+          </section>
 
-        <Card className="p-5 md:p-6 print:hidden">
+          <div className="space-y-8 lg:col-span-5">
+            <section aria-labelledby="gaps-heading" className="border border-ink bg-paper-raised p-5 md:p-6 print:hidden">
+              <h2 id="gaps-heading" className="text-[22px] font-semibold leading-7 tracking-[-0.01em] text-ink">
+                {RESULT.gapsTitle}
+              </h2>
+              <ol className="mt-4" data-testid="gaps">
+                {gaps(check).map((gap, i) => (
+                  <li key={gap.id} className="border-t border-rule py-4">
+                    <p className={label}>{RESULT.gapLabel(i + 1)}</p>
+                    <p className="mt-1 text-[17px] font-semibold leading-6 text-ink">{gap.title}</p>
+                    <p className="mt-1 text-[15px] leading-6 text-ink-muted">{gap.detail}</p>
+                  </li>
+                ))}
+              </ol>
+              <Link
+                to={FOLDER_PATH}
+                className="mt-2 flex min-h-[56px] w-full items-center justify-center rounded-[4px] bg-dossier px-5 text-center text-base font-semibold text-white transition-colors duration-150 hover:bg-dossier-ink active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                {resumeLabel ?? RESULT_CTA_LABEL}
+                <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.75} aria-hidden />
+              </Link>
+              <p className="mt-3 text-sm text-ink">{RESULT.endowed}</p>
+              <p className="mt-1 text-xs text-ink-muted">{RESULT.ctaNote}</p>
+            </section>
+
+        <section className="border-t border-rule-strong pt-5 print:hidden">
           {state === "sent" ? (
-            <p role="status" className="text-sm text-foreground">
+            <p role="status" className="text-sm text-ink">
               {outcome?.ok && outcome.sent
                 ? RESULT.emailSent(email.trim())
                 : outcome?.ok && "reason" in outcome && outcome.reason === "recent"
@@ -150,10 +169,10 @@ export default function ResultPage() {
             </p>
           ) : (
             <form onSubmit={submit} noValidate>
-              <Label htmlFor="lead-email" className="font-semibold">
-                {RESULT.emailLabel} <span className="font-normal text-muted-foreground">{RESULT.optional}</span>
+              <Label htmlFor="lead-email" className="font-semibold text-ink">
+                {RESULT.emailLabel} <span className="font-normal text-ink-muted">{RESULT.optional}</span>
               </Label>
-              <p className="text-xs text-muted-foreground mt-1 mb-3">
+              <p className="mb-3 mt-1 text-xs text-ink-muted">
                 {RESULT.emailNote}
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -167,9 +186,9 @@ export default function ResultPage() {
                     setEmail(e.target.value);
                     if (state === "failed") setState("idle");
                   }}
-                  className="h-11"
+                  className="h-12 rounded-[4px] border-rule-strong bg-paper-raised text-base"
                 />
-                <Button type="submit" variant="outline" className="h-11" disabled={state === "sending"}>
+                <Button type="submit" variant="outline" className="h-12 rounded-[4px] border-ink bg-transparent text-ink hover:bg-ink hover:text-paper" disabled={state === "sending"}>
                   {state === "sending" ? RESULT.emailSending : RESULT.emailButton}
                 </Button>
               </div>
@@ -180,7 +199,9 @@ export default function ResultPage() {
               )}
             </form>
           )}
-        </Card>
+        </section>
+          </div>
+        </div>
       </main>
     </div>
   );

@@ -15,7 +15,7 @@ interface FieldProps {
 }
 
 const control =
-  "rounded-[8px] border-rule-strong bg-paper-raised text-base text-ink placeholder:text-ink-muted/70 focus-visible:ring-1 focus-visible:ring-ink focus-visible:ring-offset-0";
+  "rounded-[4px] border-rule-strong bg-paper-raised text-base text-ink placeholder:text-ink-muted/70 focus-visible:ring-1 focus-visible:ring-ink focus-visible:ring-offset-0";
 
 /** One labelled builder field. Values are capped at MAX_TEXT characters. */
 export function Field({ label, value, onChange, placeholder, multiline, type = "text", hint }: FieldProps) {

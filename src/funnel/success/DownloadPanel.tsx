@@ -47,7 +47,7 @@ export function DownloadPanel({ market }: { market: Market }) {
 
   if (!hasAnswers) {
     return (
-      <div className="rounded-xl border border-border p-5">
+      <div className="rounded-[4px] border border-rule-strong bg-paper-raised p-5">
         <p className="text-sm text-foreground">{DOWNLOAD.noFolder}</p>
         <Link to={folder ? FOLDER_PATH : START_PATH} className="inline-block mt-3">
           <Button variant="cta">{DOWNLOAD.noFolderCta}</Button>
@@ -58,7 +58,7 @@ export function DownloadPanel({ market }: { market: Market }) {
 
   if (state.kind === "failed") {
     return (
-      <div className="rounded-xl border border-border p-5" role="alert">
+      <div className="rounded-[4px] border border-rule-strong bg-paper-raised p-5" role="alert">
         <p className="text-sm text-destructive">{DOWNLOAD.failed}</p>
         <Button variant="outline" className="mt-3" onClick={() => setAttempt((n) => n + 1)}>
           {DOWNLOAD.retry}
@@ -77,13 +77,13 @@ export function DownloadPanel({ market }: { market: Market }) {
         <a
           href={ready.url}
           download={fileName}
-          className="flex w-full h-14 items-center justify-center gap-2 rounded-[10px] bg-dossier px-6 text-base font-semibold text-white transition-colors duration-150 hover:bg-dossier-ink"
+          className="flex w-full h-14 items-center justify-center gap-2 rounded-[4px] bg-dossier px-6 text-base font-semibold text-white transition-colors duration-150 hover:bg-dossier-ink"
         >
           <Download className="h-5 w-5" />
           {DOWNLOAD.download}
         </a>
       ) : (
-        <Button variant="cta" size="lg" className="w-full h-14" disabled aria-busy="true">
+        <Button variant="cta" size="lg" className="w-full h-14 rounded-[4px]" disabled aria-busy="true">
           {DOWNLOAD.preparing}
         </Button>
       )}
@@ -95,14 +95,14 @@ export function DownloadPanel({ market }: { market: Market }) {
               {DOWNLOAD.share}
             </Button>
           )}
-          <a href={ready.url} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-md border border-border px-4 h-11 text-sm">
+          <a href={ready.url} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-[4px] border border-ink px-4 h-11 text-sm text-ink">
             <ExternalLink className="h-4 w-4" />
             {DOWNLOAD.open}
           </a>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">{DOWNLOAD.printTip}</p>
-      <p className="text-xs text-muted-foreground">{DOWNLOAD.onDevice}</p>
+      <p className="text-xs text-ink-muted">{DOWNLOAD.printTip}</p>
+      <p className="text-xs text-ink-muted">{DOWNLOAD.onDevice}</p>
     </div>
   );
 }

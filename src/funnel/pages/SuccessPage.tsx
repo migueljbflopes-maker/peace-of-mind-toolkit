@@ -65,26 +65,26 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-paper text-ink">
       <Navbar />
-      <main className="max-w-xl mx-auto px-4 py-8 md:py-12">
+      <main className="mx-auto max-w-[680px] px-4 py-10 md:px-8 md:py-16">
         {mode === "success" && <InAppNotice />}
         {state.kind === "verifying" && (
-          <p role="status" className="text-muted-foreground">
+          <p role="status" className="text-ink-muted">
             {mode === "success" ? SUCCESS.verifying : UNLOCK.verifying}
           </p>
         )}
         {state.kind === "refused" && (
           <div role="alert">
-            <p className="text-foreground">{mode === "success" ? SUCCESS.notPaid : UNLOCK.invalid}</p>
-            <Link to={PREVIEW_PATH} className="inline-block mt-4 text-sm underline underline-offset-2 text-muted-foreground">
+            <p className="text-ink">{mode === "success" ? SUCCESS.notPaid : UNLOCK.invalid}</p>
+            <Link to={PREVIEW_PATH} className="inline-block mt-4 text-sm underline underline-offset-2 text-ink-muted">
               {SUCCESS.backToPreview}
             </Link>
           </div>
         )}
         {state.kind === "unavailable" && (
           <div role="alert">
-            <p className="text-foreground">{SUCCESS.unavailable}</p>
+            <p className="text-ink">{SUCCESS.unavailable}</p>
             <Button variant="outline" className="mt-4 h-11" onClick={() => void verify()}>
               {SUCCESS.retry}
             </Button>
@@ -92,9 +92,10 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
         )}
         {state.kind === "unlocked" && (
           <>
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight mb-2">{mode === "success" ? SUCCESS.title : UNLOCK.title}</h1>
+            <p className="mb-3 border-t border-ink pt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">{SUCCESS.index}</p>
+            <h1 className="mb-3 text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[48px]">{mode === "success" ? SUCCESS.title : UNLOCK.title}</h1>
             {mode === "success" && (
-              <p role="note" className="text-muted-foreground mb-6">
+              <p role="note" className="mb-8 text-base leading-7 text-ink-muted">
                 {state.receiptSent ? SUCCESS.emailNote : SUCCESS.emailPending}
               </p>
             )}

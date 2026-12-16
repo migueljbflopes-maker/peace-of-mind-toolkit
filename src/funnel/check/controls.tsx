@@ -26,7 +26,7 @@ export function ChoiceCard({ label, selected, onSelect, kind = "radio", compact 
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
-        "flex w-full min-w-0 items-center justify-between rounded-[8px] border bg-paper-raised text-left text-ink transition-colors duration-150",
+        "flex w-full min-w-0 items-center justify-between rounded-[4px] border bg-paper-raised text-left text-ink transition-colors duration-150",
         compact ? "min-h-12 gap-1.5 px-2.5 py-2 text-sm" : "min-h-14 gap-3 px-4 py-3 text-base",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
         selected ? "border-ink shadow-[inset_0_0_0_0.5px_var(--ink)]" : "border-rule-strong hover:border-ink/40",
@@ -87,7 +87,7 @@ interface StepperProps {
 
 export function Stepper({ what, value, min, max, onChange }: StepperProps) {
   const button =
-    "flex h-14 w-14 items-center justify-center rounded-[8px] border border-rule-strong bg-paper-raised text-ink transition-colors duration-150 hover:border-ink/40 disabled:opacity-35 disabled:hover:border-rule-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+    "flex h-14 w-14 items-center justify-center rounded-[4px] border border-rule-strong bg-paper-raised text-ink transition-colors duration-150 hover:border-ink/40 disabled:opacity-35 disabled:hover:border-rule-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
   return (
     <div className="flex items-center gap-4">
       <button type="button" className={button} aria-label={CHECK_CONTROLS.fewer(what)} disabled={value <= min} onClick={() => onChange(value - 1)}>

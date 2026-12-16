@@ -44,7 +44,7 @@ export function CheckStep({ step, check, onAnswer }: CheckStepProps) {
 
       {step.id === "country" && (
         <Select value={check.country} onValueChange={(v) => onAnswer("country", v)}>
-          <SelectTrigger aria-label={CHECK_CONTROLS.country} className="h-14 w-full rounded-[8px] border-rule-strong bg-paper-raised text-base">
+          <SelectTrigger aria-label={CHECK_CONTROLS.country} className="h-14 w-full rounded-[4px] border-rule-strong bg-paper-raised text-base">
             <SelectValue placeholder={CHECK_CONTROLS.countryPlaceholder} />
           </SelectTrigger>
           <SelectContent className="max-h-64">

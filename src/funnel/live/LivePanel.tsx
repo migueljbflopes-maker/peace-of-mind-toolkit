@@ -17,7 +17,7 @@ import { LIVE } from "../copy/en";
 
 function Panel({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
-    <aside aria-label={LIVE.title} className="sticky top-20 hidden rounded-[12px] border border-rule bg-paper-raised p-6 lg:block">
+    <aside aria-label={LIVE.title} className="sticky top-20 hidden rounded-[4px] border border-rule bg-paper-raised p-6 lg:block">
       <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
         <span aria-hidden className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-ink" />
         {LIVE.title}
@@ -71,7 +71,7 @@ function PageList({ status }: { status: PageStatus[] }) {
 /** Phones: one quiet line, so the keyboard keeps the screen. */
 export function LiveBar({ parts }: { parts: string[] }) {
   return (
-    <p className="mb-4 flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-[8px] border border-rule bg-paper-raised px-3 py-2 font-mono text-[12px] tabular-nums text-ink-muted lg:hidden">
+    <p className="mb-4 flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-[4px] border border-rule bg-paper-raised px-3 py-2 font-mono text-[12px] tabular-nums text-ink-muted lg:hidden">
       <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
       <span className="min-w-0 truncate">
         {LIVE.barLabel}: {parts.join(" · ")}

@@ -14,9 +14,12 @@
     --paper-raised: oklch(0.99 0.005 85);
     --paper-sunk: oklch(0.945 0.01 85);
     --ink: oklch(0.24 0.01 60);
-    --ink-muted: oklch(0.47 0.01 60);
+    /* 0.42 keeps muted text at about 7:1 on paper (WCAG AAA), C15f. */
+    --ink-muted: oklch(0.42 0.01 60);
     --rule: oklch(0.24 0.01 60 / 0.12);
     --rule-strong: oklch(0.24 0.01 60 / 0.28);
+    /* The one dark band (price and privacy), C15f. */
+    --paper-deep: oklch(0.93 0.012 85);
     --dossier-red: oklch(0.47 0.16 27);
     --dossier-red-ink: oklch(0.40 0.15 27);
   }
@@ -46,12 +49,13 @@
     --input: 26 14% 12% / 0.28;
     --ring: 26 14% 12%;
     --section-bg: 40 25% 94%;
-    --radius: 0.75rem;
+    --radius: 0.25rem; /* civic utility: 2 to 6px corners (C15f) */
     /* The logo shield in ink: the only red is the folder and the main CTA. */
     --logo-a: var(--ink);
     --logo-b: var(--ink);
   }
 
+  html.dossier,
   html.dossier body {
     background: var(--paper);
     color: var(--ink);

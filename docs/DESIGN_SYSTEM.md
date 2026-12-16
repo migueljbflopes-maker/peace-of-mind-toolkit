@@ -22,6 +22,22 @@ landing page.
   for the single primary call to action on a screen.
 - **Nothing else colours the page.** Secondary actions are ink on paper.
 
+### Civic utility (C15f)
+
+The owner's direction of 2026-12-16: a modern European public-service
+manual (GOV.UK Design System, civil-protection booklets, Braun and Swiss
+typography), never a SaaS page and never posing as a government site.
+
+- A quiet seal above the nav: "Independent household tool · Aligned with
+  official {NL|UK|US} guidance".
+- Corners 2px to 6px (`--radius: 0.25rem` in `html.dossier`).
+- Sections open with a mono index on a 1px rule ("01 / The problem") on a
+  12-column grid, title in 4 columns and content in 8.
+- One dark band per page at most (ink on the landing's price block).
+- Muted text at `oklch(0.42 …)`, about 7:1 on paper (WCAG AAA).
+- The folder mockup is the one object with a shadow: a contact shadow and a
+  soft lift (`PAPER_SHADOW`), with the red cover drawn in CSS.
+
 ## 2. Tokens
 
 Colours are written in OKLCH so lightness steps are even. Tailwind reads
@@ -32,15 +48,15 @@ them as CSS variables.
 | `--paper` | `oklch(0.975 0.008 85)` | Page background |
 | `--paper-raised` | `oklch(0.99 0.005 85)` | Panels that sit on the page |
 | `--ink` | `oklch(0.24 0.01 60)` | Body text, headings |
-| `--ink-muted` | `oklch(0.47 0.01 60)` | Secondary text |
+| `--ink-muted` | `oklch(0.42 0.01 60)` | Secondary text (AAA on paper, C15f) |
 | `--rule` | `oklch(0.24 0.01 60 / 0.12)` | Borders and dividers (alpha, so they sit on any paper) |
 | `--dossier-red` | `oklch(0.47 0.16 27)` | The folder, the one primary CTA, the emergency number |
 | `--dossier-red-ink` | `oklch(0.40 0.15 27)` | Red text on paper (contrast ≥ 4.5:1) |
 
 - **Borders** are alpha (`--rule`), never a solid grey.
 - **Radius is concentric.** An element inside a rounded container uses
-  `inner radius = outer radius − padding`. Default outer radius 12px; cards
-  inside a 16px-padded panel use 0 to 4px.
+  `inner radius = outer radius − padding`. Default outer radius 4px (C15f;
+  2px to 6px); cards inside a panel use 0 to 2px.
 - **Shadows** at most one soft, short shadow for an object that lifts off
   the paper (the folder mockup). Panels and cards have none.
 - **Numbers** use `font-variant-numeric: tabular-nums` (prices, litres,

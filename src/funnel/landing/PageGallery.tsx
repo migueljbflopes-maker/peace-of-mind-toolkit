@@ -1,55 +1,52 @@
 import { useMarket } from "../markets";
 import { mockupFor } from "@/components/RedFolderMockup";
 import { LANDING } from "../copy/en";
-
-/** The red cover with its spine label, drawn in CSS (no image to load). */
-function Cover({ family }: { family: string }) {
-  return (
-    <div className="relative flex aspect-[900/1273] flex-col items-center justify-center rounded-[3px] bg-dossier p-6 text-white shadow-[0_10px_18px_rgba(35,30,27,0.14)]">
-      <div className="w-[72%] rounded-[2px] bg-paper-raised px-4 py-5 text-center text-ink">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-dossier-ink">{LANDING.coverSub}</p>
-        <p className="mt-2 text-xl font-semibold leading-tight">{LANDING.coverLabel}</p>
-        <p className="mt-2 text-xs text-ink-muted">The {family} household</p>
-      </div>
-      <p aria-hidden className="absolute bottom-4 left-0 right-0 text-center font-mono text-[10px] uppercase tracking-[0.2em] text-white/80">
-        Grab this first
-      </p>
-    </div>
-  );
-}
+import { cn } from "@/lib/utils";
+import { PAPER_SHADOW, RedCover } from "./MockupStack";
 
 /**
- * "This is what you get": the cover and the 8 printed pages of a fictional
- * family. Desktop: a 4×2 grid beside the cover. Phones: a horizontal
- * scroll-snap row at 80vw, masked at its edges.
+ * "Inside the 8-page kit" (C15f): the red folder, then each printed page as
+ * a filed sheet showing its top part, tagged INCLUDED · PAGE 01 to 06 and
+ * BONUS for the two extra sheets. The public images are cut below their top
+ * (C15c), so each card frames only that part. Desktop: cover beside a 4×2
+ * grid. Phones: a horizontal scroll-snap row.
  */
 export function PageGallery() {
   const market = useMarket();
   const set = mockupFor(market);
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,3fr)] lg:items-start">
-      <div className="mx-auto w-[62%] max-w-[260px] lg:w-full">
-        <Cover family={set.family} />
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,3fr)] lg:items-start">
+      <div className="relative mx-auto aspect-[900/1273] w-[56%] max-w-[240px] lg:mt-2 lg:w-full">
+        <RedCover family={set.family} />
       </div>
       <ol
         aria-label="The 8 printed pages"
-        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [mask-image:linear-gradient(to_right,transparent,#000_4%,#000_96%,transparent)] lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-x-5 lg:gap-y-8 lg:overflow-visible lg:px-0 lg:[mask-image:none]"
+        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10 lg:overflow-visible lg:px-0"
       >
-        {set.pages.map((src, i) => (
-          <li key={src} className="w-[80vw] max-w-[340px] shrink-0 snap-center lg:w-auto lg:max-w-none">
-            <img
-              src={src}
-              alt={`${LANDING.pageCaptions[i]}, example page`}
-              width={set.width}
-              height={set.height}
-              loading="lazy"
-              decoding="async"
-              className="w-full rounded-[2px] border border-rule bg-white"
-            />
-            <p className="mt-2 text-sm font-medium text-ink">{LANDING.pageCaptions[i]}</p>
-            {i === 6 && <p className="mt-1 text-sm text-ink-muted">{LANDING.fridgeTest}</p>}
-          </li>
-        ))}
+        {set.pages.map((src, i) => {
+          const bonus = i >= 6;
+          return (
+            <li key={src} className="w-[72vw] max-w-[300px] shrink-0 snap-start lg:w-auto lg:max-w-none">
+              <p className={cn("mb-2 font-mono text-[10.5px] uppercase tracking-[0.12em] tabular-nums", bonus ? "text-dossier-ink" : "text-ink-muted")}>
+                {LANDING.pageTags[i]}
+              </p>
+              <div className="relative aspect-[16/9] overflow-hidden rounded-[1px] bg-white" style={{ boxShadow: PAPER_SHADOW }}>
+                <img
+                  src={src}
+                  alt={`${LANDING.pageCaptions[i]}, example page`}
+                  width={set.width}
+                  height={set.height}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-x-0 top-0 w-full"
+                />
+                <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-b from-white/0 to-white" />
+              </div>
+              <p className="mt-3 text-[15px] font-medium leading-5 text-ink">{LANDING.pageCaptions[i].replace(/^(Page \d|Bonus \d) — /, "")}</p>
+              {i === 6 && <p className="mt-1 text-sm leading-5 text-ink-muted">{LANDING.fridgeTest}</p>}
+            </li>
+          );
+        })}
       </ol>
     </div>
   );

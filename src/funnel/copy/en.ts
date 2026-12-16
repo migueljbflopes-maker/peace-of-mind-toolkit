@@ -75,6 +75,10 @@ export const RESULT = {
     `The number of meals (${MEALS_PER_PERSON_PER_DAY} a day per person) is our practical estimate, not an official figure.`,
   print: "Print this list",
   gapsTitle: "3 gaps in your plan",
+  /** The report's spec line (C15f). */
+  fiche: { household: "Household", country: "Country", water: "Water", meals: "Meals", duration: "Duration", hours: "72 hours" },
+  gapLabel: (n: number) => `Gap ${String(n).padStart(2, "0")}`,
+  listTitle: "The list",
   cta: "Fill in your Red Folder (10 min)",
   /** CRO 4, endowed progress: the check already counts. */
   endowed: "Already done: your household and your 72-hour list. 5 short sections left.",
@@ -127,6 +131,11 @@ export const PREVIEW = {
   iceLabel: "Your ICE card, from your answers",
   iceCaption: "One of your 3 ICE cards (page 8), with your answers.",
   pagesTitle: "Your 8 pages",
+  /** C15f: the checkout panel. True: the folder and the PDF never leave the browser. */
+  checkoutLabel: "Checkout",
+  once: "once",
+  neverUploaded: "Your folder is never uploaded",
+  lockedTag: (n: number) => `Locked · Page ${String(n).padStart(2, "0")}`,
   filled: "filled in",
   blankLines: "prints with blank lines to fill in by hand",
 };
@@ -145,6 +154,7 @@ export const DOWNLOAD = {
 };
 
 export const SUCCESS = {
+  index: "Receipt · Red Folder",
   verifying: "Checking your payment…",
   title: "Payment received. Your Red Folder is unlocked.",
   emailNote: "We've also emailed you a receipt and a link to unlock the download on another device.",
@@ -216,6 +226,9 @@ export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | 
   }
 }
 
+/** The quiet line above the nav (C15f): independent, never posing as a government site. */
+export const SEAL = (market: Market) => `Independent household tool · Aligned with official ${market.id.toUpperCase()} guidance`;
+
 export const LANDING = {
   cta: "Start my Red Folder — free to fill",
   resume: (section: number, total: number) => `Continue my Red Folder (section ${section}/${total})`,
@@ -256,6 +269,35 @@ export const LANDING = {
   priceCta: "Start my Red Folder",
   faqTitle: "Questions",
   finalTitle: "10 minutes now, or 10 phone calls when the network is down.",
+  /** Editorial section indexes (C15f): "01 / The problem". */
+  index: {
+    problem: "The problem",
+    how: "How it works",
+    kit: "Inside the 8-page kit",
+    pricing: "Pricing",
+    faq: "FAQ",
+  },
+  /** Gallery tags: the six core pages, then the two bonus sheets. */
+  pageTags: [
+    "Included · Page 01",
+    "Included · Page 02",
+    "Included · Page 03",
+    "Included · Page 04",
+    "Included · Page 05",
+    "Included · Page 06",
+    "Bonus · Fridge sheet",
+    "Bonus · Cut-out kit",
+  ],
+  priceLabel: "One payment",
+  priceOnce: "once",
+  priceListTitle: "What you print",
+  /** True statements only: see src/pages/Privacy.tsx and docs/data-inventory.md. */
+  priceTerms: [
+    "Your folder is never uploaded",
+    "No account, no subscription",
+    "14-day refund, no questions",
+  ],
+  sourceLabel: "Source",
   footerGuides: "Guides",
   footerKitPage: "72-hour kit in the Netherlands (in English)",
   footerContinuity: "Keeping your folder current",

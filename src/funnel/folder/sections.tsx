@@ -38,7 +38,7 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
         hint={FOLDER.addressHint(market)}
       />
       {folder.people.map((person, i) => (
-        <fieldset key={i} className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={`Person ${i + 1}`}>
+        <fieldset key={i} className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={`Person ${i + 1}`}>
           <div className="flex items-center justify-between">
             <legend className="px-1 font-semibold text-ink">Person {i + 1}</legend>
             {folder.people.length > 1 && (
@@ -93,7 +93,7 @@ function BloodTypeSelect({ value, onChange }: { value: BloodType; onChange: (val
 
 function ContactFields({ title, contact, onChange }: { title: string; contact: Contact; onChange: (c: Contact) => void }) {
   return (
-    <fieldset className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={title}>
+    <fieldset className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={title}>
       <legend className="px-1 font-semibold text-ink">{title}</legend>
       <Field label="Name" value={contact.name} onChange={(name) => onChange({ ...contact, name })} />
       <Field label="Phone" type="tel" value={contact.phone} onChange={(phone) => onChange({ ...contact, phone })} />
@@ -137,7 +137,7 @@ export function PlansSection({ folder, onChange }: SectionProps) {
   const setLeave = (patch: Partial<typeof leave>) => onChange({ ...folder, plans: { ...folder.plans, leave: { ...leave, ...patch } } });
   return (
     <div className="space-y-6">
-      <fieldset className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label="Plan A: stay home">
+      <fieldset className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label="Plan A: stay home">
         <legend className="px-1 font-semibold text-ink">Plan A: stay home</legend>
         <Field
           label="Meeting point if you are apart"
@@ -147,7 +147,7 @@ export function PlansSection({ folder, onChange }: SectionProps) {
         />
         <Field label="Notes" multiline value={stay.notes} onChange={(notes) => setStay({ notes })} placeholder="Who checks on whom, where the supplies are" />
       </fieldset>
-      <fieldset className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label="Plan B: leave">
+      <fieldset className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label="Plan B: leave">
         <legend className="px-1 font-semibold text-ink">Plan B: leave</legend>
         <Field
           label="Meeting point outside the neighbourhood"

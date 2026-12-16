@@ -59,7 +59,7 @@ test("a visitor with a folder on this device continues it instead of starting ag
   await expect(page.getByText("Section 3/5", { exact: true })).toBeVisible();
 
   await page.goto("/result");
-  await expect(page.getByRole("button", { name: /Continue my Red Folder \(section 3\/5\)/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Continue my Red Folder \(section 3\/5\)/ })).toBeVisible();
   await expect(page.getByText("Already done: your household and your 72-hour list. 5 short sections left.")).toBeVisible();
 });
 

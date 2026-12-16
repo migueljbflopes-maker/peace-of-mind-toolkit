@@ -65,7 +65,8 @@ test("the whole funnel: no builder answer in any request, and all 11 events with
   await expect(page.getByText(/We've emailed this list/)).toBeVisible();
 
   // The builder: every text field of every section gets its own marker.
-  await page.getByRole("button", { name: /Fill in your Red Folder/ }).click();
+  // C15f: the call to action on /result is a link styled as the red button.
+  await page.getByRole("link", { name: /Fill in your Red Folder/ }).click();
   let n = 0;
   for (let section = 1; section <= 5; section++) {
     await expect(page.getByText(`Section ${section}/5`)).toBeVisible();
