@@ -2,7 +2,8 @@ import type { WizardStep } from "@/components/riskWizard/schema";
 
 /**
  * The household check at /start (docs/BOARD_DECISIONS.md section 3.1):
- * exactly six questions, one per screen. Country only: no city, no postal
+ * eight questions, one per screen; gas and car were added for the Red
+ * Folder v2 (owner decision of 2026-12-16). Country only: no city, no postal
  * code. The answers stay in this browser (src/funnel/storage.ts).
  *
  * The steps use the risk check's own step format, so the existing
@@ -119,6 +120,32 @@ export const HOUSEHOLD_STEPS: WizardStep[] = [
       { value: "house", label: "House" },
     ],
   },
+  {
+    id: "hasGas",
+    type: "single",
+    required: true,
+    title: "Is there gas in your home?",
+    helper: "Gas for heating or cooking. It decides whether your folder has a gas shut-off and what to do if you smell gas.",
+    icon: "Flame",
+    image: "illustration-home",
+    options: [
+      { value: "yes", label: "Yes" },
+      { value: "no", label: "No" },
+    ],
+  },
+  {
+    id: "hasCar",
+    type: "single",
+    required: true,
+    title: "Does your household have a car?",
+    helper: "A car adds a fuel and car-kit check, and changes your ways out of the area.",
+    icon: "Car",
+    image: "illustration-home",
+    options: [
+      { value: "yes", label: "Yes" },
+      { value: "no", label: "No" },
+    ],
+  },
 ];
 
 /** The answers in the string form WizardStep reads and writes. */
@@ -132,8 +159,13 @@ export function toStepAnswers(check: HouseholdCheck): StepAnswers {
     pets: check.pets,
     medication: check.medication === null ? "" : check.medication ? "yes" : "no",
     home: check.home ?? "",
+    hasGas: yesNo(check.hasGas),
+    hasCar: yesNo(check.hasCar),
   };
 }
+
+const yesNo = (v: boolean | null) => (v === null ? "" : v ? "yes" : "no");
+const fromYesNo = (v: string | string[]) => (v === "yes" ? true : v === "no" ? false : null);
 
 function count(value: unknown, min: number): number | null {
   const n = typeof value === "string" ? Number(value) : typeof value === "number" ? value : NaN;
@@ -158,6 +190,10 @@ export function applyAnswer(check: HouseholdCheck, key: string, value: string | 
       return { ...check, medication: value === "yes" ? true : value === "no" ? false : null };
     case "home":
       return { ...check, home: value === "apartment" || value === "house" ? value : null };
+    case "hasGas":
+      return { ...check, hasGas: fromYesNo(value) };
+    case "hasCar":
+      return { ...check, hasCar: fromYesNo(value) };
     default:
       return check;
   }
@@ -178,6 +214,10 @@ export function isStepAnswered(check: HouseholdCheck, index: number): boolean {
       return check.medication !== null;
     case "home":
       return check.home !== null;
+    case "hasGas":
+      return check.hasGas !== null;
+    case "hasCar":
+      return check.hasCar !== null;
     default:
       return false;
   }
@@ -185,6 +225,18 @@ export function isStepAnswered(check: HouseholdCheck, index: number): boolean {
 
 export function isCheckComplete(check: HouseholdCheck): boolean {
   return HOUSEHOLD_STEPS.every((_, i) => isStepAnswered(check, i));
+}
+
+/** The six questions asked before Red Folder v2 added gas and car. */
+const V1_STEPS = ["country", "adults", "children", "pets", "medication", "home"];
+
+/**
+ * Enough answers to build the PDF: the six questions of a check saved before
+ * v2 count, so a buyer who answered them never loses the download. Gas and
+ * car unanswered print their lines (src/funnel/capabilities.ts).
+ */
+export function canBuildFolder(check: HouseholdCheck): boolean {
+  return HOUSEHOLD_STEPS.every((s, i) => !V1_STEPS.includes(s.id) || isStepAnswered(check, i));
 }
 
 /** Rebuilds a check from untrusted stored data; anything unknown is dropped. */

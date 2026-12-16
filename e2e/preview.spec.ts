@@ -5,7 +5,7 @@ import { test, expect } from "./fixtures";
 // visitor's own answers, pages 2-8 blurred with PREVIEW, the €29 checkout,
 // and no builder data in the request that opens it.
 
-const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false };
 const FOLDER = {
   people: [
     { name: "Anna de Boer", dateOfBirth: "1990-05-01", allergies: "Latex", medication: "Ventolin inhaler", bloodType: "B-" },

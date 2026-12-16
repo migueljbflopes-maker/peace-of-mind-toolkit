@@ -5,7 +5,7 @@ import { test, expect } from "./fixtures";
 // Sections are shown as "Section n/5", everything is kept in this browser,
 // and no field is ever sent anywhere.
 
-const CHECK = { country: "NL", adults: 2, children: 1, pets: ["none"], medication: true, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 1, pets: ["none"], medication: true, home: "house", hasGas: true, hasCar: false };
 
 async function start(page: Page) {
   await page.addInitScript((check) => {

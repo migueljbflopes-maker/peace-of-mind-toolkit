@@ -85,6 +85,16 @@ export function CheckStep({ step, check, onAnswer }: CheckStepProps) {
         />
       )}
 
+      {(step.id === "hasGas" || step.id === "hasCar") && step.options && (
+        <ChoiceGroup
+          label={step.title}
+          columns={2}
+          options={step.options.map((o) => ({ value: String(o.value), label: o.label }))}
+          selected={check[step.id] === null ? [] : [check[step.id] ? "yes" : "no"]}
+          onToggle={(value) => onAnswer(step.id, value)}
+        />
+      )}
+
       {(step.id === "medication" || step.id === "home") && step.options && (
         <ChoiceGroup
           label={step.title}

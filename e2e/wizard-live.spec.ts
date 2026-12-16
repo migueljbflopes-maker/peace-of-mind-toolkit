@@ -5,7 +5,7 @@ import { test, expect } from "./fixtures";
 // controls, and the banner message match (?angle=) on the landings.
 
 const DESKTOP = { width: 1440, height: 900 };
-const CHECK = { country: "NL", adults: 2, children: 1, pets: ["none"], medication: true, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 1, pets: ["none"], medication: true, home: "house", hasGas: true, hasCar: false };
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Your Red Folder — Live" });
 const next = (page: Page) => page.getByRole("button", { name: /^(Continue|See my supply list)/ });

@@ -27,7 +27,7 @@ function resumeAt(check: HouseholdCheck): number {
   return index === -1 ? TOTAL - 1 : index;
 }
 
-/** /start: the six-question household check (docs/BOARD_DECISIONS.md 3.1). */
+/** /start: the eight-question household check (docs/BOARD_DECISIONS.md 3.1). */
 export default function StartPage() {
   const navigate = useNavigate();
   const market = useMarket();

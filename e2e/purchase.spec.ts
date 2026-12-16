@@ -9,7 +9,7 @@ import { test, expect } from "./fixtures";
 
 const VERIFY_FN = "**/functions/v1/verify-purchase";
 const TOKEN = "T".repeat(43);
-const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house", hasGas: true, hasCar: false };
 const FOLDER = {
   people: [{ name: "Anna de Boer", dateOfBirth: "1990-05-01", allergies: "Latex", medication: "Ventolin inhaler", bloodType: "B-" }],
   localContacts: [{}, {}, {}],

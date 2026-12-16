@@ -4,7 +4,7 @@ import { test, expect } from "./fixtures";
 // funnel's resume, skip and endowed-progress touches, and the ICE card shown
 // unblurred on /preview.
 
-const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false };
 const FOLDER = {
   people: [{ name: "Anna de Boer", dateOfBirth: "1990-05-01", allergies: "Latex", medication: "Ventolin inhaler", bloodType: "B-" }],
   localContacts: [{}, {}, {}],

@@ -7,7 +7,7 @@ import { test, expect } from "./fixtures";
 // Every one of the 11 analytics events fires, each with the market.
 // The servers (Supabase functions and tables, Stripe) are stood in for.
 
-const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house", hasGas: true, hasCar: false };
 
 /** A unique marker per builder field, so a leak of any one field is caught. */
 const marker = (n: number) => `QZX${String(n).padStart(3, "0")}WV`;
@@ -53,7 +53,7 @@ test("the whole funnel: no builder answer in any request, and all 11 events with
   await page.route("**/rest/v1/survey_answers**", (route) => route.fulfill({ status: 201, body: "" }));
   await page.route("**/rest/v1/waitlist**", (route) => route.fulfill({ status: 201, body: "" }));
 
-  // Landing, then the household check (its six answers stored as the check would).
+  // Landing, then the household check (its eight answers stored as the check would).
   await page.goto("/?utm_source=acceptance&utm_campaign=c15");
   await page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first().click();
   await expect(page).toHaveURL(/\/start$/);

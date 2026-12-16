@@ -3,6 +3,7 @@ import {
   EMPTY_CHECK,
   HOUSEHOLD_STEPS,
   applyAnswer,
+  canBuildFolder,
   isCheckComplete,
   parseCheck,
   toStepAnswers,
@@ -10,8 +11,10 @@ import {
 import { CHECK_STORAGE_KEY, loadCheck, saveCheck } from "./storage";
 
 describe("household check (docs/BOARD_DECISIONS.md 3.1)", () => {
-  it("has exactly the six Board questions, in order", () => {
-    expect(HOUSEHOLD_STEPS.map((s) => s.id)).toEqual(["country", "adults", "children", "pets", "medication", "home"]);
+  it("has exactly the eight Board questions, in order (gas and car: Red Folder v2)", () => {
+    expect(HOUSEHOLD_STEPS.map((s) => s.id)).toEqual(["country", "adults", "children", "pets", "medication", "home", "hasGas", "hasCar"]);
+    expect(HOUSEHOLD_STEPS[6].options?.map((o) => o.value)).toEqual(["yes", "no"]);
+    expect(HOUSEHOLD_STEPS[7].options?.map((o) => o.value)).toEqual(["yes", "no"]);
   });
 
   it("asks for the country only: no city, no postal code", () => {
@@ -29,7 +32,7 @@ describe("household check (docs/BOARD_DECISIONS.md 3.1)", () => {
     expect(HOUSEHOLD_STEPS[3].options?.map((o) => o.value)).toEqual(["none", "dog", "cat", "other"]);
   });
 
-  it("is complete only when all six are answered", () => {
+  it("is complete only when all eight are answered", () => {
     let check = { ...EMPTY_CHECK };
     const answers: [string, string | string[]][] = [
       ["adults", "2"],
@@ -42,8 +45,19 @@ describe("household check (docs/BOARD_DECISIONS.md 3.1)", () => {
       expect(isCheckComplete(check)).toBe(false);
     }
     check = applyAnswer(check, "home", "house");
+    check = applyAnswer(check, "hasGas", "yes");
+    expect(isCheckComplete(check)).toBe(false);
+    check = applyAnswer(check, "hasCar", "no");
     expect(isCheckComplete(check)).toBe(true);
-    expect(check).toEqual({ country: "NL", adults: 2, children: 0, pets: ["dog", "cat"], medication: false, home: "house", hasGas: null, hasCar: null });
+    expect(check).toEqual({ country: "NL", adults: 2, children: 0, pets: ["dog", "cat"], medication: false, home: "house", hasGas: true, hasCar: false });
+  });
+
+  it("a check saved before gas and car were asked still builds the PDF, but /start asks the two new questions", () => {
+    const old = parseCheck({ country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house" });
+    expect(old.hasGas).toBeNull();
+    expect(isCheckComplete(old)).toBe(false);
+    expect(canBuildFolder(old)).toBe(true);
+    expect(canBuildFolder({ ...old, home: null })).toBe(false);
   });
 
   it("ignores values the questions do not offer", () => {
@@ -56,7 +70,7 @@ describe("household check (docs/BOARD_DECISIONS.md 3.1)", () => {
   });
 
   it("round-trips through the string answers WizardStep uses", () => {
-    const check = parseCheck({ country: "BE", adults: 3, children: 1, pets: ["none"], medication: true, home: "apartment" });
+    const check = parseCheck({ country: "BE", adults: 3, children: 1, pets: ["none"], medication: true, home: "apartment", hasGas: false, hasCar: true });
     const strings = toStepAnswers(check);
     let back = { ...EMPTY_CHECK };
     for (const [k, v] of Object.entries(strings)) back = applyAnswer(back, k, v);

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Market } from "../markets";
 import { loadFolder } from "../folderStorage";
 import { loadCheck } from "../storage";
-import { isCheckComplete } from "../householdCheck";
+import { canBuildFolder } from "../householdCheck";
 import { pdfFileName } from "./fileName";
 import { buildRedFolderBlob } from "../pdf/lazy";
 import { FOLDER_PATH, START_PATH } from "../paths";
@@ -24,7 +24,7 @@ export function DownloadPanel({ market }: { market: Market }) {
   const [check] = useState(() => loadCheck(market.defaultCountry));
   const [state, setState] = useState<State>({ kind: "building" });
   const [attempt, setAttempt] = useState(0);
-  const hasAnswers = !!folder && isCheckComplete(check);
+  const hasAnswers = !!folder && canBuildFolder(check);
   const fileName = useMemo(() => pdfFileName(folder?.people[0]?.name ?? ""), [folder]);
 
   useEffect(() => {
