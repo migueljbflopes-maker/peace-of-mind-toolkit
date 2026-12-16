@@ -48,12 +48,29 @@ describe("Red Folder purchase helpers (C10)", () => {
   it("the purchase email holds the receipt and the unlock link, nothing from the folder", () => {
     const email = purchaseEmail({ amount: 2500, currency: "gbp", paidAt: new Date("2026-12-15T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc" });
     expect(email.subject).toBe("Your Red Folder receipt (£25.00)");
-    expect(email.text).toContain("£25.00 paid on 2026-12-15");
+    expect(email.text).toContain("Amount paid: £25.00");
+    expect(email.text).toContain("Date:        15 December 2026");
+    expect(email.text).toContain("Issued by:   Shire NL B.V., Netherlands");
     expect(email.text).toContain("https://am-i-ready.com/unlock?token=abc");
-    expect(email.text).toContain("Your answers stay on the device where you typed them.");
+    expect(email.text).toContain("your answers stay on the device where you filled them in");
     expect(email.html).toContain('href="https://am-i-ready.com/unlock?token=abc"');
-    expect(email.text + email.html).not.toMatch(/\.pdf|attachment/i);
+    expect(email.text + email.html).not.toMatch(/\.pdf|attachment|<img/i);
     expect(formatAmount(2900, "usd")).toBe("$29.00");
+  });
+
+  it("the receipt names the VAT Stripe collected, the next steps and support, and promises no refund without questions", () => {
+    const email = purchaseEmail({ amount: 2900, amountTax: 503, currency: "eur", paidAt: new Date("2026-12-16T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
+    for (const part of [email.text, email.html]) {
+      expect(part).toContain("AM-I-READY.COM · THE RED FOLDER");
+      expect(part).toContain("€29.00 · incl. €5.03 VAT");
+      expect(part).toContain("16 December 2026");
+      expect(part).toContain("Shire NL B.V., Netherlands");
+      expect(part).toContain("Stick page 07 on the fridge and cut out the 3 ICE wallet cards.");
+      expect(part).toContain("welcome@am-i-ready.com");
+      expect(part).toContain("14-day right of withdrawal ends once it is unlocked");
+      expect(part).not.toMatch(/no questions/i);
+    }
+    expect(email.html).toContain('href="https://am-i-ready.com/unlock?token=abc&amp;m=nl"');
   });
 
   it("the generic supply list matches the funnel's markets and carries only the household size", () => {

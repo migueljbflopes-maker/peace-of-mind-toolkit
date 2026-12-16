@@ -46,9 +46,9 @@ function TrustLine() {
 
 /**
  * The landing page of each market: / (NL), /uk and /us. Board section order
- * (hero, problem, how it works, what you get, price, FAQ, final call), set in
+ * (hero, problem, how it works, what you get, what's included, FAQ, final call), set in
  * the civic-utility grammar of C15f: indexed sections on a 12-column grid,
- * one dark band for the price, the red kept for the folder and the CTA.
+ * one dark band for what's included (no price: /preview shows it), the red kept for the folder and the CTA.
  */
 export default function LandingPage() {
   const market = useMarket();
@@ -80,7 +80,7 @@ export default function LandingPage() {
               <p className="mt-7 hidden max-w-[52ch] text-[19px] leading-[30px] text-ink-muted md:block">{hero.sub}</p>
               <div className="mt-6 md:mt-9">
                 <StartCta className="w-full md:w-auto" />
-                <p className="mt-3 text-sm tabular-nums text-ink-muted">{LANDING.microcopy(market)}</p>
+                <p className="mt-3 text-sm tabular-nums text-ink-muted">{LANDING.microcopy}</p>
               </div>
               <MockupStrip angle={angle} className="mt-6 md:hidden" />
               <div className="mt-6 max-w-[560px] md:mt-12">
@@ -144,16 +144,12 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 04 · Pricing: the one dark band */}
-        <Section n={4} id={PRICING_ANCHOR} label={LANDING.index.pricing} title={LANDING.priceTitle(market)} tone="ink">
+        {/* 04 · What's included: the one dark band. No price here: it is shown on /preview, next to the visitor's own filled-in folder. */}
+        <Section n={4} id={PRICING_ANCHOR} label={LANDING.index.included} title={LANDING.includedTitle} tone="ink">
           <div className="grid gap-10 md:grid-cols-2 md:gap-8">
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-paper/70">{LANDING.priceLabel}</p>
-              <p className="mt-2 flex items-baseline gap-3">
-                <span className="font-mono text-[64px] font-medium leading-none tabular-nums text-paper md:text-[80px]">{market.price.label}</span>
-                <span className="font-mono text-sm uppercase tracking-[0.12em] text-paper/70">{LANDING.priceOnce}</span>
-              </p>
-              <p className="mt-5 max-w-[42ch] text-base leading-7 text-paper/80">{LANDING.priceText}</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-paper/70">{LANDING.includedLabel}</p>
+              <p className="mt-3 max-w-[46ch] text-[19px] leading-[30px] text-paper" data-testid="included-text">{LANDING.includedText}</p>
               <ul className="mt-6 border-t border-paper/20">
                 {LANDING.priceTerms.map((t) => (
                   <li key={t} className="flex items-center gap-3 border-b border-paper/20 py-3 text-[15px] text-paper">

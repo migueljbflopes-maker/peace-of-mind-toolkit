@@ -20,7 +20,7 @@ export default function Terms() {
               Terms of Service
             </h1>
             <p className="text-muted-foreground">
-              Last updated: January 2026
+              Last updated: December 2026
             </p>
           </div>
 
@@ -132,20 +132,23 @@ export default function Terms() {
                   <li>Dead Man's Switch (continuity feature)</li>
                   <li>Cloud backup</li>
                 </ul>
-                <h4>Refund Policy</h4>
+                <h4 id="digital-content">Digital content: immediate delivery and the right of withdrawal</h4>
                 <p>
-                  Due to the digital nature of our product and immediate access to premium features upon payment, 
-                  refunds are generally not available. However:
+                  The Red Folder is digital content: a PDF made on your device and unlocked for download as soon as
+                  your payment is confirmed. Before payment you ask for this immediate delivery and acknowledge that,
+                  under EU consumer law (Directive 2011/83/EU, article 16(m)), your 14-day right of withdrawal ends
+                  once the PDF is unlocked for download. We confirm this in your receipt email.
                 </p>
+                <h4>If something does not work</h4>
                 <ul>
-                  <li>If you experience technical issues preventing access to purchased features, contact us within 
-                      14 days for assistance or a refund.</li>
-                  <li>Duplicate charges will be refunded immediately.</li>
-                  <li>Fraudulent charges can be disputed through your payment provider.</li>
+                  <li>If the PDF will not download, open or print properly, email{" "}
+                      <a href="mailto:welcome@am-i-ready.com">welcome@am-i-ready.com</a>. We fix the problem or refund you.</li>
+                  <li>Duplicate charges are refunded immediately.</li>
+                  <li>This does not limit your statutory rights for digital content that is faulty or not as described.</li>
                 </ul>
                 <p>
-                  For refund requests, contact{" "}
-                  <a href="mailto:support@am-i-ready.com">support@am-i-ready.com</a> with your purchase details.
+                  Sold by Shire NL B.V., Netherlands. Contact{" "}
+                  <a href="mailto:welcome@am-i-ready.com">welcome@am-i-ready.com</a> with your receipt email.
                 </p>
               </CardContent>
             </Card>

@@ -14,7 +14,7 @@ export const RED_FOLDER_BONUS = "Fridge EMT Sheet, 3 Wallet Cards, Evacuation Do
 /** The whole kit in one line, for the landing, pricing and /preview. */
 export const RED_FOLDER_VALUE_STACK = `6-page Red Folder + 2 bonus printable sheets (${RED_FOLDER_BONUS})`;
 
-export const RED_FOLDER_TERMS = ["Works offline", "No account", "No subscription", "14-day refund"] as const;
+export const RED_FOLDER_TERMS = ["Works offline", "No account", "No subscription", "One-time payment"] as const;
 
 /** The 8 printed pages, as the landing's contents index (C13). */
 export const RED_FOLDER_CONTENTS = [

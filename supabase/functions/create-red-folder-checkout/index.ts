@@ -1,8 +1,9 @@
 /**
  * create-red-folder-checkout — PUBLIC (no caller authentication, on purpose).
  *
- * Its only input is the market and the price the page showed
- * (`{ "market": "uk", "amount": 25, "currency": "GBP" }`; an unknown market
+ * Its only input is the market, the price the page showed and whether the
+ * immediate-delivery box was ticked
+ * (`{ "market": "uk", "amount": 25, "currency": "GBP", "consent": true }`; an unknown market
  * is "nl"). It refuses (409) when the Stripe price differs from the price
  * shown. It returns the URL of a Stripe Checkout Session for that
  * market's fixed price (secrets STRIPE_PRICE_ID_NL, _UK, _US). A caller can
@@ -12,7 +13,7 @@
  */
 import Stripe from "stripe";
 import { PRICE_SECRET, marketOf } from "../_shared/redFolder.ts";
-import { checkoutSessionParams, priceMatches, shownPriceOf } from "./session.ts";
+import { checkoutSessionParams, consentOf, priceMatches, shownPriceOf } from "./session.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -43,7 +44,7 @@ Deno.serve(async (req) => {
       console.error("[create-red-folder-checkout] shown price differs from the Stripe price", market);
       return json({ error: "price_mismatch" }, 409);
     }
-    const session = await stripe.checkout.sessions.create(checkoutSessionParams({ priceId, appUrl, market }));
+    const session = await stripe.checkout.sessions.create(checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body) }));
     if (!session.url) throw new Error("no session url");
     return json({ url: session.url }, 200);
   } catch (error) {

@@ -30,7 +30,9 @@ describe("verify-purchase (BOARD_DECISIONS 3.5)", () => {
       paidAt: new Date(1_797_000_000_000),
       amount: 2900,
       currency: "usd",
+      amountTax: 0,
     });
+    expect(paidRedFolderSession({ ...paid, total_details: { amount_tax: 503 } })?.amountTax).toBe(503);
     expect(paidRedFolderSession({ ...paid, metadata: {} })).toBeNull();
     expect(paidRedFolderSession({ ...paid, metadata: { funnel: "legacy" } })).toBeNull();
     expect(paidRedFolderSession({ ...paid, payment_status: "unpaid" })).toBeNull();

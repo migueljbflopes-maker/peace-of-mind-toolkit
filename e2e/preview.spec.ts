@@ -36,7 +36,8 @@ test("page 1 shows the visitor's own answers; pages 2-8 are blurred previews", a
 
   await expect(page.getByRole("heading", { name: "Your Red Folder is ready." })).toBeVisible();
   await expect(page.getByText("Download the clean, printable PDF for €29 — once.").locator("visible=true")).toBeVisible();
-  await expect(page.getByText("14-day refund, no questions.")).toBeVisible();
+  await expect(page.getByText(/no questions/i)).toHaveCount(0);
+  await expect(page.getByText("One payment. No subscription.")).toBeVisible();
 
   const pageOne = page.getByRole("article", { name: "Page 1 of your Red Folder" });
   for (const text of ["Anna de Boer", "DOB 1990-05-01", "Latex", "Ventolin inhaler", "BLOOD B-", "Kim Smit", "06 5555 0000", "The church on the square", "112", "The de Boer household"]) {
@@ -60,9 +61,10 @@ test("the payment button asks for a checkout in the visitor's market, with the p
   await page.route("https://checkout.stripe.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Stripe test page</h1>" }));
   await page.goto("/preview");
   await expect(page.getByText("The PDF is made on this device after payment")).toBeVisible();
+  await page.getByRole("checkbox", { name: /delivered immediately/ }).check();
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("heading", { name: "Stripe test page" })).toBeVisible();
-  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR" }]);
+  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR", consent: true }]);
   expect(JSON.stringify(bodies)).not.toContain("Anna");
 });
 
@@ -70,8 +72,28 @@ test("when the server refuses (for example a price that no longer matches), the 
   await withAnswers(page);
   await page.route(CHECKOUT_FN, (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "price_mismatch" }) }));
   await page.goto("/preview");
+  await page.getByRole("checkbox", { name: /delivered immediately/ }).check();
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("alert")).toContainText("The payment page did not open.");
+});
+
+test("EU digital content: the payment page opens only after the immediate-delivery box is ticked", async ({ page }) => {
+  await withAnswers(page);
+  let calls = 0;
+  await page.route(CHECKOUT_FN, async (route) => {
+    calls++;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_e2e" }) });
+  });
+  await page.goto("/preview");
+  const box = page.getByRole("checkbox", { name: /delivered immediately/ });
+  await expect(box).not.toBeChecked();
+  await expect(page.getByText(/lose my 14-day right of withdrawal once it is unlocked for download/)).toBeVisible();
+  await expect(page.getByText("email welcome@am-i-ready.com and we fix it or refund you", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
+  await expect(box).toBeFocused();
+  expect(calls).toBe(0);
+  await expect(page.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms#digital-content");
 });
 
 test("back from Stripe without paying: nothing charged, folder still here", async ({ page }) => {

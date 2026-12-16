@@ -82,32 +82,131 @@ export interface Email {
   html: string;
 }
 
+/** The company that sells the Red Folder and issues the receipt. */
+export const SELLER = "Shire NL B.V., Netherlands";
+export const SUPPORT_EMAIL = "welcome@am-i-ready.com";
+export const PRODUCT_NAME = "The Red Folder · 8-page printable PDF";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** 2026-12-16T… → "16 December 2026" (UTC, the date Stripe records). */
+export function receiptDate(d: Date): string {
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** "€29.00 · incl. €5.03 VAT", or the amount alone where no VAT was collected. */
+export function amountLine(amount: number, currency: string, amountTax = 0): string {
+  const total = formatAmount(amount, currency);
+  return amountTax > 0 ? `${total} · incl. ${formatAmount(amountTax, currency)} VAT` : total;
+}
+
+/** The three things to do once the PDF is downloaded. */
+export const NEXT_STEPS = [
+  "Print all 8 pages on A4 or US Letter.",
+  "Put them in a red ring binder.",
+  "Stick page 07 on the fridge and cut out the 3 ICE wallet cards.",
+] as const;
+
+/** Durable-medium confirmation of the consent given before payment (CRD art. 8(7)). */
+export const CONSENT_CONFIRMATION =
+  "You asked for immediate delivery of this digital content and acknowledged that the 14-day right of withdrawal ends once it is unlocked for download.";
+
 /**
- * The purchase email: a receipt and the unlock link, nothing else. No PDF
- * and no answer from the folder (BOARD_DECISIONS 3.5, data-inventory 1).
+ * The purchase email: a receipt, the unlock link and what to do next,
+ * nothing else. No PDF and no answer from the folder (BOARD_DECISIONS 3.5,
+ * data-inventory 1). The HTML is table-based with inline styles and no
+ * images, so Gmail and Outlook render it alike and spam filters have
+ * nothing to object to.
  */
-export function purchaseEmail(p: { amount: number; currency: string; paidAt: Date; unlockUrl: string }): Email {
-  const paid = `${formatAmount(p.amount, p.currency)} paid on ${p.paidAt.toISOString().slice(0, 10)}`;
-  const lines = [
-    "Thank you for buying The Red Folder.",
+export function purchaseEmail(p: { amount: number; currency: string; paidAt: Date; unlockUrl: string; amountTax?: number }): Email {
+  const amount = amountLine(p.amount, p.currency, p.amountTax);
+  const date = receiptDate(p.paidAt);
+  const rows: [string, string][] = [
+    ["Product", PRODUCT_NAME],
+    ["Amount paid", amount],
+    ["Date", date],
+    ["Issued by", SELLER],
+  ];
+  const privacy =
+    "For your privacy, your answers stay on the device where you filled them in. Open this link on that device to download your PDF; on a new device you fill the folder in again.";
+  const support = `Problem downloading or printing? Email ${SUPPORT_EMAIL} and we fix it, or refund you.`;
+
+  const text = [
+    "AM-I-READY.COM · THE RED FOLDER",
     "",
-    `Receipt: The Red Folder, one-time purchase. ${paid}.`,
+    "Payment received. Your Red Folder is unlocked.",
     "",
-    "Unlock the download on another device:",
+    "RECEIPT",
+    ...rows.map(([k, v]) => `${(k + ":").padEnd(13)}${v}`),
+    "",
+    "Open your Red Folder:",
     p.unlockUrl,
     "",
-    "Your answers stay on the device where you typed them. Use this link to unlock the download on another device; you'll need to fill it in there.",
+    privacy,
     "",
-    "14-day refund, no questions: reply to this email.",
-  ];
-  const html = [
-    `<p>Thank you for buying The Red Folder.</p>`,
-    `<p><strong>Receipt:</strong> The Red Folder, one-time purchase. ${escape(paid)}.</p>`,
-    `<p><a href="${escape(p.unlockUrl)}">Unlock the download on another device</a></p>`,
-    `<p>Your answers stay on the device where you typed them. Use this link to unlock the download on another device; you'll need to fill it in there.</p>`,
-    `<p>14-day refund, no questions: reply to this email.</p>`,
+    "NEXT 5 MINUTES",
+    ...NEXT_STEPS.map((s, i) => `${i + 1}. ${s}`),
+    "",
+    "--",
+    support,
+    CONSENT_CONFIRMATION,
+    `${SELLER} · ${SUPPORT_EMAIL}`,
   ].join("\n");
-  return { subject: `Your Red Folder receipt (${formatAmount(p.amount, p.currency)})`, text: lines.join("\n"), html };
+
+  const font = "font-family:Helvetica,Arial,sans-serif;";
+  const mono = "font-family:Menlo,Consolas,'Courier New',monospace;";
+  const ink = "#231e1b";
+  const muted = "#514c48";
+  const rule = "#ddd8cf";
+  const red = "#a12623";
+  const label = `${mono}font-size:11px;line-height:16px;letter-spacing:1.2px;text-transform:uppercase;color:${muted};`;
+  const receiptRows = rows
+    .map(
+      ([k, v]) =>
+        `<tr><td style="${mono}font-size:12px;line-height:18px;color:${muted};padding:10px 0;border-top:1px solid ${rule};width:120px;vertical-align:top;">${escape(k)}</td>` +
+        `<td style="${mono}font-size:13px;line-height:18px;color:${ink};padding:10px 0;border-top:1px solid ${rule};vertical-align:top;">${escape(v)}</td></tr>`,
+    )
+    .join("");
+  const steps = NEXT_STEPS.map(
+    (s, i) =>
+      `<tr><td style="${mono}font-size:13px;line-height:22px;color:${muted};padding:8px 12px 8px 0;border-top:1px solid ${rule};width:28px;vertical-align:top;">0${i + 1}</td>` +
+      `<td style="${font}font-size:15px;line-height:22px;color:${ink};padding:8px 0;border-top:1px solid ${rule};vertical-align:top;">${escape(s)}</td></tr>`,
+  ).join("");
+  const url = escape(p.unlockUrl);
+
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Your Red Folder receipt</title></head>
+<body style="margin:0;padding:0;background:#f0ece5;">
+<div style="display:none;max-height:0;overflow:hidden;">Receipt ${escape(amount)} · Open your Red Folder and print it in 5 minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0ece5;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#fdfcf8;border:1px solid ${rule};">
+<tr><td style="height:4px;line-height:4px;font-size:0;background:${red};">&nbsp;</td></tr>
+<tr><td style="padding:20px 32px 0 32px;${label}">AM-I-READY.COM · THE RED FOLDER</td></tr>
+<tr><td style="padding:24px 32px 0 32px;${font}font-size:26px;line-height:32px;font-weight:bold;color:${ink};">Payment received. Your Red Folder is unlocked.</td></tr>
+<tr><td style="padding:28px 32px 0 32px;">
+<p style="margin:0 0 8px 0;${label}">Receipt</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1px solid ${rule};">${receiptRows}</table>
+</td></tr>
+<tr><td style="padding:28px 32px 0 32px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${red}" style="background:${red};border-radius:4px;">
+<a href="${url}" style="display:inline-block;padding:15px 28px;${font}font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:4px;">Open my Red Folder &rarr;</a>
+</td></tr></table>
+<p style="margin:14px 0 0 0;${font}font-size:14px;line-height:21px;color:${muted};">${escape(privacy)}</p>
+</td></tr>
+<tr><td style="padding:32px 32px 0 32px;">
+<p style="margin:0 0 8px 0;${label}">Next 5 minutes</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1px solid ${rule};">${steps}</table>
+</td></tr>
+<tr><td style="padding:32px 32px 28px 32px;">
+<p style="margin:0;${font}font-size:13px;line-height:20px;color:${ink};">Problem downloading or printing? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:${ink};">${SUPPORT_EMAIL}</a> and we fix it, or refund you.</p>
+<p style="margin:12px 0 0 0;${font}font-size:11px;line-height:17px;color:${muted};">${escape(CONSENT_CONFIRMATION)}</p>
+<p style="margin:12px 0 0 0;${mono}font-size:11px;line-height:17px;color:${muted};">${escape(SELLER)} · am-i-ready.com</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+
+  return { subject: `Your Red Folder receipt (${formatAmount(p.amount, p.currency)})`, text, html };
 }
 
 // ---- the generic supply list email (/result) --------------------------------

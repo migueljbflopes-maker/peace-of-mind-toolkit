@@ -20,6 +20,8 @@ export interface PaidSession {
   paidAt: Date;
   amount: number;
   currency: string;
+  /** The VAT inside `amount`, as Stripe Tax worked it out (0 where none was collected). */
+  amountTax?: number;
 }
 
 /**
@@ -33,6 +35,7 @@ export function paidRedFolderSession(session: {
   customer_details?: { email?: string | null } | null;
   amount_total?: number | null;
   currency?: string | null;
+  total_details?: { amount_tax?: number | null } | null;
   created?: number;
 }): PaidSession | null {
   if (session.metadata?.funnel !== FUNNEL) return null;
@@ -45,6 +48,7 @@ export function paidRedFolderSession(session: {
     paidAt: new Date((session.created ?? Math.floor(Date.now() / 1000)) * 1000),
     amount: session.amount_total ?? 0,
     currency: session.currency ?? "eur",
+    amountTax: session.total_details?.amount_tax ?? 0,
   };
 }
 
