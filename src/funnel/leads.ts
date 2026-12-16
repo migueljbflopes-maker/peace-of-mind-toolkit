@@ -70,7 +70,22 @@ export async function startCheckout(
 }
 
 export type Unlock =
-  | { ok: true; purchaseId: string; market: MarketId; unlockToken?: string; receiptSent: boolean }
+  | {
+      ok: true;
+      purchaseId: string;
+      market: MarketId;
+      unlockToken?: string;
+      receiptSent: boolean;
+      /**
+       * Feedback 2026-12-16: free edits and downloads until `editableUntil`
+       * (payment + 30 days). A server that does not send `canEdit` yet (an
+       * older deploy) is read as "can edit", so no buyer is locked out by
+       * a deploy order.
+       */
+      canEdit: boolean;
+      paidAt?: string;
+      editableUntil?: string;
+    }
   | { ok: false; reason: "not_unlocked" | "unavailable" };
 
 /**
@@ -83,7 +98,17 @@ export async function verifyPurchase(proof: { sessionId: string } | { token: str
   const body = "sessionId" in proof ? { session_id: proof.sessionId } : { token: proof.token };
   try {
     const { data, error } = await supabase.functions.invoke("verify-purchase", { body });
-    const answer = data as { ok?: unknown; purchaseId?: unknown; market?: unknown; unlockToken?: unknown; receiptSent?: unknown } | null;
+    const answer = data as {
+      ok?: unknown;
+      purchaseId?: unknown;
+      market?: unknown;
+      unlockToken?: unknown;
+      receiptSent?: unknown;
+      canEdit?: unknown;
+      paidAt?: unknown;
+      editableUntil?: unknown;
+    } | null;
+    const date = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : undefined);
     if (answer?.ok === true && typeof answer.purchaseId === "string") {
       const market: MarketId = answer.market === "uk" || answer.market === "us" ? answer.market : "nl";
       return {
@@ -91,6 +116,9 @@ export async function verifyPurchase(proof: { sessionId: string } | { token: str
         purchaseId: answer.purchaseId,
         market,
         receiptSent: answer.receiptSent === true,
+        canEdit: answer.canEdit !== false,
+        ...(date(answer.paidAt) ? { paidAt: date(answer.paidAt) } : {}),
+        ...(date(answer.editableUntil) ? { editableUntil: date(answer.editableUntil) } : {}),
         ...(typeof answer.unlockToken === "string" ? { unlockToken: answer.unlockToken } : {}),
       };
     }

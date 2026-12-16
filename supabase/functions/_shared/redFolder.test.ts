@@ -75,6 +75,13 @@ describe("Red Folder purchase helpers (C10)", () => {
     expect(email.html).toContain('href="https://am-i-ready.com/unlock?token=abc&amp;m=nl"');
   });
 
+  it("the receipt explains the 30 days of free edits and re-downloads on the same device (feedback 2026-12-16)", () => {
+    const email = purchaseEmail({ amount: 2900, currency: "eur", paidAt: new Date("2026-12-16T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
+    const step = "Need to fix something? For 30 days, the download link above lets you edit your answers and download the updated PDF free, on the same device.";
+    expect(email.text).toContain(step);
+    expect(email.html).toContain(step);
+  });
+
   it("the generic supply list matches the funnel's markets and carries only the household size", () => {
     for (const market of Object.values(MARKETS)) {
       const m = SUPPLY_MARKETS[market.id];

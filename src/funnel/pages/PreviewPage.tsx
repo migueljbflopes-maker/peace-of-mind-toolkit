@@ -17,7 +17,9 @@ import { IceCard, filledPages } from "../preview/IceCard";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket, type Market } from "../markets";
 import { PAPER_SHADOW } from "../landing/MockupStack";
-import { ALREADY_BOUGHT, PREVIEW } from "../copy/en";
+import { ALREADY_BOUGHT, EDIT, PREVIEW } from "../copy/en";
+import { activeEditAccess, saveEditAccess } from "../edit/editAccess";
+import { PaidBanner } from "../edit/EditControls";
 import { track } from "@/analytics/track";
 import { countRedFolderPages } from "../pdf/lazy";
 
@@ -60,8 +62,9 @@ export default function PreviewPage({
   // EU digital content: express consent to immediate delivery, before payment.
   const [consent, setConsent] = useState(false);
   const [consentMissing, setConsentMissing] = useState(false);
-  // Bought already on this device: the server re-checks the stored token.
-  const [owned, setOwned] = useState(false);
+  // Bought already on this device: the server re-checks the stored token. Since the
+  // feedback of 2026-12-16 only inside the 30-day window; `editableUntil` dates the banner.
+  const [owned, setOwned] = useState<{ editableUntil?: string } | null>(null);
   const mockup = mockupFor(market);
 
   const ready = isCheckComplete(check) && !!folder;
@@ -83,11 +86,22 @@ export default function PreviewPage({
 
   useEffect(() => {
     const unlock = loadUnlock();
-    if (!unlock) return;
+    const local = activeEditAccess();
+    if (!unlock) {
+      if (local) setOwned({ editableUntil: local.editableUntil });
+      return;
+    }
     let live = true;
-    void verifyPurchase({ token: unlock.token }).then(
-      (r) => live && setOwned(r.ok),
-    );
+    void verifyPurchase({ token: unlock.token }).then((r) => {
+      if (!live) return;
+      if (r.ok && r.canEdit !== false) {
+        if (r.paidAt && r.editableUntil) saveEditAccess({ sessionId: local?.sessionId ?? "", paidAt: r.paidAt, editableUntil: r.editableUntil });
+        setOwned({ editableUntil: r.editableUntil ?? local?.editableUntil });
+      } else if (r.ok === false && r.reason === "unavailable" && local) {
+        // Offline-first: the window this device was given still holds without a network.
+        setOwned({ editableUntil: local.editableUntil });
+      } else setOwned(null);
+    });
     return () => {
       live = false;
     };
@@ -194,10 +208,14 @@ export default function PreviewPage({
               <div className="px-5 py-5">
                 {owned ? (
                   <div className="space-y-3">
-                    <p role="status" className="font-semibold text-ink">
-                      {ALREADY_BOUGHT.title}
-                    </p>
-                    <DownloadPanel market={market} />
+                    {owned.editableUntil ? (
+                      <PaidBanner editableUntil={owned.editableUntil} />
+                    ) : (
+                      <p role="status" className="font-semibold text-ink">
+                        {ALREADY_BOUGHT.title}
+                      </p>
+                    )}
+                    <DownloadPanel market={market} label={owned.editableUntil ? EDIT.regenerate : undefined} />
                   </div>
                 ) : (
                   <div className="space-y-3">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FUNNEL } from "../_shared/redFolder";
-import { paidRedFolderSession, parseVerifyRequest, unlockUrl } from "./purchase";
+import { EDIT_WINDOW_DAYS, editWindow, paidRedFolderSession, parseVerifyRequest, unlockUrl } from "./purchase";
 
 const TOKEN = "A".repeat(43);
 
@@ -43,5 +43,31 @@ describe("verify-purchase (BOARD_DECISIONS 3.5)", () => {
 
   it("links to /unlock with the token and the market", () => {
     expect(unlockUrl("https://am-i-ready.com/", TOKEN, "uk")).toBe(`https://am-i-ready.com/unlock?token=${TOKEN}&m=uk`);
+  });
+});
+
+describe("verify-purchase: 30 days of free edits and re-downloads (feedback 2026-12-16)", () => {
+  it("the window is 30 days from the Checkout Session's creation", () => {
+    expect(EDIT_WINDOW_DAYS).toBe(30);
+    const paidAt = new Date("2026-12-16T10:00:00Z");
+    expect(editWindow(paidAt, new Date("2026-12-20T10:00:00Z"))).toEqual({ paidAt: "2026-12-16T10:00:00.000Z", editableUntil: "2027-01-15T10:00:00.000Z", canEdit: true });
+    expect(editWindow(paidAt, new Date("2027-01-15T09:59:59Z")).canEdit).toBe(true);
+    expect(editWindow(paidAt, new Date("2027-01-15T10:00:00Z")).canEdit).toBe(false);
+    expect(editWindow(paidAt, new Date("2027-03-01T00:00:00Z")).canEdit).toBe(false);
+  });
+
+  it("a paid session's created time sets the window", () => {
+    const session = paidRedFolderSession({
+      metadata: { funnel: FUNNEL, market: "nl" },
+      payment_status: "paid",
+      status: "complete",
+      customer_details: { email: "buyer@example.com" },
+      created: Date.parse("2026-12-16T10:00:00Z") / 1000,
+    })!;
+    expect(editWindow(session.paidAt, new Date("2026-12-17T00:00:00Z")).editableUntil).toBe("2027-01-15T10:00:00.000Z");
+  });
+
+  it("a stored purchase without a usable paid date can no longer edit", () => {
+    expect(editWindow(new Date("not a date"), new Date()).canEdit).toBe(false);
   });
 });

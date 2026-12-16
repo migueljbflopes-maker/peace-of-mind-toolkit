@@ -100,11 +100,33 @@ export function amountLine(amount: number, currency: string, amountTax = 0): str
   return amountTax > 0 ? `${total} · incl. ${formatAmount(amountTax, currency)} VAT` : total;
 }
 
-/** The three things to do once the PDF is downloaded. */
+/**
+ * Feedback 2026-12-16: for this many days after payment the buyer may edit
+ * the folder on their device and download the updated PDF without paying
+ * again. Mirrored in src/funnel/editAccess.ts (a test keeps them equal).
+ */
+export const EDIT_WINDOW_DAYS = 30;
+
+export interface EditWindow {
+  paidAt: string;
+  editableUntil: string;
+  canEdit: boolean;
+}
+
+/** `paidAt` + EDIT_WINDOW_DAYS, and whether `now` is still before it. An unusable date can no longer edit. */
+export function editWindow(paidAt: Date, now: Date): EditWindow {
+  const t = paidAt.getTime();
+  if (!Number.isFinite(t)) return { paidAt: "", editableUntil: "", canEdit: false };
+  const until = new Date(t + EDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  return { paidAt: paidAt.toISOString(), editableUntil: until.toISOString(), canEdit: now.getTime() < until.getTime() };
+}
+
+/** The things to do once the PDF is downloaded. */
 export const NEXT_STEPS = [
   "Print every page on A4 or US Letter.",
   "Put them in a red ring binder.",
   "Stick the fridge sheet on the fridge and cut out the ICE wallet cards.",
+  `Need to fix something? For ${EDIT_WINDOW_DAYS} days, the download link above lets you edit your answers and download the updated PDF free, on the same device.`,
 ] as const;
 
 /** Durable-medium confirmation of the consent given before payment (CRD art. 8(7)). */

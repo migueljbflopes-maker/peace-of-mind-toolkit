@@ -154,4 +154,37 @@ describe("SuccessPage / UnlockPage", () => {
     const purchases = events.filter((e) => (e as [string])[0] === "purchase");
     expect(purchases).toEqual([["purchase", { value: 29, market: "us" }]]);
   });
+
+  describe("30 days of free edits (feedback 2026-12-16)", () => {
+    const WINDOW = { paidAt: "2098-12-16T10:00:00.000Z", editableUntil: "2099-01-15T10:00:00.000Z", canEdit: true };
+
+    it("stores only the session id and the two dates, and offers to edit and regenerate", async () => {
+      server.result = { ok: true, purchaseId: "p-1", market: "nl", unlockToken: "T".repeat(43), receiptSent: true, ...WINDOW };
+      renderAt("/success?session_id=cs_test_abcdefghij1");
+      const edit = await screen.findByRole("link", { name: /Edit details & regenerate PDF/ });
+      expect(edit.getAttribute("href")).toBe("/folder?edit=1");
+      expect(screen.getByText("Free updates until 15 January 2099 on this device")).toBeTruthy();
+      expect(JSON.parse(localStorage.getItem("amiready.funnel.paid.v1")!)).toEqual({
+        sessionId: "cs_test_abcdefghij1",
+        paidAt: WINDOW.paidAt,
+        editableUntil: WINDOW.editableUntil,
+      });
+    });
+
+    it("offers a local .json backup of the answers", async () => {
+      server.result = { ok: true, purchaseId: "p-1", market: "nl", unlockToken: "T".repeat(43), receiptSent: true, ...WINDOW };
+      URL.createObjectURL = vi.fn(() => "blob:backup");
+      renderAt("/success?session_id=cs_test_abcdefghij1");
+      const backup = await screen.findByRole("link", { name: "Save local backup (.json)" });
+      expect(backup.getAttribute("download")).toMatch(/^red-folder-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    });
+
+    it("after the 30 days, the email link no longer unlocks a download", async () => {
+      server.result = { ok: true, purchaseId: "p-1", market: "nl", receiptSent: true, paidAt: "2026-10-01T10:00:00.000Z", editableUntil: "2026-10-31T10:00:00.000Z", canEdit: false };
+      renderAt(`/unlock?token=${"T".repeat(43)}`);
+      expect(await screen.findByText(/Your 30 days of free updates ended on 31 October 2026/)).toBeTruthy();
+      expect(screen.queryByRole("link", { name: /Download my Red Folder/ })).toBeNull();
+      expect(screen.queryByRole("link", { name: /Edit details/ })).toBeNull();
+    });
+  });
 });

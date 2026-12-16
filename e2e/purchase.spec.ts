@@ -118,3 +118,72 @@ test("Red Folder v2: making the PDF asks the network for nothing but this site's
   const foreign = during.filter((u) => !u.startsWith("blob:") && !u.startsWith("data:") && !(u.startsWith(origin) && /\/assets\/[^?]+\.(js|css|woff2?)$/.test(u)));
   expect(foreign).toEqual([]);
 });
+
+test("feedback 2026-12-16: inside the 30 days the buyer edits, regenerates and backs up without paying again, and no answer leaves the device", async ({ page }) => {
+  await withAnswers(page);
+  // A purchase made now: free edits for 30 days from now.
+  const paid = new Date();
+  const until = new Date(paid.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const WINDOW = { paidAt: paid.toISOString(), editableUntil: until.toISOString(), canEdit: true };
+  const untilText = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(until);
+  await page.route(VERIFY_FN, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, purchaseId: "p-3", market: "nl", unlockToken: TOKEN, receiptSent: true, ...WINDOW }) }),
+  );
+  await page.route("**/rest/v1/**", (route) => route.fulfill({ status: 201, body: "" }));
+  let checkouts = 0;
+  await page.route("**/functions/v1/create-red-folder-checkout", (route) => {
+    checkouts++;
+    return route.fulfill({ status: 500, body: "" });
+  });
+  const bodies = recordBodies(page);
+
+  await page.goto("/success?session_id=cs_test_e2e1234567892&m=nl");
+  await expect(page.getByText(`Free updates until ${untilText} on this device`)).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("amiready.funnel.paid.v1")!))).toEqual({
+    sessionId: "cs_test_e2e1234567892",
+    paidAt: WINDOW.paidAt,
+    editableUntil: WINDOW.editableUntil,
+  });
+
+  // The local backup: a file made here.
+  const [backup] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Save local backup (.json)" }).click()]);
+  const saved = JSON.parse(readFileSync((await backup.path())!).toString("utf8"));
+  expect(saved.folder.people[0].name).toBe("Anna de Boer");
+
+  // Edit a detail, then download the updated PDF straight away.
+  await page.getByRole("link", { name: /Edit details & regenerate PDF/ }).click();
+  await expect(page).toHaveURL(/\/folder\?edit=1$/);
+  await expect(page.getByText(`Paid Red Folder active until ${untilText} — edit anything and re-download free`)).toBeVisible();
+  await page.getByRole("link", { name: "Generate & download updated PDF" }).click();
+  await expect(page).toHaveURL(/\/preview$/);
+  const link = page.getByRole("link", { name: "Generate & download updated PDF" });
+  await expect(link).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  expect(readFileSync((await download.path())!).toString("latin1").startsWith("%PDF-")).toBe(true);
+  await expect(page.getByRole("checkbox", { name: /delivered immediately/ })).toHaveCount(0);
+  expect(checkouts).toBe(0);
+
+  for (const answer of ["Anna", "Kim Smit", "Ventolin", "Kerkstraat", "church"]) {
+    expect(bodies.filter((b) => b.includes(answer)), answer).toEqual([]);
+  }
+});
+
+test("feedback 2026-12-16: after the 30 days, the paywall is back on /preview", async ({ page }) => {
+  await withAnswers(page);
+  await page.addInitScript((token) => {
+    localStorage.setItem("amiready.funnel.unlock.v1", JSON.stringify({ token, purchaseId: "p-4", market: "nl" }));
+    localStorage.setItem("amiready.funnel.paid.v1", JSON.stringify({ sessionId: "", paidAt: "2026-10-01T10:00:00.000Z", editableUntil: "2026-10-31T10:00:00.000Z" }));
+  }, TOKEN);
+  await page.route(VERIFY_FN, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true, purchaseId: "p-4", market: "nl", paidAt: "2026-10-01T10:00:00.000Z", editableUntil: "2026-10-31T10:00:00.000Z", canEdit: false }),
+    }),
+  );
+  await page.goto("/preview");
+  await expect(page.getByRole("checkbox", { name: /delivered immediately/ })).toBeVisible();
+  await expect(page.getByText(/Paid Red Folder active/)).toHaveCount(0);
+  await page.goto("/folder");
+  await expect(page.getByText(/Paid Red Folder active/)).toHaveCount(0);
+});

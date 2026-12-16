@@ -1,5 +1,6 @@
 import type { HouseholdCheck, Pet } from "../householdCheck";
 import type { Market } from "../markets/types";
+import type { PetEntry } from "../folder";
 import { frequencyList, type SafetyRegion } from "../data/nl/postcode";
 
 /**
@@ -135,14 +136,25 @@ export function alertSummary(people: { name: string; allergies: string; medicati
 
 const PET_WORDS: Record<Exclude<Pet, "none">, string> = { dog: "Dog", cat: "Cat", other: "Pets" };
 
-/** "2 Adults · 2 Kids · Dog" */
-export function composition(check: HouseholdCheck): string {
+/**
+ * "2 Adults · 2 Kids · Dog", or with the animals from the builder
+ * (`petEntries`) "2 Adults · 2 Kids · Dog (Bram)".
+ */
+export function composition(check: HouseholdCheck, pets: readonly PetEntry[] = []): string {
   const adults = check.adults ?? 0;
   const kids = check.children ?? 0;
   const parts = [`${adults} ${adults === 1 ? "Adult" : "Adults"}`];
   if (kids) parts.push(`${kids} ${kids === 1 ? "Kid" : "Kids"}`);
-  for (const pet of check.pets) if (pet !== "none") parts.push(PET_WORDS[pet]);
+  if (pets.length && check.pets.some((p) => p !== "none")) {
+    for (const p of pets) parts.push(p.name ? `${p.species || "Pet"} (${p.name})` : p.species || "Pets");
+  } else for (const pet of check.pets) if (pet !== "none") parts.push(PET_WORDS[pet]);
   return parts.join(" · ");
+}
+
+/** "Bram and Moos": the animals' names typed in the builder, or "" when none was. */
+export function petNames(pets: readonly PetEntry[]): string {
+  const names = pets.map((p) => p.name).filter(Boolean);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
 }
 
 /** Page 2: services to write in by hand, unless a local contact already covers one. `word` roles change by market. */
@@ -156,9 +168,9 @@ export const CONTACT_PRESETS = [
 ] as const;
 
 /** Page 3, left: the first minutes when told to leave. Pets are named only when there are any. */
-export function firstFiveMinutes(hasPets: boolean): string[] {
+export function firstFiveMinutes(hasPets: boolean, names = ""): string[] {
   return [
-    hasPets ? "Account for everyone, and the pets." : "Account for everyone.",
+    hasPets ? (names ? `Account for everyone, and the pets: ${names}.` : "Account for everyone, and the pets.") : "Account for everyone.",
     "Grab this folder, the go-bag, medication, keys and chargers.",
     "Shut off utilities only if told to (section 06).",
     "Lock up. If you split up, leave a note where it can be seen.",

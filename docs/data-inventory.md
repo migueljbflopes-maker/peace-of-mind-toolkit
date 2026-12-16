@@ -49,7 +49,16 @@ After a verified purchase, this browser's local storage keeps
 market) so `/preview` and a reload of `/success` can offer the download
 again; the token is re-checked with `verify-purchase` before every offer.
 `amiready.funnel.survey.v1` remembers which of the two `/success` questions
-were answered. Neither holds an answer from the folder.
+were answered. `amiready.funnel.paid.v1` (feedback of 2026-12-16) keeps the
+Checkout Session id, the payment date and `editableUntil` (payment + 30
+days), as `verify-purchase` returned them, so `/folder` and `/preview` offer
+free edits and re-downloads inside that window, also offline; it holds
+nothing else about the payment. None of them holds an answer from the folder.
+
+The "Save local backup (.json)" link on `/success` builds a file of the folder
+and the household check in the browser, which the visitor saves themselves;
+"Restore backup (.json)" on `/folder` reads such a file in the browser. Neither
+makes a network request, and the file holds no purchase data.
 
 The market (`nl`, `uk` or `us`) is kept in the browser tab's session storage
 (`amiready.funnel.market.v1`) so the funnel keeps the price and units the
