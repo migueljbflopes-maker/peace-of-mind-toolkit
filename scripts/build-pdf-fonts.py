@@ -16,6 +16,7 @@ from fontTools import subset
 
 UNICODES = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + [
     0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2032, 0x2033, 0x2192, 0x2212, 0x2122,
+    0x20AC,  # euro sign: the NL cash line (Red Folder v2)
 ]
 FACES = [
     ("sans", "IBMPlexSans-Regular", "FolderSans", "normal"),

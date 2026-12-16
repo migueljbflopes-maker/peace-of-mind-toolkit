@@ -67,6 +67,11 @@ export interface Market {
    * and 6 (the UK's Priority Services Register).
    */
   prioritySupport?: { title: string; text: string; source: Source };
+  /**
+   * The official amount of cash to keep, per adult and per child, where the
+   * government publishes one (only the Netherlands). Never estimated.
+   */
+  cashAdvice?: { perAdult: number; perChild: number; source: Source };
   /** Landing page copy that differs by market (C13, launch spec). */
   landing: LandingCopy;
 }

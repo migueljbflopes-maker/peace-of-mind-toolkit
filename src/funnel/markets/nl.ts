@@ -38,6 +38,16 @@ export const nl: Market = {
       href: "https://english.denkvooruit.nl/prepare-yourself/putting-together-an-emergency-kit",
     },
   ],
+  // Rijksoverheid, "Wat zit er in een noodpakket?" (checked 2026-12-16, page modified 2026-09-23):
+  // 70 euro per adult and 30 euro per child, in small notes and coins.
+  cashAdvice: {
+    perAdult: 70,
+    perChild: 30,
+    source: {
+      label: "Rijksoverheid: Wat zit er in een noodpakket?",
+      href: "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-zit-er-in-een-noodpakket",
+    },
+  },
   kitItems: [
     { id: "light", item: "A torch, a charged power bank and spare batteries" },
     { id: "papers", item: "Copies of ID documents and a list of important phone numbers" },

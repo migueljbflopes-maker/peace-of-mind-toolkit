@@ -103,7 +103,8 @@ describe("v2 structure: cover, Start here, core, modules, bonus (V1-5)", () => {
     A: { pages: 10, modules: null },
     B: { pages: 12, modules: "07 CHILDREN & PETS" },
     C: { pages: 11, modules: "07 PETS & SUPPORT NEEDS" },
-    D: { pages: 12, modules: "07 SUPPORT NEEDS" },
+    // V1-6: five person cards with a medication table need three rows, so 01 continues.
+    D: { pages: 13, modules: "07 SUPPORT NEEDS" },
   };
 
   it.each(FIXTURE_CASES)("$name: cover, then Start here, then only the modules that apply", ({ fixture, market }) => {
@@ -135,5 +136,81 @@ describe("v2 structure: cover, Start here, core, modules, bonus (V1-5)", () => {
     expect(count(a, "Filled in")).toBe(0);
     expect(count(d, "Filled in")).toBeGreaterThanOrEqual(6);
     expect(count(d, "Filled in") + count(d, "Write by hand")).toBe(10);
+  });
+});
+
+describe("v2 content per page (V1-6)", () => {
+  const get = (id: string, market: "nl" | "uk" | "us") => renderFixture(fixtureInput(FIXTURE_CASES.find((c) => c.fixture.id === id)!.fixture, market));
+
+  it.each(FIXTURE_CASES.filter((c) => c.fixture.id === "A"))("$name: no gas anywhere for a household without gas", ({ fixture, market }) => {
+    const r = renderFixture(fixtureInput(fixture, market));
+    expect(r.flat).not.toMatch(/gas shut-off|smell of gas/i);
+    expect(r.flat).toContain("HEATING: HOW TO SWITCH OFF");
+    expect(r.flat).toContain("Life insurance");
+    expect(r.flat).not.toContain("Car and life insurance");
+    expect(r.flat).not.toMatch(/tank at least half full/);
+  });
+
+  it.each(FIXTURE_CASES.filter((c) => c.fixture.id === "B"))("$name: gas and car lines for a household with both", ({ fixture, market }) => {
+    const r = renderFixture(fixtureInput(fixture, market));
+    expect(r.flat).toContain("GAS SHUT-OFF");
+    expect(r.flat).toContain("Smell of gas");
+    expect(r.flat).toContain("Car and life insurance");
+    expect(r.flat).toContain("tank at least half full");
+  });
+
+  it("NL cash: the official €70 per adult and €30 per child; no amount in the UK or US", () => {
+    expect(get("A", "nl").flat).toContain("Cash in small notes and coins: €140 · official advice");
+    expect(get("B", "nl").flat).toContain("Cash in small notes and coins: €200 · official advice");
+    for (const m of ["uk", "us"] as const) for (const id of ["A", "B", "C", "D"]) expect(get(id, m).flat).not.toContain("€");
+  });
+
+  it("the siren line and the noodsteunpunt are printed in the Netherlands only", () => {
+    const nl = get("A", "nl").flat;
+    expect(nl).toContain("Siren: go inside, close windows and doors, turn on the regional radio. Test: first Monday of the month at 12:00.");
+    expect(nl).toContain("NOODSTEUNPUNT");
+    for (const m of ["uk", "us"] as const) {
+      const r = get("A", m).flat;
+      expect(r).not.toMatch(/siren|noodsteunpunt|veiligheidsregio/i);
+      expect(r).toContain("WHERE OFFICIAL INFORMATION COMES FROM");
+    }
+  });
+
+  it("flood advice follows the home; neighbours are printed from the folder", () => {
+    expect(get("A", "nl").flat).toContain("do not use the lift");
+    expect(get("B", "nl").flat).toContain("Move people, medication, this folder and chargers upstairs");
+    const d = get("D", "nl");
+    const nb = FIXTURE_CASES.find((c) => c.fixture.id === "D")!.fixture.folder.neighbours.weCheckOn[0];
+    expect(d.flat).toContain(nb.name);
+  });
+
+  it("supplies: baby things only for a child under 2, warm clothing and a 2-minute grab list for everyone", () => {
+    expect(get("B", "nl").flat).toContain("Baby food, formula and nappies");
+    expect(get("D", "nl").flat).not.toContain("Baby food");
+    for (const id of ["A", "B", "C", "D"]) {
+      const r = get(id, "uk");
+      expect(r.flat).toContain("GRAB IN 2 MINUTES");
+      expect(r.flat).toMatch(/warm cloth/i);
+    }
+  });
+
+  it("page 01 has a medication table per person; page 06 checks the public alerts and keeps six reviews", () => {
+    const b = get("B", "us");
+    expect(b.flat).toContain("WHERE IT IS KEPT");
+    expect(b.flat).toContain("DOCTOR (NAME & PHONE)");
+    expect(get("B", "nl").flat).toContain("GP / HUISARTS (NAME & PHONE)");
+    expect(b.flat).toContain("CHECK: WIRELESS EMERGENCY ALERTS ARE SWITCHED ON");
+    expect(get("A", "nl").flat).toContain("CHECK: NL-ALERT IS SWITCHED ON");
+    expect(b.flat.match(/Date ____-__-__/g)).toHaveLength(6);
+  });
+});
+
+describe("every character printed has a glyph in the embedded fonts", () => {
+  // The Unicode set of scripts/build-pdf-fonts.py: Basic Latin, Latin-1 and a few signs.
+  const SIGNS = [0x2013, 0x2014, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2026, 0x2032, 0x2033, 0x2192, 0x2212, 0x2122, 0x20ac];
+  const inFont = (cp: number) => (cp >= 0x20 && cp < 0x7f) || (cp >= 0xa0 && cp < 0x100) || SIGNS.includes(cp);
+  it.each(FIXTURE_CASES)("$name", ({ fixture, market }) => {
+    const missing = [...new Set([...renderFixture(fixtureInput(fixture, market)).flat].filter((ch) => !inFont(ch.codePointAt(0)!)))];
+    expect(missing).toEqual([]);
   });
 });

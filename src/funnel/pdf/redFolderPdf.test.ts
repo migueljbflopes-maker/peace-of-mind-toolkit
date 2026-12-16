@@ -73,7 +73,7 @@ describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)",
       "+31 6 1234 5603",
       "Eva Jansen",
       "DOB 1986-04-12",
-      "BLOOD A+",
+      "Blood A+",
       "Penicillin",
       "Peanuts (carries an EpiPen in her school bag)",
     ]) {
@@ -100,9 +100,10 @@ describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)",
     expect(nl).not.toContain("PRIORITY SERVICES REGISTER");
     const uk = render({ ...JANSEN, market: MARKETS.uk, check: { ...JANSEN_CHECK, country: "GB" } });
     for (const n of ["999 / 112", "101", "111", "105", "0800 111 999"]) expect(uk.page(2)).toContain(n);
-    // The UK's Priority Services Register, on pages 2 and 6 only in the UK.
+    // The UK's Priority Services Register, on page 2 only in the UK. v2 (V1-6): no longer
+    // repeated on page 6, which now holds the alert check and a six-row review log.
     expect(uk.page(2)).toContain("PRIORITY SERVICES REGISTER");
-    expect(uk.page(6)).toContain("PRIORITY SERVICES REGISTER");
+    expect(uk.page(6)).not.toContain("PRIORITY SERVICES REGISTER");
     expect(render(SMITH).all).not.toContain("PRIORITY SERVICES REGISTER");
   });
 
@@ -150,7 +151,10 @@ describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)",
 
   it("speaks American English in the US", () => {
     const { all } = render(SMITH);
-    for (const us of ["diapers", "Driver's licenses", "BREAKER PANEL / FUSE BOX", "Power outage"]) {
+    // v2 (V1-6): baby supplies only for a child under 2 or of unknown age; Smith's children are older.
+    const toddler = { ...SMITH, folder: { ...SMITH_FOLDER, people: SMITH_FOLDER.people.map((p, i) => (i === 2 ? { ...p, dateOfBirth: "" } : p)) } };
+    expect(render(toddler).page(4)).toContain("diapers");
+    for (const us of [ "Driver's licenses", "BREAKER PANEL / FUSE BOX", "Power outage"]) {
       expect(all, us).toContain(us);
     }
     for (const uk of ["nappies", "licence", "Power cut", "FUSE BOX / BREAKER", "small notes"]) expect(all, uk).not.toContain(uk);
