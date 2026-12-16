@@ -19,6 +19,7 @@ import { useMarket, type Market } from "../markets";
 import { PAPER_SHADOW } from "../landing/MockupStack";
 import { ALREADY_BOUGHT, PREVIEW } from "../copy/en";
 import { track } from "@/analytics/track";
+import { countRedFolderPages } from "../pdf/lazy";
 
 export const GUARANTEE = PREVIEW.guarantee;
 
@@ -43,7 +44,7 @@ function Heading({ market }: { market: Market }) {
 
 /**
  * /preview (docs/BOARD_DECISIONS.md 3.4): page 1 drawn from the visitor's
- * own answers; pages 2–6 blurred with a PREVIEW mark, using the fictional
+ * own answers; the other sections blurred with a PREVIEW mark, using the fictional
  * example's images (approved hybrid preview). Then the checkout.
  */
 export default function PreviewPage({
@@ -67,6 +68,18 @@ export default function PreviewPage({
   useEffect(() => {
     if (ready) track("preview_viewed");
   }, [ready]);
+  // The real total for this household, counted by building the PDF here (V1-7).
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ready || !folder) return;
+    let live = true;
+    countRedFolderPages({ folder, check, updatedAt, market })
+      .then((n) => live && setPageCount(n))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [ready, folder, check, updatedAt, market]);
 
   useEffect(() => {
     const unlock = loadUnlock();
@@ -254,7 +267,8 @@ export default function PreviewPage({
               </ul>
 
               <div className="px-5 pb-5 pt-4">
-                <h2 className={label}>{PREVIEW.pagesTitle}</h2>
+                <p className="text-sm text-ink" data-testid="page-count">{PREVIEW.pageCount(pageCount)}</p>
+                <h2 className={`${label} mt-3`}>{PREVIEW.pagesTitle}</h2>
                 <ol className="mt-2 border-t border-rule font-mono text-[13px]" aria-label={PREVIEW.pagesTitle}>
                   {ALL_PAGE_TITLES.map((title, i) => (
                     <li key={title} className="flex items-start gap-3 border-b border-rule py-2">

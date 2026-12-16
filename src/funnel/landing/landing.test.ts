@@ -26,7 +26,7 @@ describe("landing copy by market", () => {
     expect(landingFaq(MARKETS.us)).toHaveLength(7);
   });
 
-  it("lists the 8 printed pages", () => {
+  it("lists the 8 printed sections (the page count depends on the household)", () => {
     expect(LANDING.contents).toHaveLength(8);
     expect(LANDING.pageCaptions).toHaveLength(8);
   });
@@ -40,9 +40,9 @@ describe("filledPages", () => {
 });
 
 describe("the Hughes family (UK fixture)", () => {
-  it("prints 8 A4 pages with 999 and British numbers", () => {
+  it("prints 12 A4 pages (cover, start here, 6 core, 07 pets, fridge, cut-out kit on 2 pages for four people) with 999 and British numbers", () => {
     const doc = buildRedFolderPdf({ folder: HUGHES_FOLDER, check: HUGHES_CHECK, market: MARKETS.uk, updatedAt: new Date("2026-12-15T12:00:00Z") });
-    expect(doc.getNumberOfPages()).toBe(8);
+    expect(doc.getNumberOfPages()).toBe(12);
     const text = textLog(doc).map((l) => l.text).join(" ");
     expect(text).toContain("999");
     expect(text).toContain("07700 900517");

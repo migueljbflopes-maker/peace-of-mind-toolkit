@@ -33,12 +33,16 @@ built 100% in the browser and loaded on demand through `lazy.ts`
 | Size | 210 × 297 mm | 215.9 × 279.4 mm |
 | Margins | left 20 (punch holes), right 14, top 13, bottom 13 | same |
 
-Exactly 8 pages for a normal household: the 6 core pages, then 2 bonus
-sheets made from the same answers (C9d, "Complete Printable Kit"). No new
-field in `/folder` feeds them. A large household continues on an extra
-page with "(CONTINUED)" in the header; nothing is ever cut off, the home
-address included (it shrinks to stay within three lines, and takes more
-lines only past that).
+The length depends on the household (Red Folder v2): a cover, "Start here:
+20 minutes", the 6 core sections, a section 07 for children, pets or support
+needs only when one applies, then 2 bonus sheets (fridge sheet, cut-out kit
+with one ICE card per person, at least 3). A section continues on an extra
+page with "(CONTINUED)" in the header when its content does not fit; nothing
+is ever cut off, the home address included (it shrinks to stay within three
+lines, and takes more lines only past that). Running headers say
+"PAGE NN / TT" for the numbered pages and "BONUS n / m" for the bonus sheets.
+No copy outside the PDF states a fixed number of pages; /preview shows the
+real total, counted by building the PDF in the browser.
 
 Words that differ between British and American English (nappies/diapers,
 driving licences/driver's licenses, fuse box/breaker panel, power
@@ -159,11 +163,13 @@ Before a PDF change is committed:
 1. Render the Jansen fixture (NL, A4) and the Smith fixture (US, Letter):
    `npx vite-node scripts/render-red-folder-sample.ts out.pdf [--smith]`.
 2. `pdftoppm -png -r 150` and look at every page.
-3. Both are exactly 8 pages; no clipped or overlapping text; tick boxes on
+3. Also render the v2 households A–D in the three markets
+   (`npm run fixtures:render -- <dir>`). No clipped or overlapping text; tick boxes on
    the baseline; water, gas, fuse box in that order on page 6; page 1 sharp
    enough for the hero and `/preview`.
 4. Fix and repeat, at most three rounds, then `npm run mockup` for the
-   WebP images in `public/mockup/` (Jansen) and `public/mockup/us/` (Smith).
+   WebP images in `public/mockup/` (Jansen), `public/mockup/uk/` (Hughes)
+   and `public/mockup/us/` (Smith), one image per section.
 
 `src/funnel/pdf/redFolderPdf.test.ts` checks page counts and sizes, the
 section order, the per-market numbers and units, the header and footer on

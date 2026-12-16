@@ -23,7 +23,7 @@ export const START = {
 export const LIVE = {
   title: "Your Red Folder — Live",
   barLabel: "Live",
-  kit: "8-page kit",
+  kit: "Red Folder",
   savedLocally: "Saved locally",
   fromAnswers: "Calculated from your answers so far.",
   household: "Household",
@@ -33,10 +33,10 @@ export const LIVE = {
   medication: "Medication reserve",
   added: "Added",
   notYet: "—",
-  pagesTitle: "The 8 pages",
+  pagesTitle: "What's inside",
   people: (n: number) => (n === 1 ? "1 person" : `${n} people`),
-  pagesReady: (n: number) => `${n} of 8 pages with your answers`,
-  bar: (n: number) => `${n}/8 pages`,
+  pagesReady: (n: number, total: number) => `${n} of ${total} sections with your answers`,
+  bar: (n: number, total: number) => `${n}/${total} sections`,
   familyFallback: "Your household",
   address: "Home address",
   callFirst: "Call first",
@@ -108,7 +108,22 @@ export const FOLDER = {
   notSaved: "This browser would not save your answers. Keep this page open until you download the PDF.",
   addressLabel: "Home address (optional)",
   addressHint: (market: Market) =>
-    `Printed on page 1, for whoever calls ${market.emergencyNumber} for you. Leave it empty to write it in by hand. Saved on this device only.`,
+    `Printed on the cover and the fridge sheet, for whoever calls ${market.emergencyNumber} for you. Leave it empty to write it in by hand. Saved on this device only.`,
+  /** Red Folder v2: the promise repeated on every optional block (spec, P1 rules). */
+  optionalNote: "Optional. Stays on this device. Leave anything blank and write it by hand after printing.",
+  needsLabel: "Needs help in an emergency (optional)",
+  needsOptions: [
+    { value: "mobility", label: "Mobility" },
+    { value: "hearing", label: "Hearing" },
+    { value: "vision", label: "Sight" },
+  ],
+  petsTitle: "Your pets (optional)",
+  petName: "Name",
+  petSpecies: "Animal",
+  addPet: "Add a pet",
+  neighboursTitle: "Neighbours (optional)",
+  weCheckOn: (n: number) => `Who we check on ${n}`,
+  checkOnUs: (n: number) => `Who checks on us ${n}`,
 };
 
 export const PREVIEW = {
@@ -134,19 +149,21 @@ export const PREVIEW = {
   cancelled: "You left the payment page. Nothing was charged, and your folder is still saved on this device.",
   pageOneCaption: "Page 1, with your answers.",
   alsoInFolder: "Also in your folder",
-  blurredLabel: "Pages 2 to 8, blurred until you download",
+  blurredLabel: "The other sections, blurred until you download",
   watermark: "PREVIEW",
-  blurredNote: "Pages 2–8 are shown blurred, with example data. Yours hold your own answers.",
+  blurredNote: "The other sections are shown blurred, with example data. Yours hold your own answers.",
   valueStack: RED_FOLDER_VALUE_STACK,
   backToEdit: "Back to edit your folder",
   iceLabel: "Your ICE card, from your answers",
-  iceCaption: "One of your 3 ICE cards (page 8), with your answers.",
-  pagesTitle: "Your 8 pages",
+  iceCaption: "One of your ICE cards (one per person), with your answers.",
+  pagesTitle: "What's inside",
+  /** The real length of this household's PDF, counted by building it on this device. */
+  pageCount: (n: number | null) => (n ? `Your Red Folder: ${n} printable pages` : "Counting your pages on this device…"),
   /** C15f: the checkout panel. True: the folder and the PDF never leave the browser. */
   checkoutLabel: "Checkout",
   once: "once",
   neverUploaded: "Your folder is never uploaded",
-  lockedTag: (n: number) => `Locked · Page ${String(n).padStart(2, "0")}`,
+  lockedTag: (n: number) => `Locked · ${String(n).padStart(2, "0")}`,
   filled: "filled in",
   blankLines: "prints with blank lines to fill in by hand",
 };
@@ -158,7 +175,7 @@ export const DOWNLOAD = {
   open: "Open the PDF",
   failed: "The PDF could not be made in this browser. Try again, or open this page in Safari or Chrome.",
   retry: "Try again",
-  printTip: "Print all 8 pages. Pages 7 and 8 are the fridge sheet and the cut-out kit.",
+  printTip: "Print every page. The last two bonus sheets are the fridge sheet and the cut-out kit.",
   onDevice: "Made on this device from your answers. Nothing was sent to us.",
   noFolder: "Your answers are not on this device. They stay where you typed them. Fill in your folder here, then download it.",
   noFolderCta: "Fill in my Red Folder",
@@ -217,21 +234,21 @@ export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | 
       return {
         eyebrow: "For babysitters, grandparents and paramedics.",
         h1: "The one sheet on your fridge that tells anyone what to do.",
-        sub: `Answer a few questions and print a fridge sheet a babysitter can read to a paramedic in 10 seconds: your address, ${market.emergencyNumber}, allergies, medication and who to call. It comes with the 8-page Red Folder. Works offline. Your answers stay on this device.`,
+        sub: `Answer a few questions and print a fridge sheet a babysitter can read to a paramedic in 10 seconds: your address, ${market.emergencyNumber}, allergies, medication and who to call. It comes with your Red Folder. Works offline. Your answers stay on this device.`,
         subShort: `A fridge sheet a babysitter can read to a paramedic: address, ${market.emergencyNumber}, allergies, medication, who to call.`,
       };
     case "blackout":
       return {
         eyebrow: "No network. Phone dead. Now what?",
         h1: "When the phone is dead, the plan is on paper.",
-        sub: `48 hours without mobile network: who do you call, where do you meet, how much water do you need? Your Red Folder puts it on paper: contacts, meeting points and a 72-hour supply list in ${units}. 8 printable pages in 10 minutes. Works offline.`,
+        sub: `48 hours without mobile network: who do you call, where do you meet, how much water do you need? Your Red Folder puts it on paper: contacts, meeting points and a 72-hour supply list in ${units}. Printable in 10 minutes. Works offline.`,
         subShort: `Contacts, meeting points and a 72-hour list in ${units}, on paper for when the network is down.`,
       };
     case "kit":
       return {
-        eyebrow: "8 printable pages · 10 minutes",
+        eyebrow: "Printable · 10 minutes",
         h1: `Your ${home}'s complete emergency kit, printed in 10 minutes.`,
-        sub: `Household and medical, contacts, Plan A and Plan B, a 72-hour supply list in ${units}, documents, utilities, a fridge sheet, 3 ICE wallet cards and an EVACUATED door sign. Filled in with your answers. Works offline. Your answers stay on this device.`,
+        sub: `Household and medical, contacts, Plan A and Plan B, a 72-hour supply list in ${units}, documents, utilities, a fridge sheet, an ICE wallet card for each person and an EVACUATED door sign. Filled in with your answers. Works offline. Your answers stay on this device.`,
         subShort: `Contacts, medication, plans, a 72-hour list in ${units}, a fridge sheet, ICE cards and a door sign.`,
       };
   }
@@ -245,7 +262,7 @@ export const LANDING = {
   resume: (section: number, total: number) => `Continue my Red Folder (section ${section}/${total})`,
   microcopy: "Free to build and preview. One-time fee only when you download the PDF.",
   trust: ["Works offline", "No account", "Answers stay on your device"],
-  contentsTitle: "Contents · 8 printable pages",
+  contentsTitle: "Contents",
   contents: RED_FOLDER_CONTENTS,
   exampleNote: (family: string) => `Example: the fictional ${family} family. Yours holds your own answers.`,
   howTitle: "How it works",
@@ -255,11 +272,11 @@ export const LANDING = {
       title: "Fill in your Red Folder",
       text: "Contacts, meeting points, where your documents are. We pre-fill the 72-hour supply list for your household size.",
     },
-    { title: "Print it. Put it with your kit.", text: "8 pages that work without power, internet or a charged phone." },
+    { title: "Print it. Put it with your kit.", text: "Paper that works without power, internet or a charged phone." },
   ],
   getTitle: "This is what you get",
   getIntro: (market: Market) =>
-    `The 6-page Red Folder and 2 bonus sheets, on ${market.pdfFormat === "letter" ? "US Letter" : "A4"}, filled in with your answers. Slip it into any ring binder.`,
+    `The Red Folder, sized to your household, and 2 bonus sheets, on ${market.pdfFormat === "letter" ? "US Letter" : "A4"}, filled in with your answers. Slip it into any ring binder.`,
   coverLabel: "The Red Folder",
   coverSub: "Emergency",
   pageCaptions: [
@@ -270,7 +287,7 @@ export const LANDING = {
     "Page 5 — Where the documents are",
     "Page 6 — Water, gas, power, and phone SOS",
     "Bonus 1 — The fridge sheet",
-    "Bonus 2 — 3 ICE cards, door sign, spine label",
+    "Bonus 2 — ICE cards, door sign, spine label",
   ],
   fridgeTest: "The 10-second test: could a babysitter read this to a paramedic?",
   /** 04 (post-launch CRO): free to build, the price is shown on /preview next to the filled-in folder. */
@@ -278,7 +295,7 @@ export const LANDING = {
   includedText:
     "Build and preview your entire Red Folder free — no account, nothing uploaded. One-time payment only when you're ready to download the clean, print-ready PDF. No subscription.",
   priceIncludes: (market: Market) =>
-    `8 printable pages (${market.pdfFormat === "letter" ? "US Letter" : "A4"}): the 6-page Red Folder, a fridge sheet, 3 ICE wallet cards, an EVACUATED door sign and a spine label.`,
+    `A printable PDF (${market.pdfFormat === "letter" ? "US Letter" : "A4"}) sized to your household: the Red Folder, a fridge sheet, an ICE wallet card for each person, an EVACUATED door sign and a spine label.`,
   priceCta: "Start my Red Folder",
   faqTitle: "Questions",
   finalTitle: "10 minutes now, or 10 phone calls when the network is down.",
@@ -286,7 +303,7 @@ export const LANDING = {
   index: {
     problem: "The problem",
     how: "How it works",
-    kit: "Inside the 8-page kit",
+    kit: "Inside the kit",
     included: "What's included",
     faq: "FAQ",
   },
@@ -338,7 +355,7 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
     { q: "Can I update it later?", a: "Yes. Your answers stay on this device; edit and re-download any time." },
     {
       q: "What exactly do I get?",
-      a: `8 printable pages (${paper}): the 6-page Red Folder, a fridge sheet for sitters and paramedics, 3 ICE cards for wallets and bags, an EVACUATED door sign and a spine label. Building and previewing is free; you pay once, only to download. No renewal.`,
+      a: `A printable PDF (${paper}) whose length depends on your household: the Red Folder, a fridge sheet for sitters and paramedics, an ICE card for each person's wallet or bag, an EVACUATED door sign and a spine label. Building and previewing is free; you pay once, only to download. No renewal.`,
     },
     {
       q: "What if the PDF doesn't work or won't print?",

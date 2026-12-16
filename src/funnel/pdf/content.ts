@@ -27,6 +27,9 @@ export const BONUS_SHEETS = [
 
 export const BONUS_TITLES = BONUS_SHEETS.map((s) => s.title);
 
+/** Red Folder v2: the page after the cover, the ten things to fill in first. */
+export const START_HERE = { title: "Start here: 20 minutes", short: "Start here" } as const;
+
 /** Every page of the printed kit, in order: six core pages, then the two bonus sheets. */
 export const ALL_PAGE_TITLES = [...SECTION_TITLES, ...BONUS_TITLES];
 
@@ -39,6 +42,7 @@ const WORDS = {
   homeInsurance: { uk: "Home & contents insurance", us: "Homeowners or renters insurance" },
   doctor: { uk: "GP / Doctor", us: "Doctor / Pediatrician" },
   powerCut: { uk: "Power cut", us: "Power outage" },
+  neighbours: { uk: "Neighbours", us: "Neighbors" },
   fuseBox: { uk: "Fuse box / breaker", us: "Breaker panel / fuse box" },
   smallCash: { uk: "Cash in small notes and coins", us: "Cash in small bills and coins" },
 } as const;
@@ -150,17 +154,35 @@ export const CONTACT_PRESETS = [
   { role: "Spare-key holder nearby", match: /neighbou?r|spare key/i },
 ] as const;
 
-/** Page 3, left: the first minutes when told to leave. */
-export const FIRST_FIVE_MINUTES = [
-  "Account for everyone, and the pets.",
-  "Grab this folder, the go-bag, medication, keys and chargers.",
-  "Shut off utilities only if told to (page 6).",
-  "Lock up. If you split up, leave a note where it can be seen.",
-  "Text your out-of-area contact where you are going.",
-] as const;
+/** Page 3, left: the first minutes when told to leave. Pets are named only when there are any. */
+export function firstFiveMinutes(hasPets: boolean): string[] {
+  return [
+    hasPets ? "Account for everyone, and the pets." : "Account for everyone.",
+    "Grab this folder, the go-bag, medication, keys and chargers.",
+    "Shut off utilities only if told to (section 06).",
+    "Lock up. If you split up, leave a note where it can be seen.",
+    "Text your out-of-area contact where you are going.",
+  ];
+}
 
-/** Page 3, right: what most people get wrong. `ventilation` and `alerts` come from the market. */
-export function shelterRules(market: Market) {
+/** What decides which scenario cards a household gets. */
+export interface ScenarioFacts {
+  hasGas: boolean;
+  homeType: "apartment" | "house" | null;
+}
+
+/**
+ * Page 3, right: short cards for the situations most households meet (P1).
+ * The gas card appears only with gas; the flood card depends on the home.
+ * `ventilation`, `alertSystem` and the gas number come from the market; a
+ * number the market does not list is never printed.
+ */
+export function scenarioCards(market: Market, facts: ScenarioFacts) {
+  const gasLine = market.officialNumbers.find((n) => /gas/i.test(n.label) && n.number);
+  const flood =
+    facts.homeType === "apartment"
+      ? "Stay on your floor or go higher; do not use the lift. Take this folder, medication and chargers with you."
+      : "Move people, medication, this folder and chargers upstairs. Never walk or drive through flood water.";
   return [
     {
       title: word(market, "powerCut"),
@@ -168,25 +190,35 @@ export function shelterRules(market: Market) {
         "Keep the fridge and freezer shut: about 4 hours for the fridge, 24 to 48 hours for a full freezer. " +
         "Unplug sensitive appliances. Never use a barbecue, charcoal or camping stove indoors: carbon monoxide kills.",
     },
+    { title: "Flood", text: flood },
+    ...(facts.hasGas
+      ? [
+          {
+            title: "Smell of gas",
+            text: `No flames, no switches, no doorbell. Open windows and doors, get everyone out, then call ${gasLine ? gasLine.number : "the gas emergency line (section 02)"} from outside.`,
+          },
+        ]
+      : []),
     {
-      title: "Smoke or chemical alert",
+      title: "Smoke or chemical cloud",
       text: `Go in, close windows and doors, switch off ${market.ventilation}. Follow ${market.alertSystem} and a battery radio.`,
     },
     {
+      title: "Payments or internet down",
+      text: "Cards, cash machines and apps may stop working. Use the cash in your kit and the numbers written in this folder.",
+    },
+    {
+      // P0-6: Airplane mode would block the public alert (spec source: Radar on NL-Alert).
       title: "Phone battery",
-      text: "Low Power mode and Airplane mode. Switch on for 2 minutes every hour to read texts and alerts.",
+      text: `Keep one phone on in Low Power mode so ${market.alertSystem} still ${/s$/.test(market.alertSystem) ? "arrive" : "arrives"}. Switch the other phones off and rotate.`,
     },
   ];
 }
 
-/** Page 4: the five groups of the checklist. */
-export const SUPPLY_GROUPS = [
-  "Water & food",
-  "Power, light & radio",
-  "Medical & hygiene",
-  "Tools, warmth & keys",
-  "Pets & special needs",
-] as const;
+/** Page 4: the five groups of the checklist. The fifth names pets only when there are any. */
+export function supplyGroups(hasPets: boolean): string[] {
+  return ["Water & food", "Power, light & radio", "Medical & hygiene", "Tools, warmth & keys", hasPets ? "Pets & special needs" : "Special needs"];
+}
 
 /** Which group each kit item id from the markets goes in. */
 export const SUPPLY_GROUP_OF: Record<string, number> = {
@@ -215,7 +247,7 @@ export const SUPPLY_GROUP_OF: Record<string, number> = {
 };
 
 /** Items that go off: these lines get an expiry date column. */
-export const PERISHABLE = new Set(["water", "food", "light", "medication", "pets", "first-aid"]);
+export const PERISHABLE = new Set(["water", "food", "light", "medication", "pets", "first-aid", "baby"]);
 
 /** Our practical additions to every market's official list (marked * on paper). */
 export const PRACTICAL_EXTRAS = [
@@ -226,7 +258,7 @@ export const PRACTICAL_EXTRAS = [
 ] as const;
 
 /** Page 5: the index of documents, in three groups, in the market's spelling. */
-export function documentGroups(market: Pick<Market, "spelling">) {
+export function documentGroups(market: Pick<Market, "spelling">, hasCar = true) {
   return [
     { title: "Identity", rows: ["Passports / ID cards", word(market, "residence"), word(market, "drivingLicences")] },
     {
@@ -236,7 +268,7 @@ export function documentGroups(market: Pick<Market, "spelling">) {
         "Recent utility bill (proof of residence to re-enter an evacuated area)",
         "Health insurance",
         word(market, "homeInsurance"),
-        "Car and life insurance",
+        hasCar ? "Car and life insurance" : "Life insurance",
       ],
     },
     {
@@ -262,3 +294,45 @@ export const PHONE_SOS = {
     "Add medical information and emergency contacts, and allow them on the lock screen.",
   ],
 } as const;
+
+/**
+ * Page 6: checking that public alerts reach the phone. Menu names change with
+ * the phone and the version, so each line says where to search.
+ */
+export function alertSetup(market: Pick<Market, "alertSystem">) {
+  return {
+    title: `${market.alertSystem} are switched on`.replace(/^(NL-Alert) are/, "$1 is"),
+    iphone: "Settings > Notifications > Government Alerts (at the bottom): turn on Emergency Alerts and Public Safety Alerts.",
+    android: "Settings > Safety & emergency > Wireless emergency alerts (or search Settings for \"emergency alerts\"): turn all alerts on.",
+  };
+}
+
+/**
+ * Page 2: where official information comes from, with the market's own
+ * channels only. The NL siren line is the national advice (government.nl,
+ * "What to do when the public warning siren sounds"; the test is at 12:00 on
+ * the first Monday of the month). Lines with `pen` are written by hand.
+ */
+export function officialInfo(market: Pick<Market, "id" | "alertSystem">): { rows: { label: string; text: string; pen?: boolean }[]; siren: string | null } {
+  const phone = { label: market.alertSystem, text: "A message on your phone, with what to do. Keep one phone on." };
+  if (market.id === "nl") {
+    return {
+      rows: [
+        phone,
+        { label: "Regional radio / TV", text: "The regional public broadcaster: frequency in the box above." },
+        { label: "Safety region", text: "Website of your veiligheidsregio:", pen: true },
+        { label: "Noodsteunpunt", text: "Municipal emergency support point, if phones fail:", pen: true },
+      ],
+      siren: "Siren: go inside, close windows and doors, turn on the regional radio. Test: first Monday of the month at 12:00.",
+    };
+  }
+  return {
+    rows: [
+      phone,
+      { label: "Local radio", text: "The station for official updates:", pen: true },
+      ...(market.id === "us" ? [{ label: "NOAA Weather Radio", text: "Your local NOAA channel:", pen: true }] : []),
+      { label: "Local council website", text: "", pen: true },
+    ].map((r) => (market.id === "us" && r.label === "Local council website" ? { ...r, label: "City or county website" } : r)),
+    siren: null,
+  };
+}

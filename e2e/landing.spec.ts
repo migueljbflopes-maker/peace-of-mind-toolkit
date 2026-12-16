@@ -4,7 +4,7 @@ import { test, expect } from "./fixtures";
 // funnel's resume, skip and endowed-progress touches, and the ICE card shown
 // unblurred on /preview.
 
-const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false };
 const FOLDER = {
   people: [{ name: "Anna de Boer", dateOfBirth: "1990-05-01", allergies: "Latex", medication: "Ventolin inhaler", bloodType: "B-" }],
   localContacts: [{}, {}, {}],
@@ -19,16 +19,17 @@ for (const [path, eyebrow, proof, faqs] of [
   ["/uk", "Be Ready tells you what to prepare. This is the part you fill in.", "beready.campaign.gov.uk", 8],
   ["/us", "Ready.gov says make a plan. This is the plan, filled in for your family.", "ready.gov/kit", 7],
 ] as const) {
-  test(`${path}: its own eyebrow and source, the 8-page contents and ${faqs} questions`, async ({ page }) => {
+  test(`${path}: its own eyebrow and source, the contents (no fixed page count) and ${faqs} questions`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(path);
     const main = page.locator("main");
     await expect(main.getByText(eyebrow)).toBeVisible();
     await expect(main.getByText(proof, { exact: false })).toBeVisible();
-    await expect(main.getByText("Contents · 8 printable pages")).toBeVisible();
+    await expect(main.getByText("Contents", { exact: true })).toBeVisible();
+    await expect(main).not.toContainText(/\b8[- ]page|8 printable pages/);
     await expect(main.locator("ol").first().locator("li")).toHaveCount(8);
     await expect(main.locator("details")).toHaveCount(faqs);
-    await expect(main.getByRole("list", { name: "The 8 printed pages" }).locator("li")).toHaveCount(8);
+    await expect(main.getByRole("list", { name: "The printed sections" }).locator("li")).toHaveCount(8);
   });
 }
 
@@ -87,7 +88,7 @@ test("/preview shows the visitor's own ICE card unblurred and which pages are fi
   await expect(card).toContainText("06 5555 0000");
   await expect(card).toContainText("Anna: Latex, Ventolin inhaler");
   await expect(card).toContainText("112");
-  const pages = page.getByRole("list", { name: "Your 8 pages" }).locator("li");
+  const pages = page.getByRole("list", { name: "What's inside" }).locator("li");
   await expect(pages).toHaveCount(8);
   await expect(pages.nth(0).getByLabel("filled in")).toBeVisible();
   await expect(pages.nth(4).getByLabel("filled in")).toHaveCount(0);

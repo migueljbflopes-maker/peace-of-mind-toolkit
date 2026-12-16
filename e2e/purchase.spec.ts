@@ -9,7 +9,7 @@ import { test, expect } from "./fixtures";
 
 const VERIFY_FN = "**/functions/v1/verify-purchase";
 const TOKEN = "T".repeat(43);
-const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house" };
+const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house", hasGas: true, hasCar: false };
 const FOLDER = {
   people: [{ name: "Anna de Boer", dateOfBirth: "1990-05-01", allergies: "Latex", medication: "Ventolin inhaler", bloodType: "B-" }],
   localContacts: [{}, {}, {}],
@@ -38,7 +38,7 @@ function recordBodies(page: Page): string[] {
   return bodies;
 }
 
-test("after payment, /success verifies the session and saves an 8-page PDF made on this device", async ({ page }) => {
+test("after payment, /success verifies the session and saves the PDF made on this device (11 pages for this household)", async ({ page }) => {
   await withAnswers(page);
   const asked: unknown[] = [];
   await page.route(VERIFY_FN, async (route) => {
@@ -58,7 +58,8 @@ test("after payment, /success verifies the session and saves an 8-page PDF made 
   expect(download.suggestedFilename()).toBe("The-de-Boer-household-Red-Folder.pdf");
   const pdf = readFileSync((await download.path())!).toString("latin1");
   expect(pdf.startsWith("%PDF-")).toBe(true);
-  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(8);
+  // Cover, Start here, 6 core sections, 07 Children & pets, fridge sheet, cut-out kit.
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(11);
 
   await page.getByRole("button", { name: "No" }).first().click();
   await expect(page.getByText("Thanks, noted.")).toBeVisible();
@@ -94,4 +95,26 @@ test("the landing page does not load the PDF code or its fonts", async ({ page }
   await expect(page.getByRole("img", { name: /Page 1 of the Red Folder/ }).first()).toBeVisible();
   const loaded = await page.evaluate((urls) => Promise.all(urls.map((url) => fetch(url).then((r) => r.text()))), scripts);
   for (const source of loaded) expect(source).not.toContain("FolderSans");
+});
+
+test("Red Folder v2: making the PDF asks the network for nothing but this site's own code", async ({ page, baseURL }) => {
+  await withAnswers(page);
+  await page.route(VERIFY_FN, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, purchaseId: "p-2", market: "nl", unlockToken: TOKEN, receiptSent: true }) }),
+  );
+  await page.route("**/rest/v1/**", (route) => route.fulfill({ status: 201, body: "" }));
+  let verified = false;
+  const during: string[] = [];
+  page.on("requestfinished", (r) => {
+    if (r.url().includes("verify-purchase")) verified = true;
+  });
+  page.on("request", (r) => {
+    if (verified) during.push(r.url());
+  });
+  await page.goto("/success?session_id=cs_test_e2e1234567891&m=nl");
+  await expect(page.getByRole("link", { name: "Download my Red Folder (PDF)" })).toBeVisible();
+  // After the purchase is confirmed, the PDF is built here: only static files of this origin may load (the PDF code chunk).
+  const origin = new URL(baseURL!).origin;
+  const foreign = during.filter((u) => !u.startsWith("blob:") && !u.startsWith("data:") && !(u.startsWith(origin) && /\/assets\/[^?]+\.(js|css|woff2?)$/.test(u)));
+  expect(foreign).toEqual([]);
 });

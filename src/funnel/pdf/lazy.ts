@@ -9,3 +9,13 @@ export async function buildRedFolderBlob(input: RedFolderInput): Promise<Blob> {
   const { buildRedFolderPdf } = await import("./redFolderPdf");
   return buildRedFolderPdf(input).output("blob");
 }
+
+/**
+ * The real number of pages of this household's PDF (Red Folder v2: the length
+ * depends on the household). Built here, in this browser, and thrown away;
+ * nothing is sent anywhere.
+ */
+export async function countRedFolderPages(input: RedFolderInput): Promise<number> {
+  const { buildRedFolderPdf } = await import("./redFolderPdf");
+  return buildRedFolderPdf(input).getNumberOfPages();
+}

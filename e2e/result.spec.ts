@@ -14,7 +14,7 @@ async function withCheck(page: Page, check: object) {
   );
 }
 
-const FAMILY = { country: "NL", adults: 2, children: 2, pets: ["dog"], medication: true, home: "apartment" };
+const FAMILY = { country: "NL", adults: 2, children: 2, pets: ["dog"], medication: true, home: "apartment", hasGas: true, hasCar: false };
 
 test("the list is sized to the household, with no email asked first", async ({ page }) => {
   await withCheck(page, FAMILY);

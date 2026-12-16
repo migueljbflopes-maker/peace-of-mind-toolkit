@@ -14,15 +14,17 @@ export const JANSEN_CHECK: HouseholdCheck = {
   pets: ["dog"],
   medication: true,
   home: "house",
+  hasGas: true,
+  hasCar: true,
 };
 
 export const JANSEN_FOLDER: Folder = {
   homeAddress: "Lindengracht 42, 1015 KK Amsterdam",
   people: [
-    { name: "Eva Jansen", dateOfBirth: "1986-04-12", allergies: "Penicillin", medication: "Levothyroxine 75 mcg, one tablet every morning", bloodType: "A+" },
-    { name: "Mark Jansen", dateOfBirth: "1984-09-03", allergies: "None known", medication: "None", bloodType: "O+" },
-    { name: "Sanne Jansen", dateOfBirth: "2015-06-21", allergies: "Peanuts (carries an EpiPen in her school bag)", medication: "EpiPen Jr 0.15 mg if needed", bloodType: "A+" },
-    { name: "Daan Jansen", dateOfBirth: "2019-01-30", allergies: "None known", medication: "None", bloodType: "B+" },
+    { name: "Eva Jansen", dateOfBirth: "1986-04-12", allergies: "Penicillin", medication: "Levothyroxine 75 mcg, one tablet every morning", bloodType: "A+", needs: [] },
+    { name: "Mark Jansen", dateOfBirth: "1984-09-03", allergies: "None known", medication: "None", bloodType: "O+", needs: [] },
+    { name: "Sanne Jansen", dateOfBirth: "2015-06-21", allergies: "Peanuts (carries an EpiPen in her school bag)", medication: "EpiPen Jr 0.15 mg if needed", bloodType: "A+", needs: [] },
+    { name: "Daan Jansen", dateOfBirth: "2019-01-30", allergies: "None known", medication: "None", bloodType: "B+", needs: [] },
   ],
   localContacts: [
     { name: "Ingrid de Vries", phone: "06 1234 5601", relation: "Neighbour, has a spare key" },
@@ -47,5 +49,10 @@ export const JANSEN_FOLDER: Folder = {
     gas: "Next to the meter in the hall cupboard. Lever across the pipe = closed",
     fuseBox: "Meter cupboard by the front door. Main switch on the left",
     notes: "Spare key with Ingrid at number 12. Dog Bram: food in the garage, vet 040 765 4321",
+  },
+  pets: [{ name: "Bram", species: "Dog" }],
+  neighbours: {
+    weCheckOn: [{ name: "Ingrid de Vries", phone: "06 1234 5601", relation: "" }, { name: "", phone: "", relation: "" }],
+    checkOnUs: [{ name: "Ingrid de Vries", phone: "06 1234 5601", relation: "" }, { name: "", phone: "", relation: "" }],
   },
 };

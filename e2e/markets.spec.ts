@@ -4,7 +4,7 @@ import { test, expect } from "./fixtures";
 // from /uk, /us or ?m=, is kept for the visit, and sets the price, the
 // default country, the water unit and the official source.
 
-const CHECK = { adults: 2, children: 2, pets: ["none"], medication: false, home: "house" };
+const CHECK = { adults: 2, children: 2, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false };
 
 test("/uk names no price, and keeps the UK through /start, /result and the pound price on /preview", async ({ page }) => {
   await page.goto("/uk");
@@ -70,13 +70,13 @@ test("the optional home address is saved on this device with the folder", async 
   await page.addInitScript(() =>
     localStorage.setItem(
       "amiready.funnel.check.v1",
-      JSON.stringify({ country: "NL", adults: 1, children: 0, pets: ["none"], medication: false, home: "house" }),
+      JSON.stringify({ country: "NL", adults: 1, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false }),
     ),
   );
   await page.goto("/folder");
   const address = page.getByLabel("Home address (optional)");
   await expect(address).toBeVisible();
-  await expect(page.getByText("Printed on page 1, for whoever calls 112 for you.")).toBeVisible();
+  await expect(page.getByText("Printed on the cover and the fridge sheet, for whoever calls 112 for you.", { exact: false })).toBeVisible();
   await address.fill("Lindengracht 42, Amsterdam");
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("amiready.funnel.folder.v1") ?? "{}").homeAddress))

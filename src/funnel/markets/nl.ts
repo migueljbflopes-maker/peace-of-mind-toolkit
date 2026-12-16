@@ -38,6 +38,16 @@ export const nl: Market = {
       href: "https://english.denkvooruit.nl/prepare-yourself/putting-together-an-emergency-kit",
     },
   ],
+  // Rijksoverheid, "Wat zit er in een noodpakket?" (checked 2026-12-16, page modified 2026-09-23):
+  // 70 euro per adult and 30 euro per child, in small notes and coins.
+  cashAdvice: {
+    perAdult: 70,
+    perChild: 30,
+    source: {
+      label: "Rijksoverheid: Wat zit er in een noodpakket?",
+      href: "https://www.rijksoverheid.nl/onderwerpen/veiligheidsregios-en-crisisbeheersing/vraag-en-antwoord/wat-zit-er-in-een-noodpakket",
+    },
+  },
   kitItems: [
     { id: "light", item: "A torch, a charged power bank and spare batteries" },
     { id: "papers", item: "Copies of ID documents and a list of important phone numbers" },
@@ -56,8 +66,8 @@ export const nl: Market = {
     eyebrow: "The 72-hour booklet told you what to prepare. This is the part you fill in.",
     h1: "Your household's emergency plan, on paper, in 10 minutes.",
     sub:
-      "Answer a few questions. Get an 8-page printable pack in English: your Red Folder with contacts, medication, meeting points and a 72-hour supply list in litres, plus a fridge sheet, 3 ICE wallet cards and an EVACUATED door sign. Works offline. Your answers stay on this device.",
-    subShort: "8 printable pages: contacts, medication, meeting points and a 72-hour list in litres. Works offline.",
+      "Answer a few questions. Get a printable pack in English: your Red Folder with contacts, medication, meeting points and a 72-hour supply list in litres, plus a fridge sheet, an ICE wallet card for each person and an EVACUATED door sign. Works offline. Your answers stay on this device.",
+    subShort: "Printable: contacts, medication, meeting points and a 72-hour list in litres. Works offline.",
     proof:
       "Based on the Dutch government's 72-hour advice (english.denkvooruit.nl) and the EU's call for 72 hours of supplies.",
     problemTitle: "The government told you to prepare for 72 hours. It didn't tell you where to write things down.",

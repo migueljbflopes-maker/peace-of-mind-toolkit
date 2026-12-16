@@ -51,13 +51,20 @@ Gate every route, nav item, pricing line, CTA and copy block that references the
              + email with receipt and unlock link only (never the PDF)
 ```
 
-### 3.1 Household check (`/start`): exactly 6 questions
+### 3.1 Household check (`/start`): exactly 8 questions
 1. Country (select; default NL)
 2. Adults (number)
 3. Children (number)
 4. Pets (none / dog / cat / other)
 5. Does anyone depend on medication or a powered medical device? (yes/no)
 6. Home type (apartment / house)
+7. Is there gas in your home? (yes/no)
+8. Does your household have a car? (yes/no)
+
+Questions 7 and 8: owner decision of 2026-12-16 (Red Folder v2,
+`docs/red-folder-v2-plan.md` V1-3). They switch the gas and car lines of the
+PDF on or off. A check saved with only questions 1 to 6 still builds the PDF
+after purchase, with the gas and car lines printed.
 
 Reuse the existing risk-check components. Set `riskCheckFull=false` to skip the other 8 steps.
 

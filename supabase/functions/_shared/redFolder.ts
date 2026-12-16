@@ -85,7 +85,7 @@ export interface Email {
 /** The company that sells the Red Folder and issues the receipt. */
 export const SELLER = "Shire NL B.V., Netherlands";
 export const SUPPORT_EMAIL = "welcome@am-i-ready.com";
-export const PRODUCT_NAME = "The Red Folder · 8-page printable PDF";
+export const PRODUCT_NAME = "The Red Folder · printable PDF";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -102,9 +102,9 @@ export function amountLine(amount: number, currency: string, amountTax = 0): str
 
 /** The three things to do once the PDF is downloaded. */
 export const NEXT_STEPS = [
-  "Print all 8 pages on A4 or US Letter.",
+  "Print every page on A4 or US Letter.",
   "Put them in a red ring binder.",
-  "Stick page 07 on the fridge and cut out the 3 ICE wallet cards.",
+  "Stick the fridge sheet on the fridge and cut out the ICE wallet cards.",
 ] as const;
 
 /** Durable-medium confirmation of the consent given before payment (CRD art. 8(7)). */

@@ -1,4 +1,4 @@
-import type { Folder } from "../folder";
+import { emptyNeighbours, type Folder } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 
 /**
@@ -13,15 +13,17 @@ export const HUGHES_CHECK: HouseholdCheck = {
   pets: ["dog"],
   medication: true,
   home: "house",
+  hasGas: true,
+  hasCar: true,
 };
 
 export const HUGHES_FOLDER: Folder = {
   homeAddress: "27 Ashworth Grove, Headingley, Leeds LS6 3QT",
   people: [
-    { name: "Tom Hughes", dateOfBirth: "1984-03-11", allergies: "Penicillin", medication: "Sertraline 50 mg, once a day", bloodType: "B+" },
-    { name: "Priya Hughes", dateOfBirth: "1986-09-24", allergies: "None known", medication: "Levothyroxine 75 mcg, before breakfast", bloodType: "O+" },
-    { name: "Isla Hughes", dateOfBirth: "2015-05-30", allergies: "Peanuts (EpiPen in her school bag)", medication: "EpiPen Junior 0.15 mg if exposed", bloodType: "O+" },
-    { name: "Alfie Hughes", dateOfBirth: "2019-12-04", allergies: "None", medication: "None", bloodType: "B+" },
+    { name: "Tom Hughes", dateOfBirth: "1984-03-11", allergies: "Penicillin", medication: "Sertraline 50 mg, once a day", bloodType: "B+", needs: [] },
+    { name: "Priya Hughes", dateOfBirth: "1986-09-24", allergies: "None known", medication: "Levothyroxine 75 mcg, before breakfast", bloodType: "O+", needs: [] },
+    { name: "Isla Hughes", dateOfBirth: "2015-05-30", allergies: "Peanuts (EpiPen in her school bag)", medication: "EpiPen Junior 0.15 mg if exposed", bloodType: "O+", needs: [] },
+    { name: "Alfie Hughes", dateOfBirth: "2019-12-04", allergies: "None", medication: "None", bloodType: "B+", needs: [] },
   ],
   localContacts: [
     { name: "Janet Clarke", phone: "07700 900241", relation: "Neighbour at no. 29, has a spare key" },
@@ -47,4 +49,6 @@ export const HUGHES_FOLDER: Folder = {
     fuseBox: "Consumer unit in the under-stairs cupboard. Main switch on the left",
     notes: "Dog Biscuit: food in the utility room, vet 0113 496 0855. Boiler reset button under the front panel",
   },
+  pets: [],
+  neighbours: emptyNeighbours(),
 };

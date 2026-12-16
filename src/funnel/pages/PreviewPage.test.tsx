@@ -20,7 +20,7 @@ vi.mock("../leads", () => ({
   },
   verifyPurchase: async () => server.owned,
 }));
-vi.mock("../pdf/lazy", () => ({ buildRedFolderBlob: async () => new Blob(["%PDF"]) }));
+vi.mock("../pdf/lazy", () => ({ buildRedFolderBlob: async () => new Blob(["%PDF"]), countRedFolderPages: async () => 11 }));
 vi.mock("@/components/Navbar", () => ({ default: () => null }));
 
 import PreviewPage from "./PreviewPage";
