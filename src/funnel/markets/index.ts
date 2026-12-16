@@ -19,7 +19,10 @@ export function isMarketId(value: unknown): value is MarketId {
 
 /**
  * Which market a URL belongs to, most specific first:
- * 1. the landing path, /uk or /us (and anything under them);
+ * 1. the landing path: /uk or /us (and anything under them), and / itself,
+ *    which is always the Netherlands. A landing URL shows one market only,
+ *    whatever was visited before in the tab, so the page a search engine
+ *    indexes at / is the page a visitor gets there (SEO_MASTERPLAN S1.2);
  * 2. ?m=uk|us|nl on any page, so an ad can link straight to /start;
  * 3. the market remembered earlier in this tab;
  * 4. the Netherlands.
@@ -27,6 +30,7 @@ export function isMarketId(value: unknown): value is MarketId {
 export function resolveMarket(pathname: string, search: string, stored: string | null): MarketId {
   const segment = pathname.split("/")[1]?.toLowerCase();
   if (segment === "uk" || segment === "us") return segment;
+  if (pathname === "/" || pathname === "") return "nl";
   const param = new URLSearchParams(search).get("m")?.toLowerCase();
   if (isMarketId(param)) return param;
   if (isMarketId(stored)) return stored;
