@@ -6,6 +6,7 @@ import { MARKETS } from "../markets/registry";
 import { householdCapabilities, type HouseholdCapabilities } from "../capabilities";
 import type { Market } from "../markets/types";
 import { NL, type BilingualString } from "./i18n/nl";
+import { recordDrawing, type Recording } from "./record";
 import { LOCAL_DATA_CHECKED, regionForPostcode, type SafetyRegion } from "../data/nl/regions";
 import {
   COLOR,
@@ -2072,9 +2073,27 @@ function pageEight(c: Ctx) {
  * allergies, medication, health, documents or accounts: those stay pen only.
  */
 export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: boolean; fillable?: boolean } = {}): jsPDF {
+  return build(input, options).doc;
+}
+
+export interface BuildOptions {
+  compress?: boolean;
+  fillable?: boolean;
+  /**
+   * /preview only: a diagonal "PREVIEW" mark across every page, drawn last.
+   * The PDF the buyer downloads (lazy.ts, buildRedFolderBlob) never sets it.
+   */
+  previewWatermark?: boolean;
+}
+
+/** The mark /preview draws across every page. */
+export const PREVIEW_WATERMARK = "PREVIEW · PAY TO DOWNLOAD CLEAN PRINT PDF";
+
+function build(input: RedFolderInput, options: BuildOptions & { record?: boolean } = {}) {
   const market = input.market ?? MARKETS.nl;
   const doc = new jsPDF({ unit: "mm", format: market.pdfFormat, compress: options.compress ?? true });
   registerFonts(doc);
+  const finish = options.record ? recordDrawing(doc) : null;
   const household = householdName(input.folder.people[0]?.name ?? "");
   doc.setProperties({ title: `The Red Folder · ${household}`, creator: "am-i-ready.com" });
   const c: Ctx = {
@@ -2107,5 +2126,65 @@ export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: b
   pageLabels(c);
   for (const draw of c.later) draw();
   footers(c);
-  return doc;
+  if (options.previewWatermark) watermark(c);
+  return { doc, c, recording: finish?.() ?? null };
+}
+
+/** Light grey, diagonal, twice per page: readable, and in the way of a clean print. */
+function watermark(c: Ctx) {
+  const { doc, f } = c;
+  for (let page = 1; page <= doc.getNumberOfPages(); page++) {
+    doc.setPage(page);
+    for (const at of [0.36, 0.74]) {
+      text(doc, PREVIEW_WATERMARK, f.width / 2 - 70, f.height * at + 40, { face: "sansBold", size: 17, color: [176, 176, 182], angle: 35, charSpace: 0.6 });
+    }
+  }
+}
+
+// ---- the page plan (/preview) -------------------------------------------------------
+
+export type PlannedKind = "cover" | "start" | "core" | "modules" | "fridge" | "cutout";
+
+export interface PlannedPage {
+  /** 1-based, as printed. */
+  n: number;
+  kind: PlannedKind;
+  /** "01" … "07", "B1", "B2" or "" for the cover. */
+  badge: string;
+  title: string;
+  continued: boolean;
+}
+
+export interface PagePlan {
+  pages: PlannedPage[];
+  /** Pages of the six core sections, continuations included. */
+  corePages: number;
+  /** Section 07's title ("Children & pets"), or "" when the household needs no module. */
+  modules: string;
+  iceCards: number;
+}
+
+function planOf(c: Ctx): PagePlan {
+  const pages = c.pages.map((m, i): PlannedPage => {
+    const section = m?.section ?? COVER;
+    const kind: PlannedKind =
+      section === COVER ? "cover" : section === START ? "start" : section === MODULES ? "modules" : section === FRIDGE ? "fridge" : section === CUT_OUT ? "cutout" : "core";
+    const t = section === COVER ? { badge: "", title: "Cover" } : sectionTitle(c, section);
+    return { n: i + 1, kind, badge: t.badge, title: t.title, continued: !!m?.continued };
+  });
+  return { pages, corePages: pages.filter((p) => p.kind === "core").length, modules: modulesTitle(c), iceCards: cardRects(c.doc).length };
+}
+
+/** This household's real pages, as the PDF lays them out (built here and thrown away). */
+export function planPages(input: RedFolderInput): PagePlan {
+  return planOf(build(input, { compress: false, fillable: false }).c);
+}
+
+/**
+ * /preview: the household's real pages as drawing operations, with the
+ * PREVIEW mark, and their plan. Nothing here can be saved as a PDF.
+ */
+export function buildRedFolderPreview(input: RedFolderInput): { recording: Recording; plan: PagePlan } {
+  const { c, recording } = build(input, { compress: false, fillable: false, previewWatermark: true, record: true });
+  return { recording: recording!, plan: planOf(c) };
 }

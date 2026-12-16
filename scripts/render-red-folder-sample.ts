@@ -4,6 +4,7 @@
 // --market=nl|uk|us. Usage:
 //   npx vite-node scripts/render-red-folder-sample.ts [out.pdf] [--smith|--hughes]
 //   npx vite-node scripts/render-red-folder-sample.ts out.pdf --fixture=B --market=us
+// --watermark adds the PREVIEW mark that /preview paints (scripts/preview-goldens.mjs).
 import { writeFileSync } from "node:fs";
 import { buildRedFolderPdf } from "../src/funnel/pdf/redFolderPdf";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "../src/funnel/pdf/jansenFixture";
@@ -28,6 +29,7 @@ const doc = buildRedFolderPdf(
     : family === "hughes"
       ? { folder: HUGHES_FOLDER, check: HUGHES_CHECK, market: MARKETS.uk, updatedAt }
       : { folder: JANSEN_FOLDER, check: JANSEN_CHECK, market: MARKETS.nl, updatedAt },
+  { previewWatermark: args.includes("--watermark") },
 );
 writeFileSync(out, Buffer.from(doc.output("arraybuffer")));
 console.log(`${out}: ${doc.getNumberOfPages()} pages`);

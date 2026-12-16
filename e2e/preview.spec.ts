@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
-// Conversion sprint C9 (docs/BOARD_DECISIONS.md 3.4): page 1 drawn from the
-// visitor's own answers, the other sections blurred with PREVIEW, the €29 checkout,
-// and no builder data in the request that opens it.
+// Conversion sprint C9 (docs/BOARD_DECISIONS.md 3.4), value showcase of
+// 2026-12-16: every page of the visitor's own PDF, painted on this device with
+// a PREVIEW mark (e2e/preview-fidelity.spec.ts checks it against the real PDF),
+// the €29 checkout, and no builder data in the request that opens it.
 
 const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false };
 const FOLDER = {
@@ -30,27 +31,47 @@ async function withAnswers(page: Page, folder: object | null = FOLDER) {
 
 const CHECKOUT_FN = "**/functions/v1/create-red-folder-checkout";
 
-test("page 1 shows the visitor's own answers; the other sections are blurred previews; the real page total is shown", async ({ page }) => {
+test("every real page of the visitor's folder is shown, watermarked, opening on the fridge sheet; the buy box lists what this PDF holds", async ({ page }) => {
   await withAnswers(page);
   await page.goto("/preview");
 
   await expect(page.getByRole("heading", { name: "Your Red Folder is ready." })).toBeVisible();
   await expect(page.getByText("Download the clean, printable PDF for €29 — once.").locator("visible=true")).toBeVisible();
   await expect(page.getByText(/no questions/i)).toHaveCount(0);
-  await expect(page.getByText("One payment. No subscription.")).toBeVisible();
 
-  const pageOne = page.getByRole("article", { name: "Page 1 of your Red Folder" });
-  for (const text of ["Anna de Boer", "DOB 1990-05-01", "Latex", "Ventolin inhaler", "BLOOD B-", "Kim Smit", "06 5555 0000", "The church on the square", "112", "The de Boer household"]) {
-    await expect(pageOne, text).toContainText(text);
-  }
+  // The viewer: the household's own pages, laid out by the PDF code, opening on the fridge sheet.
+  const viewer = page.getByRole("region", { name: "Your Red Folder, page by page" });
+  await expect(viewer.getByRole("tab", { name: "Fridge sheet" })).toHaveAttribute("aria-selected", "true");
+  const shown = viewer.getByTestId("showcase-page");
+  await expect(shown.locator("canvas")).toBeVisible();
+  const total = Number((await viewer.getByText(/^Page \d+ of \d+$/).textContent())!.match(/of (\d+)/)![1]);
+  await expect(viewer.getByRole("list", { name: "Every page of your Red Folder" }).getByRole("button")).toHaveCount(total);
+  await expect(viewer.getByText(`All ${total} pages`)).toBeVisible();
 
-  const blurred = page.getByRole("list", { name: /The other sections/ }).getByRole("listitem");
-  await expect(blurred).toHaveCount(7);
-  await expect(blurred.first()).toContainText("PREVIEW");
-  await expect(blurred.first().locator("img")).toHaveClass(/blur/);
-  await expect(page.getByText("The other sections are shown blurred, with example data.")).toBeVisible();
-  // V1-7: the total is this household's own, counted by building the PDF in the browser.
-  await expect(page.getByTestId("page-count")).toHaveText(/^Your Red Folder: \d+ printable pages$/);
+  // Tabs jump to the pages people pay for; arrows walk the rest.
+  await viewer.getByRole("tab", { name: "Plans & 72-hour kit" }).click();
+  await expect(viewer.getByText(/^03 · Plan A, Plan B/)).toBeVisible();
+  await viewer.getByRole("tab", { name: "ICE cards & door sign" }).click();
+  await expect(viewer.getByText(/^B2 · Cut-out kit/)).toBeVisible();
+  await viewer.getByRole("button", { name: "Page 1: Cover" }).click();
+  await expect(shown).toHaveAttribute("data-page", "1");
+  await expect(viewer.getByRole("button", { name: "Previous page" })).toBeDisabled();
+  await viewer.getByRole("button", { name: "Next page" }).click();
+  await expect(shown).toHaveAttribute("data-page", "2");
+
+  // Not a printable copy: no right-click menu target, the plain detail pages softened at the bottom.
+  await viewer.getByRole("button", { name: /^Page 3: 01 · / }).click();
+  await expect(viewer.getByTestId("softened")).toBeVisible();
+  await viewer.getByRole("tab", { name: "Fridge sheet" }).click();
+  await expect(viewer.getByTestId("softened")).toHaveCount(0);
+
+  // The buy box: the real page total and contents, and the three assurances.
+  await expect(page.getByTestId("page-count")).toHaveText(`Your ${total}-page print-ready PDF includes:`);
+  const includes = page.getByRole("list", { name: "What your PDF includes" });
+  await expect(includes).toContainText("Fridge responder sheet, Dutch & English");
+  await expect(includes).toContainText("cut-out ICE wallet cards");
+  const assurances = page.getByRole("list", { name: "Before you pay" }).getByRole("listitem");
+  await expect(assurances).toHaveText(["One-time payment · No subscription", "Free edits & re-downloads for 30 days", "Built on this device · Your folder is never uploaded"]);
 });
 
 test("the payment button asks for a checkout in the visitor's market, with the price shown and no builder data", async ({ page }) => {
@@ -101,8 +122,8 @@ test("EU digital content: the payment page opens only after the immediate-delive
 test("back from Stripe without paying: nothing charged, folder still here", async ({ page }) => {
   await withAnswers(page);
   await page.goto("/preview?checkout=cancelled");
-  await expect(page.getByRole("status")).toContainText("Nothing was charged");
-  await expect(page.getByRole("article", { name: "Page 1 of your Red Folder" })).toContainText("Anna de Boer");
+  await expect(page.getByRole("status").filter({ hasText: "You left the payment page" })).toContainText("Nothing was charged");
+  await expect(page.getByTestId("showcase-page").locator("canvas")).toBeVisible();
 });
 
 test("without a folder, /preview sends the visitor to the builder", async ({ page }) => {
