@@ -18,7 +18,8 @@ export function renderFixture(input: RedFolderInput) {
   const log = textLog(doc);
   const pages = doc.getNumberOfPages();
   const page = (n: number) => log.filter((l) => l.page === n).map((l) => l.text).join(" ");
-  return { doc, log, pages, page, all: log.map((l) => l.text).join("\n") };
+  // `flat`: wrapped lines joined with a space, so a sentence reads whole.
+  return { doc, log, pages, page, all: log.map((l) => l.text).join("\n"), flat: log.map((l) => l.text).join(" ") };
 }
 
 /** Every fixture in every market: 12 cases. */

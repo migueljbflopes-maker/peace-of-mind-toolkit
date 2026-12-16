@@ -40,9 +40,9 @@ describe("filledPages", () => {
 });
 
 describe("the Hughes family (UK fixture)", () => {
-  it("prints 8 A4 pages with 999 and British numbers", () => {
+  it("prints 9 A4 pages (four people: the ICE cards take their own page, P0-5) with 999 and British numbers", () => {
     const doc = buildRedFolderPdf({ folder: HUGHES_FOLDER, check: HUGHES_CHECK, market: MARKETS.uk, updatedAt: new Date("2026-12-15T12:00:00Z") });
-    expect(doc.getNumberOfPages()).toBe(8);
+    expect(doc.getNumberOfPages()).toBe(9);
     const text = textLog(doc).map((l) => l.text).join(" ");
     expect(text).toContain("999");
     expect(text).toContain("07700 900517");

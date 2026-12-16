@@ -150,14 +150,16 @@ export const CONTACT_PRESETS = [
   { role: "Spare-key holder nearby", match: /neighbou?r|spare key/i },
 ] as const;
 
-/** Page 3, left: the first minutes when told to leave. */
-export const FIRST_FIVE_MINUTES = [
-  "Account for everyone, and the pets.",
-  "Grab this folder, the go-bag, medication, keys and chargers.",
-  "Shut off utilities only if told to (page 6).",
-  "Lock up. If you split up, leave a note where it can be seen.",
-  "Text your out-of-area contact where you are going.",
-] as const;
+/** Page 3, left: the first minutes when told to leave. Pets are named only when there are any. */
+export function firstFiveMinutes(hasPets: boolean): string[] {
+  return [
+    hasPets ? "Account for everyone, and the pets." : "Account for everyone.",
+    "Grab this folder, the go-bag, medication, keys and chargers.",
+    "Shut off utilities only if told to (page 6).",
+    "Lock up. If you split up, leave a note where it can be seen.",
+    "Text your out-of-area contact where you are going.",
+  ];
+}
 
 /** Page 3, right: what most people get wrong. `ventilation` and `alerts` come from the market. */
 export function shelterRules(market: Market) {
@@ -173,20 +175,17 @@ export function shelterRules(market: Market) {
       text: `Go in, close windows and doors, switch off ${market.ventilation}. Follow ${market.alertSystem} and a battery radio.`,
     },
     {
+      // P0-6: Airplane mode would block the public alert (spec source: Radar on NL-Alert).
       title: "Phone battery",
-      text: "Low Power mode and Airplane mode. Switch on for 2 minutes every hour to read texts and alerts.",
+      text: `Keep one phone on in Low Power mode so ${market.alertSystem} still ${/s$/.test(market.alertSystem) ? "arrive" : "arrives"}. Switch the other phones off and rotate.`,
     },
   ];
 }
 
-/** Page 4: the five groups of the checklist. */
-export const SUPPLY_GROUPS = [
-  "Water & food",
-  "Power, light & radio",
-  "Medical & hygiene",
-  "Tools, warmth & keys",
-  "Pets & special needs",
-] as const;
+/** Page 4: the five groups of the checklist. The fifth names pets only when there are any. */
+export function supplyGroups(hasPets: boolean): string[] {
+  return ["Water & food", "Power, light & radio", "Medical & hygiene", "Tools, warmth & keys", hasPets ? "Pets & special needs" : "Special needs"];
+}
 
 /** Which group each kit item id from the markets goes in. */
 export const SUPPLY_GROUP_OF: Record<string, number> = {
