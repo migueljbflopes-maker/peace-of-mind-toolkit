@@ -25,6 +25,9 @@ for (const guide of GUIDES) {
       utm_medium: "guide",
       utm_campaign: guide.slug,
     });
+    // No horizontal scroll on a phone (docs/DESIGN_SYSTEM.md 6): wide tables scroll inside their box.
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     // Nav stays minimal: no guide in it.
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: guide.label })).toHaveCount(0);
   });

@@ -195,7 +195,7 @@ function GuideSectionView({ n, id, title, children }: { n: number; id: string; t
           <SectionIndex n={n} label={title} />
           <h2 className="mt-5 text-[24px] font-semibold leading-[1.15] tracking-[-0.015em] md:text-[30px]">{title}</h2>
         </div>
-        <div className="space-y-6 md:col-span-8 md:pt-[52px]">{children}</div>
+        <div className="min-w-0 space-y-6 md:col-span-8 md:pt-[52px]">{children}</div>
       </div>
     </section>
   );
