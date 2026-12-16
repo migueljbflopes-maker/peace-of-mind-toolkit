@@ -13,7 +13,7 @@ const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
 export const START = {
   title: "Household check",
-  intro: "Six quick questions. Your answers stay on this device.",
+  intro: "Eight quick questions. Your answers stay on this device.",
   back: "Back",
   next: "Continue",
   finish: "See my supply list",
