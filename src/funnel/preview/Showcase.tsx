@@ -64,7 +64,11 @@ export default function Showcase({
   useEffect(() => {
     let live = true;
     loadPdfFonts()
-      .then(() => buildRedFolderPreview({ folder, check, market, updatedAt }))
+      .then(() => {
+        // A browser that blocks canvas drawing (some privacy settings) gets the HTML page 1 instead.
+        if (!document.createElement("canvas").getContext("2d")) throw new Error("no 2D canvas");
+        return buildRedFolderPreview({ folder, check, market, updatedAt });
+      })
       .then((result) => {
         if (!live) return;
         setBuilt(result);

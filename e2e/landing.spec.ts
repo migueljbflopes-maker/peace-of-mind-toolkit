@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
 // C13 (launch spec, docs/DESIGN_SYSTEM.md): the market landing pages, the
@@ -74,7 +75,7 @@ test("/folder: skipping a section moves on, and Next stays on screen on a phone"
   await expect(page.getByText("Section 2/5", { exact: true })).toBeVisible();
 });
 
-test("/preview shows the visitor's own ICE card unblurred and which pages are filled in", async ({ page }) => {
+async function withPreviewAnswers(page: Page) {
   await page.addInitScript(
     ([check, folder]) => {
       localStorage.setItem("amiready.funnel.check.v1", check);
@@ -82,14 +83,30 @@ test("/preview shows the visitor's own ICE card unblurred and which pages are fi
     },
     [JSON.stringify(CHECK), JSON.stringify(FOLDER)] as const,
   );
+}
+
+test("/preview shows the visitor's own ICE cards sharp, on the real cut-out page, and counts them", async ({ page }) => {
+  await withPreviewAnswers(page);
+  await page.goto("/preview");
+  await page.getByRole("tab", { name: "ICE cards & door sign" }).click();
+  await expect(page.getByText(/^B2 · Cut-out kit/)).toBeVisible();
+  await expect(page.getByTestId("showcase-page").locator("canvas")).toBeVisible();
+  await expect(page.getByTestId("softened")).toHaveCount(0);
+  // The count is the PDF's own card outlines; the words on them are the PDF's own (src/funnel/pdf/preview.test.ts).
+  await expect(page.getByRole("list", { name: "What your PDF includes" })).toContainText("3 cut-out ICE wallet cards");
+});
+
+test("/preview, where the pages cannot be painted, still shows page 1 and the visitor's own ICE card", async ({ page }) => {
+  await withPreviewAnswers(page);
+  await page.addInitScript(() => {
+    // Canvas drawing blocked (as some privacy settings do): the viewer gives up and the HTML fallback shows.
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
   await page.goto("/preview");
   const card = page.getByLabel("Your ICE card, from your answers");
   await expect(card).toContainText("Kim Smit");
   await expect(card).toContainText("06 5555 0000");
   await expect(card).toContainText("Anna: Latex, Ventolin inhaler");
   await expect(card).toContainText("112");
-  const pages = page.getByRole("list", { name: "What's inside" }).locator("li");
-  await expect(pages).toHaveCount(8);
-  await expect(pages.nth(0).getByLabel("filled in")).toBeVisible();
-  await expect(pages.nth(4).getByLabel("filled in")).toHaveCount(0);
+  await expect(page.getByText("Page 1, with your answers.")).toBeVisible();
 });
