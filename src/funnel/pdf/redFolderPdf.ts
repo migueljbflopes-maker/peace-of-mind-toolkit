@@ -5,6 +5,7 @@ import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, supplyList, waterTotal }
 import { MARKETS } from "../markets/registry";
 import { householdCapabilities, type HouseholdCapabilities } from "../capabilities";
 import type { Market } from "../markets/types";
+import { NL, type BilingualString } from "./i18n/nl";
 import {
   COLOR,
   band,
@@ -1416,6 +1417,11 @@ function blockHead(c: Ctx, title: string, note = "") {
   c.y += 7;
 }
 
+/** The Dutch of a piece someone else reads, in the Netherlands only (P2); null elsewhere. */
+function nl(c: Ctx, key: keyof typeof NL): BilingualString | null {
+  return c.market.id === "nl" ? NL[key] : null;
+}
+
 /** An allergy or medication cell in the snapshot table. Returns its height. */
 function alertCell(c: Ctx, value: string, x: number, y: number, w: number, draw = true): number {
   const { doc } = c;
@@ -1479,11 +1485,35 @@ function pageSeven(c: Ctx) {
   // Medical snapshot.
   // P0-2: the legend only explains a red bar that is on the sheet.
   const anyAlert = folder.people.some((p) => isAlert(p.allergies) || isAlert(p.medication));
-  blockHead(c, "Household medical snapshot", anyAlert ? "Red bar: a real allergy or medication" : "");
+  const note = anyAlert ? "Red bar: a real allergy or medication" : "";
+  const head = nl(c, "fridgeHeader");
+  if (head) {
+    // NL: read by responders, so Dutch first and larger, English after it (P2).
+    rule(doc, X(c), f.right, c.y, "strong");
+    text(doc, head.nl, X(c), c.y + 5.4, { face: "sansBold", size: 11, charSpace: 0.2 });
+    setType(doc, "sansBold", 11);
+    const after = X(c) + doc.getTextWidth(head.nl) + head.nl.length * 0.2 + 3;
+    caps(doc, head.en, after, c.y + 5.4);
+    if (note) text(doc, note, f.right, c.y + 5.4, { size: 8, color: COLOR.ink2, align: "right" });
+    c.y += 8.4;
+  } else blockHead(c, "Household medical snapshot", note);
   const w = W(c);
-  const cols = [0, w * 0.25, w * 0.38, w * 0.47, w * 0.735];
-  ["Name", "Date of birth", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => caps(doc, h, X(c) + cols[i], c.y + 1.6));
-  c.y += 3.6;
+  // NL: "Geboortedatum" is wider than "Date of birth", so the name column gives way.
+  const cols = c.market.id === "nl" ? [0, w * 0.22, w * 0.37, w * 0.46, w * 0.735] : [0, w * 0.25, w * 0.38, w * 0.47, w * 0.735];
+  const colNl = [nl(c, "colName"), nl(c, "colDateOfBirth"), null, nl(c, "colAllergies"), nl(c, "colMedication")];
+  if (c.market.id === "nl") {
+    ["Name", "Date of birth", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => {
+      const d = colNl[i];
+      if (d) {
+        text(doc, d.nl, X(c) + cols[i], c.y + 1.6, { face: "sansSemi", size: 9 });
+        text(doc, d.en, X(c) + cols[i], c.y + 5.2, { size: 8, color: COLOR.ink2 });
+      } else caps(doc, h, X(c) + cols[i], c.y + 1.6);
+    });
+    c.y += 7.2;
+  } else {
+    ["Name", "Date of birth", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => caps(doc, h, X(c) + cols[i], c.y + 1.6));
+    c.y += 3.6;
+  }
   rule(doc, X(c), f.right, c.y);
   // P0-1: one row per person in the household, named or "Person N", then a visitor row.
   const people = [...folder.people.map((p, i) => ({ p, i })), null];
@@ -1656,49 +1686,92 @@ function iceCard(c: Ctx, x: number, y: number, person: Person | null, index: num
   doc.rect(x, y, CARD_W, 1.4, "F");
   caps(doc, "ICE · Emergency card", ix, y + 6.4, { color: COLOR.ink, size: 8 });
 
+  // NL (P2): Dutch labels first, English after them or on the next line. `o` is how far that pushes
+  // the rest of the card down; the room between the alerts and the emergency number absorbs it.
+  let o = 0;
+  const label = (d: BilingualString | null, en: string, baseline: number) => {
+    if (!d) {
+      caps(doc, en, ix, baseline, { size: 8 });
+      return;
+    }
+    text(doc, d.nl, ix, baseline, { face: "sansSemi", size: 8.6 });
+    setType(doc, "sansSemi", 8.6);
+    const nlW = doc.getTextWidth(d.nl);
+    setType(doc, "sans", 8);
+    if (nlW + 2 + doc.getTextWidth(d.en) <= iw) text(doc, d.en, ix + iw, baseline, { size: 8, color: COLOR.ink2, align: "right" });
+    else {
+      text(doc, d.en, ix, baseline + 3.4, { size: 8, color: COLOR.ink2 });
+      o += 3.4;
+    }
+  };
+
   const name = person?.name.trim() ?? "";
   if (name) {
     text(doc, wrap(doc, name, iw, "sansBold", 9)[0], ix, y + 11.4, { face: "sansBold", size: 9 });
+  } else if (nl(c, "colName")) {
+    text(doc, `${NL.colName.nl} / ${NL.colName.en}`, ix, y + 11.4, { size: 8, color: COLOR.ink2 });
+    penLine(doc, ix + 18, y + 11.6, iw - 18, { onCard: true });
   } else {
     caps(doc, "Name", ix, y + 11.4, { size: 8 });
     penLine(doc, ix + 9, y + 11.6, iw - 9, { onCard: true });
   }
   const dob = person?.dateOfBirth ?? "";
-  text(doc, `DOB ${dob || "____-__-__"}`, ix, y + 15.4, { face: "mono", size: 8, color: dob ? COLOR.ink : COLOR.ink2 });
+  if (nl(c, "colDateOfBirth")) {
+    text(doc, `${NL.colDateOfBirth.nl} / DOB`, ix, y + 15.4, { size: 8, color: COLOR.ink2 });
+    text(doc, dob || "____-__-__", ix + iw, y + 15.4, { face: "mono", size: 8, color: dob ? COLOR.ink : COLOR.ink2, align: "right" });
+  } else text(doc, `DOB ${dob || "____-__-__"}`, ix, y + 15.4, { face: "mono", size: 8, color: dob ? COLOR.ink : COLOR.ink2 });
   rule(doc, ix, ix + iw, y + 17.4);
 
-  caps(doc, "Call first (out of area)", ix, y + 21.6, { size: 8 });
-  if (away.name.trim() || away.phone.trim()) {
-    text(doc, wrap(doc, away.name.trim() || "—", iw, "sansSemi", 8)[0], ix, y + 25.4, { face: "sansSemi", size: 8 });
-    text(doc, away.phone.trim(), ix, y + 29.2, { face: "monoBold", size: 8 });
+  label(nl(c, "iceContact"), "Call first (out of area)", y + 21.6);
+  setType(doc, "monoBold", 8);
+  const phoneW = doc.getTextWidth(away.phone.trim());
+  setType(doc, "sansSemi", 8);
+  const oneLine = o > 0 && doc.getTextWidth(away.name.trim()) + 3 + phoneW <= iw;
+  if (oneLine) {
+    // NL: the English label took a line; name and phone share one to give it back.
+    text(doc, away.name.trim(), ix, y + o + 25.4, { face: "sansSemi", size: 8 });
+    text(doc, away.phone.trim(), ix + iw, y + o + 25.4, { face: "monoBold", size: 8, align: "right" });
+    o -= 3.8;
+  } else if (away.name.trim() || away.phone.trim()) {
+    text(doc, wrap(doc, away.name.trim() || "—", iw, "sansSemi", 8)[0], ix, y + o + 25.4, { face: "sansSemi", size: 8 });
+    text(doc, away.phone.trim(), ix, y + o + 29.2, { face: "monoBold", size: 8 });
   } else {
-    penLine(doc, ix, y + 25.6, iw, { onCard: true });
-    penLine(doc, ix, y + 29.6, iw, { onCard: true });
+    penLine(doc, ix, y + o + 25.6, iw, { onCard: true });
+    penLine(doc, ix, y + o + 29.6, iw, { onCard: true });
   }
-  caps(doc, "Meeting point", ix, y + 34.4, { size: 8 });
-  if (meet) text(doc, wrap(doc, meet, iw, "sans", 8).slice(0, 2), ix, y + 38, { size: 8 });
+  caps(doc, "Meeting point", ix, y + o + 34.4, { size: 8 });
+  if (meet) text(doc, wrap(doc, meet, iw, "sans", 8).slice(0, 2), ix, y + o + 38, { size: 8 });
   else {
-    penLine(doc, ix, y + 38.4, iw, { onCard: true });
-    penLine(doc, ix, y + 42.4, iw, { onCard: true });
+    penLine(doc, ix, y + o + 38.4, iw, { onCard: true });
+    penLine(doc, ix, y + o + 42.4, iw, { onCard: true });
   }
-  caps(doc, "Allergies / medication", ix, y + 48.4, { size: 8 });
+  if (c.market.id === "nl") {
+    // Two spec strings, one per line: "Allergieën" and "Medicatie en dosering", English after each.
+    label(NL.colAllergies, "Allergies", y + o + 46.4);
+    label(NL.colMedication, "Medication & dose", y + o + 49.8);
+    o += 1.8;
+  } else caps(doc, "Allergies / medication", ix, y + 48.4, { size: 8 });
   if (alerts) {
-    const lines = wrap(doc, alerts, iw - 4, "sansSemi", 8).slice(0, 4);
+    // As many lines as fit above the rule at 66 mm, up to four.
+    const room = Math.max(1, Math.min(4, Math.floor((66 - 1.5 - (52 + o)) / lh(8)) + 1));
+    const all = wrap(doc, alerts, iw - 4, "sansSemi", 8);
+    const lines = all.length > room ? [...all.slice(0, room - 1), `${all[room - 1].replace(/\s*\S*$/, "")}…`] : all;
     fill(doc, COLOR.red);
-    doc.rect(ix, y + 49.6, 0.8, lines.length * lh(8) + 0.2, "F");
-    text(doc, "!", ix + 1.5, y + 52, { face: "sansBold", size: 8 });
-    text(doc, lines, ix + 4, y + 52, { face: "sansSemi", size: 8 });
+    doc.rect(ix, y + o + 49.6, 0.8, lines.length * lh(8) + 0.2, "F");
+    text(doc, "!", ix + 1.5, y + o + 52, { face: "sansBold", size: 8 });
+    text(doc, lines, ix + 4, y + o + 52, { face: "sansSemi", size: 8 });
   } else if (person && (person.allergies.trim() || person.medication.trim())) {
-    text(doc, "None known", ix, y + 52, { size: 8, color: COLOR.ink2 });
+    text(doc, "None known", ix, y + o + 52, { size: 8, color: COLOR.ink2 });
   } else {
-    penLine(doc, ix, y + 52.4, iw, { onCard: true });
-    penLine(doc, ix, y + 56.4, iw, { onCard: true });
+    penLine(doc, ix, y + o + 52.4, iw, { onCard: true });
+    penLine(doc, ix, y + o + 56.4, iw, { onCard: true });
   }
   rule(doc, ix, ix + iw, y + 66);
-  caps(doc, "Emergency", ix, y + 71, { size: 8 });
-  text(doc, c.emergency, ix, y + 78, { face: "monoBold", size: 15, color: COLOR.red });
-  text(doc, String(index + 1), ix + iw, y + 78, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
-  text(doc, wrap(doc, `Paramedic tip: tuck this directly behind your ID or ${word(c.market, "drivingLicences").replace(/s$/, "").toLowerCase()}.`, iw, "sans", 8), ix, y + 81.6, {
+  caps(doc, "Emergency", ix, y + 70.2, { size: 8 });
+  text(doc, c.emergency, ix, y + 76.6, { face: "monoBold", size: 15, color: COLOR.red });
+  text(doc, String(index + 1), ix + iw, y + 76.6, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
+  // Two lines of tip end clear of the card's bottom edge (85.6 mm).
+  text(doc, wrap(doc, `Paramedic tip: tuck this directly behind your ID or ${word(c.market, "drivingLicences").replace(/s$/, "").toLowerCase()}.`, iw, "sans", 8), ix, y + 79.8, {
     size: 8,
     color: COLOR.ink2,
   });
@@ -1709,16 +1782,32 @@ function doorSign(c: Ctx, x: number, y: number, w: number, h: number) {
   dashedBox(doc, x, y, w, h, true);
   const ix = x + 7;
   const iw = w - 14;
+  // At 8 pt the label and the hint no longer share a line: the hint goes under it.
   caps(doc, "Front-door evacuation notice", ix, y + 8, { color: COLOR.ink });
-  text(doc, "Tape to the door or a front window", x + w - 7, y + 8, { size: 8, color: COLOR.ink2, align: "right" });
+  text(doc, "Tape to the door or a front window", ix, y + 11.6, { size: 8, color: COLOR.ink2 });
+  y += 3.6;
+  h -= 3.6;
+  // NL (P2): the notice is read by neighbours and rescuers, so Dutch first and larger, English under it.
+  const title = nl(c, "doorTitle");
+  const big = title?.nl ?? "EVACUATED";
   let size = 44;
   doc.setFont("FolderSans", "bold");
-  while (size > 24 && (doc.setFontSize(size), doc.getTextWidth("EVACUATED")) > iw) size -= 1;
-  text(doc, "EVACUATED", ix, y + 13 + size * 0.36, { face: "sansBold", size, color: COLOR.red });
+  while (size > 24 && (doc.setFontSize(size), doc.getTextWidth(big)) > iw) size -= 1;
+  text(doc, big, ix, y + 13 + size * 0.36, { face: "sansBold", size, color: COLOR.red });
   let cy = y + 13 + size * 0.36 + 12;
-  for (const label of c.cap.hasPets ? ["All people out", "All pets out"] : ["All people out"]) {
+  if (title) {
+    text(doc, title.en, ix, cy - 3, { face: "sansBold", size: 16, color: COLOR.red });
+    cy += 9;
+  }
+  const out = [{ key: "doorPeopleOut" as const, en: "All people out" }, ...(c.cap.hasPets ? [{ key: "doorPetsOut" as const, en: "All pets out" }] : [])];
+  for (const { key, en } of out) {
+    const d = nl(c, key);
     checkbox(doc, ix, cy, 5);
-    text(doc, label, ix + 8, cy, { face: "sansSemi", size: 13 });
+    text(doc, d?.nl ?? en, ix + 8, cy, { face: "sansSemi", size: 13 });
+    if (d) {
+      text(doc, d.en, ix + 8, cy + 4.6, { size: 9, color: COLOR.ink2 });
+      cy += 4.6;
+    }
     cy += 9.5;
   }
   cy += 1;
@@ -1738,11 +1827,20 @@ function doorSign(c: Ctx, x: number, y: number, w: number, h: number) {
     text(doc, away.phone.trim(), ix + iw, cy, { face: "monoBold", size: 10, align: "right" });
   } else penLine(doc, ix, cy + 0.4, iw);
   cy += 10;
-  if (cy + 20 < y + h) {
-    text(doc, "We left safely. Please do not search the house for us.", ix, cy, { face: "sansSemi", size: 10 });
+  const left = nl(c, "doorLeftSafely");
+  const leftLines = left ? wrap(doc, left.nl, iw, "sansSemi", 10) : [];
+  const enLines = left ? wrap(doc, left.en, iw, "sans", 9) : [];
+  const leftH = left ? leftLines.length * lh(10) + enLines.length * lh(9) : 0;
+  if (cy + 20 + leftH < y + h) {
+    if (left) {
+      text(doc, leftLines, ix, cy, { face: "sansSemi", size: 10 });
+      text(doc, enLines, ix, cy + leftLines.length * lh(10), { size: 9, color: COLOR.ink2 });
+      cy += leftH;
+    } else text(doc, "We left safely. Please do not search the house for us.", ix, cy, { face: "sansSemi", size: 10 });
     cy += 9;
-    caps(doc, c.cap.hasPets ? "Notes for rescuers (people or animals still inside, hazards)" : "Notes for rescuers (anyone still inside, hazards)", ix, cy);
-    cy += 7;
+    caps(doc, "Notes for rescuers", ix, cy);
+    text(doc, c.cap.hasPets ? "People or animals still inside, hazards" : "Anyone still inside, hazards", ix, cy + 3.8, { size: 8, color: COLOR.ink2 });
+    cy += 10.8;
     for (; cy + 4 < y + h; cy += PEN) penLine(doc, ix, cy, iw);
   }
 }

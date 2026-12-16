@@ -100,6 +100,19 @@ in every market. Labels are spaced capitals, 8 pt SemiBold.
   allergies, medication, conditions, documents, insurance or accounts.
   `buildRedFolderPdf(input, { fillable: false })` turns them off.
 
+### Dutch for third parties (V2-2, Netherlands only)
+
+When `market.id === "nl"`, what someone else reads is Dutch first and
+larger, English second: the front-door notice (GEËVACUEERD / EVACUATED,
+the two tick boxes, "we left safely"), the fridge sheet's responder table
+(VOOR HULPVERLENERS / FOR RESPONDERS and its column heads) and the ICE
+cards (column labels, "Contactpersoon bij nood / Call first"). The rest
+of the folder stays English. The Dutch comes only from
+`src/funnel/pdf/i18n/nl.ts`, word for word from the v2 spec, each string
+marked `needsNativeReview` until a native speaker has checked it. The
+owner approved this exception to "English only" on 2026-12-16, for these
+PDF pieces only; the UK and US PDFs are unchanged.
+
 ## 5. Header and footer
 
 - Pages 2–6 header: 1 mm red bar; left `THE RED FOLDER · THE JANSEN

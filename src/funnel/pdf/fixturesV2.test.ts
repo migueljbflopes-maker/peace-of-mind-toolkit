@@ -76,7 +76,8 @@ describe("P0 fixes (V1-2)", () => {
     expect(cards.length).toBeGreaterThanOrEqual(Math.max(3, fixture.folder.people.length));
     const text = cutOut.map((n) => r.page(n)).join(" ");
     for (const p of fixture.folder.people) if (p.name.trim()) expect(text).toContain(p.name.trim());
-    if (fixture.folder.people.some((p) => !p.name.trim())) expect(text).toContain("NAME");
+    // V2-2: in the Netherlands the blank name line reads "Naam / Name".
+    if (fixture.folder.people.some((p) => !p.name.trim())) expect(text).toContain(market === "nl" ? "Naam / Name" : "NAME");
     expect(text).not.toContain("Our household ICE");
   });
 
