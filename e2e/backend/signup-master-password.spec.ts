@@ -5,6 +5,7 @@ import {
   type VaultKeyRow,
   bytes,
   createButton,
+  createTitle,
   expectNeverSent,
   expectNoTraceOf,
   fillNewMasterPassword,
@@ -401,12 +402,20 @@ test("a wrong master password is refused with a clear message and the right one 
 
 // ── Signed out ──────────────────────────────────────────────────────────────
 
-// Backlog F-11. Every route behind the master password gate (src/App.tsx).
+// Backlog F-11. Every route behind the master password gate (src/App.tsx)
+// that is still open.
 const GATED_ROUTES = [
-  "/premium/vault",
   "/premium/plans",
-  "/premium/plans/wizard?plan=B&from=pricing",
   "/premium/red-folder",
+];
+
+// Conversion sprint C2: the modules of these routes are switched off in
+// src/config/flags.ts. They answer with the not-found page, signed in or not,
+// and never reach the sign-in card or the master password gate.
+// (Signed out, e2e/sprint-landing.spec.ts checks them without a backend.)
+const SWITCHED_OFF_ROUTES = [
+  "/premium/vault",
+  "/premium/plans/wizard?plan=B&from=pricing",
   "/premium/backup",
 ];
 
@@ -484,6 +493,43 @@ for (const route of GATED_ROUTES) {
     expect(pageErrors).toEqual([]);
   });
 }
+
+test("a switched-off route answers with the not-found page, signed out and signed in with a master password", async ({
+  page,
+  admin,
+  createUser,
+  pageErrors,
+}) => {
+  const notFound = page.getByRole("heading", { level: 1, name: "404" });
+  const expectClosed = async (route: string) => {
+    await page.goto(route);
+    await expect(notFound).toBeVisible();
+    await expect(page).toHaveURL(endsWith(route));
+    await expect(signInCardTitle(page)).toHaveCount(0);
+    await expect(signInCardButton(page)).toHaveCount(0);
+    await expect(unlockTitle(page)).toHaveCount(0);
+    await expect(createTitle(page)).toHaveCount(0);
+    await expect(openVault(page)).toHaveCount(0);
+  };
+
+  for (const route of SWITCHED_OFF_ROUTES) {
+    await test.step(`signed out: ${route}`, () => expectClosed(route));
+  }
+
+  // A premium account with a master password: the gate would ask for it on
+  // an open route. On these it is never asked for.
+  const user = await createUser({ premium: true });
+  const inserted = await admin
+    .from("user_vault_keys")
+    .insert(await wrappedKeyRow(user.id, `master-${Math.random().toString(36).slice(2, 10)}-Closed`));
+  expect(inserted.error).toBeNull();
+  await signInThroughUi(page, user);
+
+  for (const route of SWITCHED_OFF_ROUTES) {
+    await test.step(`signed in: ${route}`, () => expectClosed(route));
+  }
+  expect(pageErrors).toEqual([]);
+});
 
 // ── Magic link ──────────────────────────────────────────────────────────────
 

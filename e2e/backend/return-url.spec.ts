@@ -19,7 +19,10 @@ import {
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 // A route behind the sign-in card, with an encoded slash in its own query.
-const ROUTE_WITH_ENCODED_SLASH = "/premium/plans/wizard?next=%2Fx&plan=B";
+// Conversion sprint C2: /premium/plans/wizard is switched off
+// (src/config/flags.ts) and answers with the not-found page, so the route is
+// one the master password gate still guards.
+const ROUTE_WITH_ENCODED_SLASH = "/premium/plans?next=%2Fx&plan=B";
 
 const endsWith = (route: string) => new RegExp(`${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 const signInCardButton = (page: Page) => page.getByRole("button", { name: "Log in / Create account" });
