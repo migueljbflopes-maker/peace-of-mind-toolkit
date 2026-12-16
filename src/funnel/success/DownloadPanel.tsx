@@ -19,7 +19,7 @@ type State = { kind: "building" } | { kind: "ready"; url: string; file: File } |
  * the click itself does nothing but follow a link: that keeps the download
  * working in Safari, which drops a download started after an `await`.
  */
-export function DownloadPanel({ market }: { market: Market }) {
+export function DownloadPanel({ market, label = DOWNLOAD.download }: { market: Market; label?: string }) {
   const [folder] = useState(loadFolder);
   const [check] = useState(() => loadCheck(market.defaultCountry));
   const [state, setState] = useState<State>({ kind: "building" });
@@ -80,7 +80,7 @@ export function DownloadPanel({ market }: { market: Market }) {
           className="flex w-full h-14 items-center justify-center gap-2 rounded-[4px] bg-dossier px-6 text-base font-semibold text-white transition-colors duration-150 hover:bg-dossier-ink"
         >
           <Download className="h-5 w-5" />
-          {DOWNLOAD.download}
+          {label}
         </a>
       ) : (
         <Button variant="cta" size="lg" className="w-full h-14 rounded-[4px]" disabled aria-busy="true">

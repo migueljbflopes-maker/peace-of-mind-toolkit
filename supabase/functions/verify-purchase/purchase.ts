@@ -4,6 +4,9 @@
  */
 import { CHECKOUT_SESSION_ID, UNLOCK_TOKEN } from "../_shared/redFolder.ts";
 
+// Feedback 2026-12-16: free edits and re-downloads for 30 days after payment.
+export { EDIT_WINDOW_DAYS, editWindow, type EditWindow } from "../_shared/redFolder.ts";
+
 export type VerifyRequest = { kind: "session"; sessionId: string } | { kind: "token"; token: string } | { kind: "invalid" };
 
 /** `{ "session_id": "cs_…" }` from /success, or `{ "token": "…" }` from /unlock. */

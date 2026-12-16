@@ -10,7 +10,9 @@ import { DownloadPanel } from "../success/DownloadPanel";
 import { InAppNotice } from "../success/InAppNotice";
 import { Survey } from "../success/Survey";
 import { PREVIEW_PATH } from "../paths";
-import { SUCCESS, UNLOCK } from "../copy/en";
+import { EDIT, SUCCESS, UNLOCK } from "../copy/en";
+import { formatEditDate, loadEditAccess, saveEditAccess } from "../edit/editAccess";
+import { BackupLink, EditDetailsLink } from "../edit/EditControls";
 
 export interface UnlockEvents {
   /** The server confirmed the purchase on this visit (C12: `purchase`). */
@@ -18,7 +20,11 @@ export interface UnlockEvents {
   onSurvey?: (question: SurveyQuestion, answer: "yes" | "no") => void;
 }
 
-type State = { kind: "verifying" } | { kind: "unlocked"; purchaseId: string; receiptSent: boolean } | { kind: "refused" } | { kind: "unavailable" };
+type State =
+  | { kind: "verifying" }
+  | { kind: "unlocked"; purchaseId: string; receiptSent: boolean; canEdit: boolean; editableUntil?: string }
+  | { kind: "refused" }
+  | { kind: "unavailable" };
 
 /**
  * /success?session_id=… (Stripe's return) and /unlock?token=… (the email
@@ -49,9 +55,15 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
     }
     const unlockToken = result.unlockToken ?? (mode === "unlock" ? token : stored?.token);
     if (unlockToken) saveUnlock({ token: unlockToken, purchaseId: result.purchaseId, market: result.market });
+    // Feedback 2026-12-16: the 30-day edit window, kept on this device (session id and two dates only).
+    const canEdit = result.canEdit !== false;
+    if (result.paidAt && result.editableUntil) {
+      const known = loadEditAccess();
+      saveEditAccess({ sessionId: mode === "success" ? sessionId : (known?.sessionId ?? ""), paidAt: result.paidAt, editableUntil: result.editableUntil });
+    }
     rememberMarket(result.market);
     setMarketId(result.market);
-    setState({ kind: "unlocked", purchaseId: result.purchaseId, receiptSent: result.receiptSent });
+    setState({ kind: "unlocked", purchaseId: result.purchaseId, receiptSent: result.receiptSent, canEdit, editableUntil: result.editableUntil });
     const fresh = stored?.purchaseId !== result.purchaseId;
     // `purchase` once per purchase on this device, on /success only.
     if (mode === "success" && fresh) track("purchase", { value: MARKETS[result.market].price.amount });
@@ -93,15 +105,26 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
         {state.kind === "unlocked" && (
           <>
             <p className="mb-3 border-t border-ink pt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">{SUCCESS.index}</p>
-            <h1 className="mb-3 text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[48px]">{mode === "success" ? SUCCESS.title : UNLOCK.title}</h1>
+            <h1 className="mb-3 text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[48px]">{!state.canEdit ? EDIT.expiredTitle : mode === "success" ? SUCCESS.title : UNLOCK.title}</h1>
             {mode === "success" && (
               <p role="note" className="mb-8 text-base leading-7 text-ink-muted">
                 {state.receiptSent ? SUCCESS.emailNote : SUCCESS.emailPending}
               </p>
             )}
-            <div className={mode === "success" ? "" : "mt-6"}>
-              <DownloadPanel market={market} />
-            </div>
+            {state.canEdit ? (
+              <div className={`space-y-4 ${mode === "success" ? "" : "mt-6"}`}>
+                <DownloadPanel market={market} />
+                {state.editableUntil && <EditDetailsLink editableUntil={state.editableUntil} />}
+                <BackupLink />
+              </div>
+            ) : (
+              <div className="mt-6 space-y-3" role="note">
+                <p className="text-ink">{EDIT.expired(state.editableUntil ? formatEditDate(state.editableUntil) : "")}</p>
+                <Link to={PREVIEW_PATH} className="inline-block text-sm underline underline-offset-2 text-ink-muted">
+                  {SUCCESS.backToPreview}
+                </Link>
+              </div>
+            )}
             {mode === "success" && <Survey purchaseId={state.purchaseId} market={market} onAnswer={events?.onSurvey} />}
           </>
         )}

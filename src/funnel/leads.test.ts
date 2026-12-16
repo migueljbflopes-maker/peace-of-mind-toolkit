@@ -102,13 +102,25 @@ describe("verifyPurchase, answerSurvey, joinWaitlist (C11)", () => {
 
   it("sends only the session id or the token, and keeps only what the server confirmed", async () => {
     server.answer = { data: { ok: true, purchaseId: "p-1", market: "uk", unlockToken: "t", receiptSent: true }, error: null };
-    expect(await verifyPurchase({ sessionId: "cs_test_1" })).toEqual({ ok: true, purchaseId: "p-1", market: "uk", unlockToken: "t", receiptSent: true });
+    expect(await verifyPurchase({ sessionId: "cs_test_1" })).toEqual({ ok: true, purchaseId: "p-1", market: "uk", unlockToken: "t", receiptSent: true, canEdit: true });
     server.answer = { data: { ok: true, purchaseId: "p-1", market: "uk" }, error: null };
-    expect(await verifyPurchase({ token: "abc" })).toEqual({ ok: true, purchaseId: "p-1", market: "uk", receiptSent: false });
+    expect(await verifyPurchase({ token: "abc" })).toEqual({ ok: true, purchaseId: "p-1", market: "uk", receiptSent: false, canEdit: true });
     expect(server.calls).toEqual([
       { name: "verify-purchase", body: { session_id: "cs_test_1" } },
       { name: "verify-purchase", body: { token: "abc" } },
     ]);
+  });
+
+  it("reads the 30-day edit window the server sends (feedback 2026-12-16)", async () => {
+    server.answer = {
+      data: { ok: true, purchaseId: "p-1", market: "nl", paidAt: "2026-12-16T10:00:00.000Z", editableUntil: "2027-01-15T10:00:00.000Z", canEdit: true },
+      error: null,
+    };
+    expect(await verifyPurchase({ token: "abc" })).toMatchObject({ canEdit: true, paidAt: "2026-12-16T10:00:00.000Z", editableUntil: "2027-01-15T10:00:00.000Z" });
+    server.answer = { data: { ok: true, purchaseId: "p-1", market: "nl", paidAt: "2026-11-01T10:00:00.000Z", editableUntil: "2026-12-01T10:00:00.000Z", canEdit: false }, error: null };
+    expect(await verifyPurchase({ token: "abc" })).toMatchObject({ ok: true, canEdit: false });
+    server.answer = { data: { ok: true, purchaseId: "p-1", market: "nl", editableUntil: "soon" }, error: null };
+    expect(await verifyPurchase({ token: "abc" })).not.toHaveProperty("editableUntil");
   });
 
   it("a 4xx is a definite no; anything else may pass on a retry", async () => {

@@ -41,6 +41,7 @@ describe("PreviewPage checkout", () => {
     server.calls = [];
     server.owned = { ok: false, reason: "not_unlocked" };
     localStorage.removeItem("amiready.funnel.unlock.v1");
+    localStorage.removeItem("amiready.funnel.paid.v1");
     assign.mockReset();
     Object.defineProperty(window, "location", { value: { ...window.location, assign }, writable: true });
   });
@@ -91,4 +92,37 @@ describe("PreviewPage checkout", () => {
     expect(await screen.findByText("You've already bought your Red Folder on this device.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Download my Red Folder —/ })).toBeNull();
   });
+
+  it("inside the 30 days, a banner replaces the paywall and the button downloads the updated PDF free (feedback 2026-12-16)", async () => {
+    localStorage.setItem("amiready.funnel.unlock.v1", JSON.stringify({ token: "T".repeat(43), purchaseId: "p-1", market: "nl" }));
+    server.owned = { ok: true, purchaseId: "p-1", market: "nl", canEdit: true, paidAt: "2098-12-16T10:00:00.000Z", editableUntil: "2099-01-15T10:00:00.000Z" };
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    renderPage(true);
+    expect(await screen.findByText("Paid Red Folder active until 15 January 2099 — edit anything and re-download free")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /Generate & download updated PDF/ })).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /delivered immediately/ })).toBeNull();
+  });
+
+  it("after the 30 days, the paywall is back", async () => {
+    localStorage.setItem("amiready.funnel.unlock.v1", JSON.stringify({ token: "T".repeat(43), purchaseId: "p-1", market: "nl" }));
+    localStorage.setItem("amiready.funnel.paid.v1", JSON.stringify({ sessionId: "", paidAt: "2026-10-01T10:00:00.000Z", editableUntil: "2026-10-31T10:00:00.000Z" }));
+    server.owned = { ok: true, purchaseId: "p-1", market: "nl", canEdit: false, paidAt: "2026-10-01T10:00:00.000Z", editableUntil: "2026-10-31T10:00:00.000Z" };
+    renderPage(true);
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /delivered immediately/ })).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText(/Paid Red Folder active/)).toBeNull();
+    expect(screen.queryByText("You've already bought your Red Folder on this device.")).toBeNull();
+  });
+
+  it("offline inside the 30 days, the window stored on this device still lets the buyer download", async () => {
+    localStorage.setItem("amiready.funnel.unlock.v1", JSON.stringify({ token: "T".repeat(43), purchaseId: "p-1", market: "nl" }));
+    localStorage.setItem("amiready.funnel.paid.v1", JSON.stringify({ sessionId: "", paidAt: "2099-01-01T10:00:00.000Z", editableUntil: "2099-01-31T10:00:00.000Z" }));
+    server.owned = { ok: false, reason: "unavailable" };
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    renderPage(true);
+    expect(await screen.findByRole("link", { name: /Generate & download updated PDF/ })).toBeTruthy();
+  });
 });
+

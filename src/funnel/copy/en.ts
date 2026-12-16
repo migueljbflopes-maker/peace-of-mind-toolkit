@@ -223,6 +223,22 @@ export const IN_APP = {
     `You're in the ${app} app's browser, which often can't save a PDF. Open this page in Safari or Chrome: tap ··· and choose "Open in browser".`,
 };
 
+/** Feedback 2026-12-16: free edits and re-downloads for 30 days after payment, on this device. */
+export const EDIT = {
+  editCta: "Edit details & regenerate PDF",
+  editNote: (date: string) => `Free updates until ${date} on this device`,
+  banner: (date: string) => `Paid Red Folder active until ${date} — edit anything and re-download free`,
+  regenerate: "Generate & download updated PDF",
+  expiredTitle: "Your 30 days of free updates have ended.",
+  expired: (date: string) =>
+    `Your 30 days of free updates ended on ${date}. The PDF you downloaded is still yours to print. To make a new one, buy again from your preview.`,
+  backup: "Save local backup (.json)",
+  backupNote: "A file with your answers, saved by you. Open it on another device with “Restore backup”. Never sent to us.",
+  restore: "Restore backup (.json)",
+  restored: "Backup restored on this device.",
+  restoreFailed: "That file is not a Red Folder backup.",
+};
+
 export const ALREADY_BOUGHT = {
   title: "You've already bought your Red Folder on this device.",
 };
@@ -358,7 +374,10 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
       q: "Can I use it on another device?",
       a: "Yes, with the unlock link, but you'll fill it in again there. Your answers never travel between devices. That's the point.",
     },
-    { q: "Can I update it later?", a: "Yes. Your answers stay on this device; edit and re-download any time." },
+    {
+      q: "Can I update it later?",
+      a: "Yes, for 30 days after you buy: your answers stay on this device, so edit anything and re-download free. The PDF you downloaded stays yours after that.",
+    },
     {
       q: "What exactly do I get?",
       a: `A printable PDF (${paper}) whose length depends on your household: the Red Folder, a fridge sheet for sitters and paramedics, an ICE card for each person's wallet or bag, an EVACUATED door sign and a spine label. Building and previewing is free; you pay once, only to download. No renewal.`,

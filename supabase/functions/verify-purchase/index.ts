@@ -10,8 +10,11 @@
  *   with the unlock link, once. Never the PDF, never an answer.
  * - `{ "token": "…" }` (from /unlock): the 256-bit random token from that
  *   email must match a purchase.
- * The answer is `{ ok, purchaseId, market, unlockToken?, receiptSent? }`;
- * never the email. `receiptSent` is true only once Resend accepted the
+ * The answer is `{ ok, purchaseId, market, unlockToken?, receiptSent?,
+ * paidAt, editableUntil, canEdit }`; never the email. `editableUntil` is the
+ * payment (the Checkout Session's creation) + EDIT_WINDOW_DAYS: until then
+ * the buyer may edit and download again for free; after it `canEdit` is
+ * false and the app shows the paywall again (owner decision 2026-12-16). `receiptSent` is true only once Resend accepted the
  * receipt, so /success claims an email only then.
  * The unlock is decided here, never from a query parameter alone.
  * red-folder-webhook delivers the same purchase when the buyer never reaches
@@ -22,7 +25,7 @@ import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { DEFAULT_FROM, newUnlockToken, sendWithResend } from "../_shared/redFolder.ts";
 import { fulfillRedFolder, supabasePurchaseStore } from "../_shared/fulfillRedFolder.ts";
-import { paidRedFolderSession, parseVerifyRequest } from "./purchase.ts";
+import { editWindow, paidRedFolderSession, parseVerifyRequest } from "./purchase.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -53,8 +56,10 @@ Deno.serve(async (req) => {
 
   try {
     if (request.kind === "token") {
-      const { data } = await db.from("purchases").select("id, market").eq("unlock_token", request.token).maybeSingle();
-      return data ? json({ ok: true, purchaseId: data.id, market: data.market }, 200) : json(NOT_UNLOCKED, 404);
+      const { data } = await db.from("purchases").select("id, market, paid_at").eq("unlock_token", request.token).maybeSingle();
+      return data
+        ? json({ ok: true, purchaseId: data.id, market: data.market, ...editWindow(new Date(data.paid_at), new Date()) }, 200)
+        : json(NOT_UNLOCKED, 404);
     }
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
@@ -70,7 +75,7 @@ Deno.serve(async (req) => {
       log: (message) => console.error(`[verify-purchase] ${message}`),
     });
 
-    return json({ ok: true, ...delivery }, 200);
+    return json({ ok: true, ...delivery, ...editWindow(paid.paidAt, new Date()) }, 200);
   } catch (error) {
     if ((error as { code?: string } | null)?.code === "resource_missing") return json(NOT_UNLOCKED, 404);
     console.error("[verify-purchase] error", error instanceof Error ? error.message : "unknown");
