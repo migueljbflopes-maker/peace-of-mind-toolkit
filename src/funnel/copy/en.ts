@@ -117,7 +117,18 @@ export const PREVIEW = {
   checkout: (market: Market) => `Download my Red Folder — ${market.price.label}`,
   opening: "Opening secure payment…",
   failed: "The payment page did not open. Check your connection and try again.",
-  guarantee: "14-day refund, no questions.",
+  guarantee: "One payment. No subscription.",
+  /**
+   * EU digital content (Consumer Rights Directive art. 16(m)): the buyer asks
+   * for immediate delivery and acknowledges the 14-day withdrawal right ends
+   * once the PDF is unlocked. Ticked before the payment page opens.
+   */
+  consent:
+    "I want my Red Folder PDF delivered immediately, and I understand that I lose my 14-day right of withdrawal once it is unlocked for download.",
+  consentRequired: "Tick the box above to continue to payment.",
+  support:
+    "If the PDF won't download or print properly, email welcome@am-i-ready.com and we'll fix it or refund you.",
+  termsLink: "Terms",
   paymentNote: "Payment by Stripe. The PDF is made on this device after payment; your answers are never sent to us.",
   closed: "Payment is not open yet. Your folder stays saved on this device until it is.",
   cancelled: "You left the payment page. Nothing was charged, and your folder is still saved on this device.",
@@ -232,7 +243,7 @@ export const SEAL = (market: Market) => `Independent household tool · Aligned w
 export const LANDING = {
   cta: "Start my Red Folder — free to fill",
   resume: (section: number, total: number) => `Continue my Red Folder (section ${section}/${total})`,
-  microcopy: (market: Market) => `You only pay (${market.price.label}, once) when you download the final PDF.`,
+  microcopy: "Free to build and preview. One-time fee only when you download the PDF.",
   trust: ["Works offline", "No account", "Answers stay on your device"],
   contentsTitle: "Contents · 8 printable pages",
   contents: RED_FOLDER_CONTENTS,
@@ -262,8 +273,10 @@ export const LANDING = {
     "Bonus 2 — 3 ICE cards, door sign, spine label",
   ],
   fridgeTest: "The 10-second test: could a babysitter read this to a paramedic?",
-  priceTitle: (market: Market) => `${market.price.label}, once. No subscription, no account.`,
-  priceText: "Fill it in for free. Pay only when you download the clean PDF. 14-day refund, no questions.",
+  /** 04 (post-launch CRO): free to build, the price is shown on /preview next to the filled-in folder. */
+  includedTitle: "Free to build. One-time fee to download.",
+  includedText:
+    "Build and preview your entire Red Folder free — no account, nothing uploaded. One-time payment only when you're ready to download the clean, print-ready PDF. No subscription.",
   priceIncludes: (market: Market) =>
     `8 printable pages (${market.pdfFormat === "letter" ? "US Letter" : "A4"}): the 6-page Red Folder, a fridge sheet, 3 ICE wallet cards, an EVACUATED door sign and a spine label.`,
   priceCta: "Start my Red Folder",
@@ -274,7 +287,7 @@ export const LANDING = {
     problem: "The problem",
     how: "How it works",
     kit: "Inside the 8-page kit",
-    pricing: "Pricing",
+    included: "What's included",
     faq: "FAQ",
   },
   /** Gallery tags: the six core pages, then the two bonus sheets. */
@@ -288,14 +301,13 @@ export const LANDING = {
     "Bonus · Fridge sheet",
     "Bonus · Cut-out kit",
   ],
-  priceLabel: "One payment",
-  priceOnce: "once",
+  includedLabel: "How it works",
   priceListTitle: "What you print",
   /** True statements only: see src/pages/Privacy.tsx and docs/data-inventory.md. */
   priceTerms: [
     "Your folder is never uploaded",
     "No account, no subscription",
-    "14-day refund, no questions",
+    "One-time payment, only to download",
   ],
   sourceLabel: "Source",
   footerGuides: "Guides",
@@ -326,10 +338,13 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
     },
     { q: "Can I update it later?", a: "Yes. Your answers stay on this device; edit and re-download any time." },
     {
-      q: `What exactly do I get for ${market.price.label}?`,
-      a: `8 printable pages (${paper}): the 6-page Red Folder, a fridge sheet for sitters and paramedics, 3 ICE cards for wallets and bags, an EVACUATED door sign and a spine label. One payment, no renewal.`,
+      q: "What exactly do I get?",
+      a: `8 printable pages (${paper}): the 6-page Red Folder, a fridge sheet for sitters and paramedics, 3 ICE cards for wallets and bags, an EVACUATED door sign and a spine label. Building and previewing is free; you pay once, only to download. No renewal.`,
     },
-    { q: "What if it's not useful?", a: "Email us within 14 days and we refund you." },
+    {
+      q: "What if the PDF doesn't work or won't print?",
+      a: "Email welcome@am-i-ready.com and we'll fix it or refund you.",
+    },
     ...(market.prioritySupport
       ? [
           {

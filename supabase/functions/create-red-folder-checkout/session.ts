@@ -12,11 +12,27 @@ export interface SessionConfig {
   priceId: string;
   appUrl: string;
   market: MarketId;
+  /** The buyer ticked the immediate-delivery box on /preview (EU digital content). */
+  consent?: boolean;
 }
 
-export function checkoutSessionParams({ priceId, appUrl, market }: SessionConfig) {
+/**
+ * Shown by Stripe above its pay button, and kept on the session as
+ * `metadata.digital_consent` when /preview sent the ticked box: the record
+ * that the buyer asked for immediate delivery and acknowledged losing the
+ * 14-day withdrawal right (Consumer Rights Directive art. 16(m)).
+ */
+export const CONSENT_NOTICE =
+  "You asked for your Red Folder PDF to be delivered immediately, and acknowledged that the 14-day right of withdrawal ends once it is unlocked for download. If the PDF won't download or print, email welcome@am-i-ready.com and we'll fix it or refund you.";
+
+/** Whether the request body carries the ticked consent box. */
+export function consentOf(body: unknown): boolean {
+  return (body as { consent?: unknown } | null)?.consent === true;
+}
+
+export function checkoutSessionParams({ priceId, appUrl, market, consent = false }: SessionConfig) {
   const base = appUrl.replace(/\/+$/, "");
-  const metadata = { funnel: FUNNEL, market };
+  const metadata = consent ? { funnel: FUNNEL, market, digital_consent: "immediate_delivery_v1" } : { funnel: FUNNEL, market };
   return {
     mode: "payment" as const,
     line_items: [{ price: priceId, quantity: 1 }],
@@ -30,6 +46,7 @@ export function checkoutSessionParams({ priceId, appUrl, market }: SessionConfig
     // priceMatches() still holds; Stripe works out the VAT inside it. It is
     // collected only where the account has an active tax registration.
     automatic_tax: { enabled: true },
+    custom_text: { submit: { message: CONSENT_NOTICE } },
     // The legacy stripe-webhook ignores sessions carrying this (owner rule, 3.5).
     metadata,
     payment_intent_data: { metadata },

@@ -9,12 +9,12 @@ import { SEAL } from "@/funnel/copy/en";
 
 /**
  * Conversion sprint nav (docs/BOARD_DECISIONS.md section 2): Logo, "How it
- * works", "Pricing" and one button, "Start my Red Folder". No features menu,
+ * works", "What's included" and one button, "Start my Red Folder". No features menu,
  * no sign-in, no premium upsell, no language switcher.
  */
 export const NAV_LINKS = [
   { label: "How it works", href: `/#${HOW_IT_WORKS_ANCHOR}` },
-  { label: "Pricing", href: `/#${PRICING_ANCHOR}` },
+  { label: "What's included", href: `/#${PRICING_ANCHOR}` },
 ] as const;
 
 export const NAV_CTA = { label: "Start my Red Folder", href: FUNNEL_START_PATH } as const;

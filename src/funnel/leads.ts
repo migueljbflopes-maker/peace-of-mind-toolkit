@@ -51,11 +51,15 @@ export async function sendSupplyList(lead: LeadInput, market: MarketId): Promise
  * refuses a payment for any other amount; Stripe collects the email on its
  * own page.
  */
-export async function startCheckout(market: MarketId): Promise<{ ok: true; url: string } | { ok: false }> {
+export async function startCheckout(
+  market: MarketId,
+  { consent = false }: { consent?: boolean } = {},
+): Promise<{ ok: true; url: string } | { ok: false }> {
   const price = MARKET_PRICES[market];
   try {
+    // `consent`: the buyer ticked the immediate-delivery box on /preview (EU digital content).
     const { data, error } = await supabase.functions.invoke("create-red-folder-checkout", {
-      body: { market, amount: price.amount, currency: price.currency },
+      body: { market, amount: price.amount, currency: price.currency, consent },
     });
     const url = (data as { url?: unknown } | null)?.url;
     if (error || typeof url !== "string" || !url.startsWith("https://")) return { ok: false };

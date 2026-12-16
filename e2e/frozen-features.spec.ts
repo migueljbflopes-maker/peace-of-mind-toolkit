@@ -75,7 +75,7 @@ test("navigation, landing page and dashboard link to no frozen route", async ({ 
     await expect(page.locator("#root")).not.toBeEmpty();
 
     // The phone menu, open. (Conversion sprint C2: it has no groups any more,
-    // only "How it works", "Pricing" and "Start my Red Folder".)
+    // only "How it works", "What's included" and "Start my Red Folder".)
     const menu = page.getByRole("button", { name: "Toggle menu" });
     if (await menu.count()) {
       await menu.click();

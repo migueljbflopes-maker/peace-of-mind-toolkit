@@ -13,7 +13,11 @@ describe("landing copy by market", () => {
     expect(landingFaq(MARKETS.nl)[0].q).toBe("Is this the same as the government's 72-hour booklet?");
     expect(landingFaq(MARKETS.us)[0].a).toContain("sized in gallons");
     expect(landingFaq(MARKETS.us)[5].a).toContain("(US Letter)");
-    expect(landingFaq(MARKETS.uk)[5].q).toBe("What exactly do I get for £25?");
+    // Post-launch CRO: the landing names no price; /preview shows it.
+    for (const market of Object.values(MARKETS)) {
+      expect(JSON.stringify(landingFaq(market)), market.id).not.toContain(market.price.label);
+      expect(JSON.stringify(landingFaq(market)), market.id).not.toMatch(/no questions|within 14 days/i);
+    }
   });
 
   it("asks about the Priority Services Register in the UK only", () => {

@@ -47,16 +47,16 @@ async function navItems(page: Page) {
 test.describe("on a desktop screen", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the nav is Logo · How it works · Pricing · Start my Red Folder", async ({ page }) => {
+  test("the nav is Logo · How it works · What's included · Start my Red Folder", async ({ page }) => {
     await page.goto("/pricing");
     await expect(page.locator("main")).not.toBeEmpty();
     const items = await navItems(page);
     expect(items.map((item) => item.href)).toEqual(["/", "/#how-it-works", "/#pricing", START]);
-    expect(items.slice(1).map((item) => item.text)).toEqual(["How it works", "Pricing", "Start my Red Folder"]);
+    expect(items.slice(1).map((item) => item.text)).toEqual(["How it works", "What's included", "Start my Red Folder"]);
   });
 });
 
-test("on a phone, the menu holds How it works, Pricing and Start my Red Folder, and nothing else", async ({ page }) => {
+test("on a phone, the menu holds How it works, What's included and Start my Red Folder, and nothing else", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Toggle menu" }).click();
@@ -88,7 +88,7 @@ test("pricing lists the six Red Folder pages and none of the hidden modules", as
   for (const item of ["People", "Contacts", "Plan A / Plan B", "72-hour supply list", "Documents", "House instructions"]) {
     await expect(main.getByText(item, { exact: true })).toBeVisible();
   }
-  for (const term of ["Works offline", "No account", "No subscription", "14-day refund"]) {
+  for (const term of ["Works offline", "No account", "No subscription", "One-time payment"]) {
     await expect(main.getByText(term, { exact: true })).toBeVisible();
   }
   await expect(main.getByText(/Vault|Panic|Backup|AI-assisted|exit routes/i)).toHaveCount(0);
@@ -124,18 +124,25 @@ test("the banned-string check itself: it catches each phrase and allows the disc
   expect(bannedIn("We do estate planning.")).toEqual(["estate planning (outside the disclaimer)"]);
 });
 
-// Conversion sprint C3: one price, €29, from src/config/pricing.ts.
-test("the landing page and /pricing show €29 once, and never €49", async ({ page }) => {
+// Post-launch CRO: "Build free, pay to download". The landing names no
+// price and no refund promise; /preview shows the price (src/config/pricing.ts).
+test("the landing page names no price, says it is free to build, and /pricing shows €29, never €49", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("You only pay (€29, once) when you download the final PDF.")).toBeVisible();
-  const priceBlock = page.locator("section#pricing");
-  await expect(priceBlock.getByRole("heading", { level: 2 })).toHaveText("€29, once. No subscription, no account.");
-  await expect(page.getByText("What exactly do I get for €29?")).toBeVisible();
-  expect(await page.locator("body").innerText()).not.toMatch(/€\s?49|49\s?€/);
+  await expect(page.getByText("Free to build and preview. One-time fee only when you download the PDF.")).toBeVisible();
+  const included = page.locator("section#pricing");
+  await expect(included.getByRole("heading", { level: 2 })).toHaveText("Free to build. One-time fee to download.");
+  await expect(included.getByTestId("included-text")).toHaveText(
+    "Build and preview your entire Red Folder free — no account, nothing uploaded. One-time payment only when you're ready to download the clean, print-ready PDF. No subscription.",
+  );
+  await expect(included.getByRole("listitem")).toHaveCount(3 + 8);
+  await expect(page.getByText("What exactly do I get?")).toBeAttached();
+  const body = await page.locator("body").innerText();
+  expect(body).not.toMatch(/€\s?\d/);
+  expect(body).not.toMatch(/no questions|14-day refund/i);
 
-  // The nav's Pricing item lands on that block.
+  // The nav's "What's included" item lands on that block.
   await page.goto("/#pricing");
-  await expect(priceBlock).toBeInViewport();
+  await expect(included).toBeInViewport();
 
   await page.goto("/pricing");
   await expect(page.locator("main").getByText("€29", { exact: true })).toBeVisible();

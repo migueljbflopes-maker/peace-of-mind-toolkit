@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { FUNNEL, checkoutSessionParams, priceMatches, shownPriceOf } from "./session";
+import { CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, priceMatches, shownPriceOf } from "./session";
 
 describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 multi-currency)", () => {
   const params = checkoutSessionParams({ priceId: "price_uk", appUrl: "https://amiready-staging.pages.dev/", market: "uk" });
@@ -22,6 +22,18 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
 
   it("lets Stripe Tax work out the VAT inside the tax-inclusive price", () => {
     expect(params.automatic_tax).toEqual({ enabled: true });
+  });
+
+  it("records the immediate-delivery consent only when /preview sent the ticked box, and shows it on Stripe's page", () => {
+    expect(consentOf({ consent: true })).toBe(true);
+    expect(consentOf({ consent: "true" })).toBe(false);
+    expect(consentOf(null)).toBe(false);
+    const ticked = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", consent: true });
+    expect(ticked.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v1" });
+    expect(ticked.payment_intent_data.metadata).toEqual(ticked.metadata);
+    expect(params.custom_text.submit.message).toBe(CONSENT_NOTICE);
+    expect(CONSENT_NOTICE).toMatch(/14-day right of withdrawal ends once it is unlocked/);
+    expect(CONSENT_NOTICE).not.toMatch(/no questions/i);
   });
 
   it("sends Stripe no customer data", () => {

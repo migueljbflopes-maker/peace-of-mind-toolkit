@@ -24,6 +24,8 @@ export const GUARANTEE = PREVIEW.guarantee;
 
 type State = "idle" | "opening" | "failed";
 
+const CONSENT_ID = "digital-delivery-consent";
+
 const label = "font-mono text-[11px] uppercase leading-4 tracking-[0.12em] text-ink-muted";
 
 function Heading({ market }: { market: Market }) {
@@ -54,6 +56,9 @@ export default function PreviewPage({
   const [folder] = useState(loadFolder);
   const [updatedAt] = useState(() => new Date());
   const [state, setState] = useState<State>("idle");
+  // EU digital content: express consent to immediate delivery, before payment.
+  const [consent, setConsent] = useState(false);
+  const [consentMissing, setConsentMissing] = useState(false);
   // Bought already on this device: the server re-checks the stored token.
   const [owned, setOwned] = useState(false);
   const mockup = mockupFor(market);
@@ -80,8 +85,13 @@ export default function PreviewPage({
 
   const checkout = async () => {
     if (!checkoutEnabled) return;
+    if (!consent) {
+      setConsentMissing(true);
+      document.getElementById(CONSENT_ID)?.focus();
+      return;
+    }
     setState("opening");
-    const result = await startCheckout(market.id);
+    const result = await startCheckout(market.id, { consent: true });
     if (result.ok) {
       track("checkout_started");
       onCheckoutStarted?.();
@@ -178,6 +188,31 @@ export default function PreviewPage({
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <input
+                        id={CONSENT_ID}
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => {
+                          setConsent(e.target.checked);
+                          if (e.target.checked) setConsentMissing(false);
+                        }}
+                        aria-invalid={consentMissing || undefined}
+                        aria-describedby={consentMissing ? `${CONSENT_ID}-error` : undefined}
+                        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[2px] border border-ink accent-[var(--ink)]"
+                      />
+                      <label htmlFor={CONSENT_ID} className="cursor-pointer text-[13px] leading-5 text-ink">
+                        {PREVIEW.consent}{" "}
+                        <Link to="/terms#digital-content" className="underline underline-offset-2">
+                          {PREVIEW.termsLink}
+                        </Link>
+                      </label>
+                    </div>
+                    {consentMissing && (
+                      <p id={`${CONSENT_ID}-error`} role="alert" className="text-sm text-destructive">
+                        {PREVIEW.consentRequired}
+                      </p>
+                    )}
                     <Button
                       variant="cta"
                       size="lg"
@@ -194,7 +229,10 @@ export default function PreviewPage({
                       </p>
                     )}
                     {checkoutEnabled ? (
-                      <p className="text-xs leading-5 text-ink-muted">{PREVIEW.paymentNote}</p>
+                      <>
+                        <p className="text-xs leading-5 text-ink-muted">{PREVIEW.paymentNote}</p>
+                        <p className="text-xs leading-5 text-ink-muted">{PREVIEW.support}</p>
+                      </>
                     ) : (
                       <p role="note" className="text-xs leading-5 text-ink-muted">
                         {PREVIEW.closed}

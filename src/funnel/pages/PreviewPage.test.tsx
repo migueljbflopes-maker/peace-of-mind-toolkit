@@ -48,19 +48,32 @@ describe("PreviewPage checkout", () => {
   it("asks for a Checkout URL for the market and goes there", async () => {
     server.result = { ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" };
     renderPage(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /delivered immediately/ }));
     fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_1"));
-    expect(server.calls).toEqual([["nl"]]);
+    expect(server.calls).toEqual([["nl", { consent: true }]]);
     expect(screen.getByText(/The PDF is made on this device after payment/)).toBeTruthy();
   });
 
   it("says so when the payment page cannot open, and lets the visitor retry", async () => {
     server.result = { ok: false };
     renderPage(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: /delivered immediately/ }));
     fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The payment page did not open.");
     expect(assign).not.toHaveBeenCalled();
     expect((screen.getByRole("button", { name: /Download my Red Folder/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("does not open the payment page until the immediate-delivery consent is ticked (EU digital content)", async () => {
+    server.result = { ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" };
+    renderPage(true);
+    expect(screen.getByText(/lose my 14-day right of withdrawal once it is unlocked/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tick the box above to continue to payment.");
+    expect(server.calls).toEqual([]);
+    expect(assign).not.toHaveBeenCalled();
+    expect(screen.queryByText(/no questions/i)).toBeNull();
   });
 
   it("with the flag off, the button does nothing", () => {

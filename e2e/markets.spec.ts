@@ -6,10 +6,10 @@ import { test, expect } from "./fixtures";
 
 const CHECK = { adults: 2, children: 2, pets: ["none"], medication: false, home: "house" };
 
-test("/uk shows the pound price and keeps the UK through /start and /result", async ({ page }) => {
+test("/uk names no price, and keeps the UK through /start, /result and the pound price on /preview", async ({ page }) => {
   await page.goto("/uk");
-  await expect(page.getByText("You only pay (£25, once)")).toBeVisible();
-  await expect(page.getByText("€29")).toHaveCount(0);
+  await expect(page.getByText("Free to build and preview. One-time fee only when you download the PDF.")).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(/£\s?25|€\s?29|\$\s?29/);
 
   await page.goto("/start");
   await expect(page.getByRole("combobox")).toContainText("United Kingdom");
@@ -19,11 +19,20 @@ test("/uk shows the pound price and keeps the UK through /start and /result", as
   await expect(page.getByTestId("sized-lines")).toContainText("36 litres (3 L × 4 people × 3 days)");
   await expect(page.getByRole("link", { name: "UK Government: Be ready for emergencies" })).toBeVisible();
   await expect(page.getByTestId("sources")).toContainText("3 litres of drinking water per person per day");
+
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "amiready.funnel.folder.v1",
+      JSON.stringify({ people: [{ name: "Jane Hughes" }], localContacts: [{}, {}, {}], outOfAreaContact: {}, plans: {}, documents: {}, house: {} }),
+    ),
+  );
+  await page.goto("/preview");
+  await expect(page.getByRole("button", { name: "Download my Red Folder — £25" })).toBeVisible();
 });
 
 test("/us sizes water in gallons, cites Ready.gov and prices in dollars", async ({ page }) => {
   await page.goto("/us");
-  await expect(page.getByText("You only pay ($29, once)")).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(/\$\s?29/);
 
   await page.goto("/start");
   await expect(page.getByRole("combobox")).toContainText("United States");
@@ -52,7 +61,7 @@ test("?m=uk on an ad link to /start sets the market without the landing page", a
 
 test("/ stays the Netherlands for a new visitor", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("You only pay (€29, once)")).toBeVisible();
+  await expect(page.getByText("Free to build and preview. One-time fee only when you download the PDF.")).toBeVisible();
   await page.goto("/start");
   await expect(page.getByRole("combobox")).toContainText("Netherlands");
 });
