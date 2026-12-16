@@ -21,7 +21,8 @@
     "verify": "npm run typecheck && npm run test && npm run build && npm run test:e2e",
     "mockup": "node scripts/build-mockup.mjs",
     "visual-audit": "node scripts/visual-audit.mjs",
-    "printables": "vite-node scripts/build-printables.ts"
+    "printables": "vite-node scripts/build-printables.ts",
+    "fixtures:render": "node scripts/render-fixtures.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.2",

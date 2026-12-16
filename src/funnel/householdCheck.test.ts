@@ -43,7 +43,7 @@ describe("household check (docs/BOARD_DECISIONS.md 3.1)", () => {
     }
     check = applyAnswer(check, "home", "house");
     expect(isCheckComplete(check)).toBe(true);
-    expect(check).toEqual({ country: "NL", adults: 2, children: 0, pets: ["dog", "cat"], medication: false, home: "house" });
+    expect(check).toEqual({ country: "NL", adults: 2, children: 0, pets: ["dog", "cat"], medication: false, home: "house", hasGas: null, hasCar: null });
   });
 
   it("ignores values the questions do not offer", () => {

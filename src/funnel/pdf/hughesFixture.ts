@@ -13,6 +13,8 @@ export const HUGHES_CHECK: HouseholdCheck = {
   pets: ["dog"],
   medication: true,
   home: "house",
+  hasGas: true,
+  hasCar: true,
 };
 
 export const HUGHES_FOLDER: Folder = {

@@ -18,6 +18,10 @@ export interface HouseholdCheck {
   pets: Pet[];
   medication: boolean | null;
   home: "apartment" | "house" | null;
+  /** Red Folder v2: gas in the home. null = not answered (checks saved before v2). */
+  hasGas: boolean | null;
+  /** Red Folder v2: a car in the household. null = not answered (checks saved before v2). */
+  hasCar: boolean | null;
 }
 
 export const DEFAULT_COUNTRY = "NL";
@@ -29,6 +33,8 @@ export const EMPTY_CHECK: HouseholdCheck = {
   pets: [],
   medication: null,
   home: null,
+  hasGas: null,
+  hasCar: null,
 };
 
 /** The highest count offered; the option reads "6 or more". */
@@ -191,5 +197,7 @@ export function parseCheck(raw: unknown): HouseholdCheck {
   if (Array.isArray(r.pets)) check = applyAnswer(check, "pets", r.pets as string[]);
   if (typeof r.medication === "boolean") check = { ...check, medication: r.medication };
   if (r.home === "apartment" || r.home === "house") check = { ...check, home: r.home };
+  if (typeof r.hasGas === "boolean") check = { ...check, hasGas: r.hasGas };
+  if (typeof r.hasCar === "boolean") check = { ...check, hasCar: r.hasCar };
   return check;
 }

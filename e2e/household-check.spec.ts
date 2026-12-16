@@ -75,7 +75,7 @@ test("the landing CTA leads to the six-question check, which ends on /result", a
   await expect(page).toHaveURL(/\/result$/);
 
   const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), STORAGE_KEY);
-  expect(stored).toEqual({ country: "NL", adults: 2, children: 1, pets: ["dog", "cat"], medication: true, home: "apartment" });
+  expect(stored).toEqual({ country: "NL", adults: 2, children: 1, pets: ["dog", "cat"], medication: true, home: "apartment", hasGas: null, hasCar: null });
 
   // Nothing the visitor answered was sent anywhere.
   for (const body of sent) expect(body).not.toMatch(/"adults"|"children"|"medication"|"pets"/);

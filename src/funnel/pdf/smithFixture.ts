@@ -13,6 +13,8 @@ export const SMITH_CHECK: HouseholdCheck = {
   pets: ["cat"],
   medication: true,
   home: "house",
+  hasGas: true,
+  hasCar: true,
 };
 
 export const SMITH_FOLDER: Folder = {
