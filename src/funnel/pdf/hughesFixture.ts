@@ -19,6 +19,7 @@ export const HUGHES_CHECK: HouseholdCheck = {
 
 export const HUGHES_FOLDER: Folder = {
   homeAddress: "27 Ashworth Grove, Headingley, Leeds LS6 3QT",
+  postcode: "",
   people: [
     { name: "Tom Hughes", dateOfBirth: "1984-03-11", allergies: "Penicillin", medication: "Sertraline 50 mg, once a day", bloodType: "B+", needs: [] },
     { name: "Priya Hughes", dateOfBirth: "1986-09-24", allergies: "None known", medication: "Levothyroxine 75 mcg, before breakfast", bloodType: "O+", needs: [] },

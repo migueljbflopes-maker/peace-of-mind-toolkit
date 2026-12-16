@@ -98,3 +98,11 @@ describe("check storage", () => {
     expect(loadCheck()).toEqual(EMPTY_CHECK);
   });
 });
+
+describe("/start intro", () => {
+  it("names the number of questions the check actually asks", async () => {
+    const { START } = await import("./copy/en");
+    const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+    expect(START.intro.startsWith(`${words[HOUSEHOLD_STEPS.length]} quick questions.`)).toBe(true);
+  });
+});
