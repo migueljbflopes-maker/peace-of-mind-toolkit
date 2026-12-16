@@ -10,12 +10,18 @@ export const MAX_PEOPLE = 12;
 export const BLOOD_TYPES = ["", "O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"] as const;
 export type BloodType = (typeof BLOOD_TYPES)[number];
 
+/** Red Folder v2: what responders should know. Optional; none selected = no special needs. */
+export const NEEDS = ["mobility", "hearing", "vision"] as const;
+export type Need = (typeof NEEDS)[number];
+
 export interface Person {
   name: string;
   dateOfBirth: string; // yyyy-mm-dd, or ""
   allergies: string;
   medication: string; // names and doses, free text
   bloodType: BloodType;
+  /** Red Folder v2, optional: mobility, hearing or vision support. */
+  needs: Need[];
 }
 
 export interface Contact {
@@ -52,7 +58,7 @@ export interface Folder {
   house: House;
 }
 
-export const emptyPerson = (): Person => ({ name: "", dateOfBirth: "", allergies: "", medication: "", bloodType: "" });
+export const emptyPerson = (): Person => ({ name: "", dateOfBirth: "", allergies: "", medication: "", bloodType: "", needs: [] });
 export const emptyContact = (): Contact => ({ name: "", phone: "", relation: "" });
 
 export function emptyFolder(people = 1): Folder {
@@ -93,6 +99,7 @@ function parsePerson(v: unknown): Person {
     allergies: text(r.allergies),
     medication: text(r.medication),
     bloodType: blood,
+    needs: Array.isArray(r.needs) ? NEEDS.filter((n) => (r.needs as unknown[]).includes(n)) : [],
   };
 }
 

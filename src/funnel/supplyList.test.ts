@@ -61,16 +61,16 @@ describe("gaps", () => {
       check({ medication: true, children: 2, pets: ["dog"] }),
       check({ pets: ["cat"] }),
     ]) {
-      expect(gaps(c)).toHaveLength(3);
+      expect(gaps(c, MARKETS.nl)).toHaveLength(3);
     }
   });
 
   it("start with the out-of-area contact and the meeting point", () => {
-    expect(gaps(check({})).map((g) => g.id)).toEqual(["out-of-area-contact", "meeting-point", "shut-offs"]);
+    expect(gaps(check({}), MARKETS.nl).map((g) => g.id)).toEqual(["out-of-area-contact", "meeting-point", "shut-offs"]);
   });
 
   it("put the medication list third when someone depends on medication", () => {
-    expect(gaps(check({ medication: true, children: 1 }))[2].title).toBe("Medication list missing");
-    expect(gaps(check({ children: 1 }))[2].id).toBe("children-pickup");
+    expect(gaps(check({ medication: true, children: 1 }), MARKETS.nl)[2].title).toBe("Medication list missing");
+    expect(gaps(check({ children: 1 }), MARKETS.nl)[2].id).toBe("children-pickup");
   });
 });

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Check, Circle, Lock } from "lucide-react";
+import { householdCapabilities } from "../capabilities";
 import { cn } from "@/lib/utils";
 import { RED_FOLDER_CONTENTS } from "@/config/redFolder";
 import type { Market } from "../markets";
@@ -98,7 +99,7 @@ export function checkBarParts(check: HouseholdCheck, market: Market, saved = tru
 
 export function CheckLivePanel({ check, market }: { check: HouseholdCheck; market: Market }) {
   const f = checkFigures(check, market);
-  const pets = check.pets.some((p) => p !== "none");
+  const cap = householdCapabilities(check, null, market.id);
   return (
     <Panel footer={LIVE.checkFooter}>
       <div>
@@ -106,8 +107,8 @@ export function CheckLivePanel({ check, market }: { check: HouseholdCheck; marke
           <Row label={LIVE.household} value={f.people > 0 ? LIVE.people(f.people) : LIVE.notYet} />
           <Row label={LIVE.water} value={f.water} />
           <Row label={LIVE.meals} value={f.meals} />
-          <Row label={LIVE.pets} value={pets ? LIVE.added : LIVE.notYet} />
-          <Row label={LIVE.medication} value={check.medication ? LIVE.added : LIVE.notYet} />
+          <Row label={LIVE.pets} value={cap.hasPets ? LIVE.added : LIVE.notYet} />
+          <Row label={LIVE.medication} value={cap.hasMedication ? LIVE.added : LIVE.notYet} />
         </dl>
         <p className="mt-2 text-xs text-ink-muted">{LIVE.fromAnswers}</p>
       </div>

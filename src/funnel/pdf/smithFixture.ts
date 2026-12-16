@@ -20,9 +20,9 @@ export const SMITH_CHECK: HouseholdCheck = {
 export const SMITH_FOLDER: Folder = {
   homeAddress: "1847 Maple Avenue, Columbus, OH 43215",
   people: [
-    { name: "Michael Smith", dateOfBirth: "1981-07-19", allergies: "None known", medication: "Lisinopril 10 mg, once a day", bloodType: "O-" },
-    { name: "Laura Smith", dateOfBirth: "1983-02-08", allergies: "Bee stings (EpiPen in her bag)", medication: "EpiPen 0.3 mg if stung", bloodType: "A+" },
-    { name: "Emma Smith", dateOfBirth: "2014-11-02", allergies: "None", medication: "Albuterol inhaler for asthma, 2 puffs as needed", bloodType: "A+" },
+    { name: "Michael Smith", dateOfBirth: "1981-07-19", allergies: "None known", medication: "Lisinopril 10 mg, once a day", bloodType: "O-", needs: [] },
+    { name: "Laura Smith", dateOfBirth: "1983-02-08", allergies: "Bee stings (EpiPen in her bag)", medication: "EpiPen 0.3 mg if stung", bloodType: "A+", needs: [] },
+    { name: "Emma Smith", dateOfBirth: "2014-11-02", allergies: "None", medication: "Albuterol inhaler for asthma, 2 puffs as needed", bloodType: "A+", needs: [] },
   ],
   localContacts: [
     { name: "Dave Miller", phone: "(614) 555-0117", relation: "Neighbor, has a spare key" },

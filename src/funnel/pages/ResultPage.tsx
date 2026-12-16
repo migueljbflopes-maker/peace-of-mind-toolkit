@@ -139,7 +139,7 @@ export default function ResultPage() {
                 {RESULT.gapsTitle}
               </h2>
               <ol className="mt-4" data-testid="gaps">
-                {gaps(check).map((gap, i) => (
+                {gaps(check, market).map((gap, i) => (
                   <li key={gap.id} className="border-t border-rule py-4">
                     <p className={label}>{RESULT.gapLabel(i + 1)}</p>
                     <p className="mt-1 text-[17px] font-semibold leading-6 text-ink">{gap.title}</p>

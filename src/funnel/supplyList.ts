@@ -1,6 +1,7 @@
 import type { HouseholdCheck, Pet } from "./householdCheck";
 
 import type { Market } from "./markets";
+import { householdCapabilities } from "./capabilities";
 
 /**
  * The free 72-hour supply list on /result (docs/BOARD_DECISIONS.md 3.2),
@@ -47,7 +48,8 @@ function petList(pets: Pet[]): string {
 
 /** The lines sized to this household, then the official kit items. */
 export function supplyList(check: HouseholdCheck, market: Market): SupplyLine[] {
-  const people = householdSize(check);
+  const cap = householdCapabilities(check, null, market.id);
+  const people = cap.people;
   const peopleLabel = `${people} ${people === 1 ? "person" : "people"}`;
   const lines: SupplyLine[] = [
     {
@@ -61,9 +63,9 @@ export function supplyList(check: HouseholdCheck, market: Market): SupplyLine[] 
       amount: `${people * MEALS_PER_PERSON_PER_DAY * DAYS} meals (${MEALS_PER_PERSON_PER_DAY} a day × ${peopleLabel} × ${DAYS} days)`,
     },
   ];
-  const pets = petList(check.pets);
+  const pets = cap.hasPets ? petList(check.pets) : "";
   if (pets) lines.push({ id: "pets", item: `Food and water for your ${pets} for ${DAYS} days` });
-  if (check.medication) {
+  if (cap.hasMedication) {
     lines.push({
       id: "medication",
       item: `At least ${DAYS} days of every medication, and a way to keep any medical device working without mains power`,
@@ -82,7 +84,8 @@ export interface Gap {
  * Three things the household has not written down yet. The Red Folder is
  * where each one gets filled in.
  */
-export function gaps(check: HouseholdCheck): Gap[] {
+export function gaps(check: HouseholdCheck, market: Pick<Market, "id">): Gap[] {
+  const cap = householdCapabilities(check, null, market.id);
   const all: Gap[] = [
     {
       id: "out-of-area-contact",
@@ -95,21 +98,21 @@ export function gaps(check: HouseholdCheck): Gap[] {
       detail: "If you are apart and cannot call, everyone needs to know where to go.",
     },
   ];
-  if (check.medication) {
+  if (cap.hasMedication) {
     all.push({
       id: "medication-list",
       title: "Medication list missing",
       detail: "Names and doses on paper, for a pharmacist or a doctor who does not know you.",
     });
   }
-  if ((check.children ?? 0) > 0) {
+  if (cap.hasChildren) {
     all.push({
       id: "children-pickup",
       title: "No plan for picking up the children",
       detail: "Who collects them from school or care if you cannot get there?",
     });
   }
-  if (check.pets.some((p) => p !== "none")) {
+  if (cap.hasPets) {
     all.push({
       id: "pets-plan",
       title: "No plan for your pets if you have to leave",
@@ -119,7 +122,7 @@ export function gaps(check: HouseholdCheck): Gap[] {
   all.push({
     id: "shut-offs",
     title: "Shut-offs not written down",
-    detail: "Where the water, gas and fuse box are, for whoever is home.",
+    detail: cap.hasGas ? "Where the water, gas and fuse box are, for whoever is home." : "Where the water shut-off and fuse box are, for whoever is home.",
   });
   return all.slice(0, 3);
 }

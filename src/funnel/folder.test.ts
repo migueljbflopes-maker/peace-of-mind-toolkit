@@ -18,7 +18,7 @@ describe("Red Folder model (BOARD_DECISIONS 3.3)", () => {
 
   it("round-trips a filled folder", () => {
     const folder = emptyFolder(1);
-    folder.people[0] = { name: "Anna Jansen", dateOfBirth: "1984-03-02", allergies: "penicillin", medication: "Metformin 500 mg", bloodType: "A+" };
+    folder.people[0] = { name: "Anna Jansen", dateOfBirth: "1984-03-02", allergies: "penicillin", medication: "Metformin 500 mg", bloodType: "A+", needs: [] };
     folder.outOfAreaContact = { name: "Piet", phone: "+31 6 1234 5678", relation: "brother" };
     folder.plans.leave.destination = "Zwolle";
     folder.homeAddress = "Lindengracht 42, Amsterdam";

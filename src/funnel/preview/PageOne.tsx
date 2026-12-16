@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Folder, Person } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import type { Market } from "../markets/types";
+import { householdCapabilities } from "../capabilities";
 import { composition, emergencyNumber, householdName, isAlert, isoDate, nextReview } from "../pdf/content";
 
 /**
@@ -36,7 +37,7 @@ export function PageOne({ folder, check, updatedAt, market }: { folder: Folder; 
   const emergency = emergencyNumber(check.country);
   const away = folder.outOfAreaContact;
   const meet = folder.plans.stay.meetingPoint.trim() || folder.plans.leave.meetingPoint.trim();
-  const pets = check.pets.filter((p) => p !== "none");
+  const pets = householdCapabilities(check, folder, market.id, updatedAt).hasPets ? check.pets.filter((p) => p !== "none") : [];
 
   const Medical = ({ label, value }: { label: string; value: string }) => (
     <div style={{ marginTop: mm(2.2) }}>

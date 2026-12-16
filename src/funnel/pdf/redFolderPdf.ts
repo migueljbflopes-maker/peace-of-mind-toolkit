@@ -3,6 +3,7 @@ import type { Folder, Person } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, supplyList, waterTotal } from "../supplyList";
 import { MARKETS } from "../markets/registry";
+import { householdCapabilities, type HouseholdCapabilities } from "../capabilities";
 import type { Market } from "../markets/types";
 import {
   COLOR,
@@ -74,6 +75,8 @@ interface Ctx {
   f: Frame;
   input: RedFolderInput;
   market: Market;
+  /** What this household has: every conditional line reads from here. */
+  cap: HouseholdCapabilities;
   household: string;
   emergency: string;
   /** Section shown in the running header (0-based; 6 and 7 are the bonus sheets). */
@@ -313,7 +316,7 @@ function pageOne(c: Ctx) {
   const gap = 8;
   const colW = (W(c) - gap) / 2;
   const people = folder.people;
-  const pets = check.pets.filter((p) => p !== "none");
+  const pets = c.cap.hasPets ? check.pets.filter((p) => p !== "none") : [];
   const petsH = pets.length ? 30 : 0;
   const footH = 19;
   const rowHeights: number[] = [];
@@ -428,7 +431,7 @@ function contactsTable(c: Ctx, reserveBelow: number) {
 
   const filled = input.folder.localContacts.filter((k) => k.name.trim() || k.phone.trim() || k.relation.trim());
   const known = filled.map((k) => `${k.name} ${k.relation}`).join(" | ");
-  const presets = CONTACT_PRESETS.filter((p) => !p.match.test(known) && (!("children" in p) || (input.check.children ?? 0) > 0));
+  const presets = CONTACT_PRESETS.filter((p) => !p.match.test(known) && (!("children" in p) || c.cap.hasChildren));
   const rows: { cells: string[]; preset: boolean }[] = [
     ...filled.map((k) => ({ cells: [k.name.trim(), k.relation.trim(), k.phone.trim()], preset: false })),
     ...presets.map((p) => ({ cells: ["", "word" in p ? word(c.market, p.word) : p.role, ""], preset: true })),
@@ -644,7 +647,7 @@ function supplyItems(c: Ctx): Item[][] {
     if (list.some((l) => l.id === extra.id)) continue;
     groups[SUPPLY_GROUP_OF[extra.id]].push({ id: extra.id, text: extra.item, extra: true });
   }
-  if ((check.children ?? 0) > 0) groups[4].push({ id: "children", text: `Children: snacks, a comfort item, ${word(c.market, "nappies")} or formula if needed`, extra: true });
+  if (c.cap.hasChildren) groups[4].push({ id: "children", text: `Children: snacks, a comfort item, ${word(c.market, "nappies")} or formula if needed`, extra: true });
   return groups;
 }
 
@@ -1046,7 +1049,7 @@ function pageSeven(c: Ctx) {
   const rx = X(c) + half + gap;
   vline(doc, rx - gap / 2, top, top + callH - 10);
   let ry = top + 2;
-  for (const label of ["Nearest ER / urgent care", check.children ? "Who picks up the kids" : "Who to call for the house", "Alarm code location (never the code itself)"]) {
+  for (const label of ["Nearest ER / urgent care", c.cap.hasChildren ? "Who picks up the kids" : "Who to call for the house", "Alarm code location (never the code itself)"]) {
     caps(doc, label, rx, ry);
     penLine(doc, rx, ry + 6, half);
     ry += 11;
@@ -1054,7 +1057,7 @@ function pageSeven(c: Ctx) {
   c.y = Math.max(ly, ry) + 1;
 
   // Pets & house.
-  const pets = check.pets.filter((p) => p !== "none");
+  const pets = c.cap.hasPets ? check.pets.filter((p) => p !== "none") : [];
   ensure(c, 44);
   blockHead(c, "Pets & house quick card");
   const ptop = c.y;
@@ -1267,6 +1270,7 @@ export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: b
     f: frameOf(doc),
     input,
     market,
+    cap: householdCapabilities(input.check, input.folder, market.id, input.updatedAt),
     household,
     emergency: emergencyNumber(input.check.country),
     section: 0,
