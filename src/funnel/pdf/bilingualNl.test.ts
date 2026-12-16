@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NL, NL_STRINGS } from "./i18n/nl";
+import { NATIVE_REVIEW_DATE, NL, NL_STRINGS } from "./i18n/nl";
 import { FIXTURE_CASES, fixtureInput, renderFixture } from "./fixtures/render";
 
 /**
@@ -14,12 +14,14 @@ const otherCases = FIXTURE_CASES.filter((c) => c.market !== "nl");
 const DUTCH = /GEËVACUEERD|Iedereen|huisdieren|vertrokken|HULPVERLENERS|Naam|Geboortedatum|Allergieën|Medicatie|Contactpersoon/;
 
 describe("V2-2 bilingual NL/EN pieces", () => {
-  it("every Dutch string is in the translations file and waits for a native review", () => {
+  it("every Dutch string is in the translations file and has passed a native review", () => {
     expect(NL_STRINGS.length).toBe(10);
     for (const entry of NL_STRINGS) {
       expect(entry.nl.trim()).not.toBe("");
       expect(entry.en.trim()).not.toBe("");
-      expect(entry.needsNativeReview).toBe(true);
+      // Reviewed by a native speaker and approved by the owner on 2026-12-16.
+      expect(entry.needsNativeReview).toBe(false);
+      expect(entry.nativeReviewedOn).toBe(NATIVE_REVIEW_DATE);
     }
   });
 

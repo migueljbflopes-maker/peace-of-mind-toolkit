@@ -108,8 +108,9 @@ the two tick boxes, "we left safely"), the fridge sheet's responder table
 (VOOR HULPVERLENERS / FOR RESPONDERS and its column heads) and the ICE
 cards (column labels, "Contactpersoon bij nood / Call first"). The rest
 of the folder stays English. The Dutch comes only from
-`src/funnel/pdf/i18n/nl.ts`, word for word from the v2 spec, each string
-marked `needsNativeReview` until a native speaker has checked it. The
+`src/funnel/pdf/i18n/nl.ts`, word for word from the v2 spec. A native
+speaker reviewed the ten strings and the owner approved them on
+2026-12-16; a new or changed string is marked `needsNativeReview` again. The
 owner approved this exception to "English only" on 2026-12-16, for these
 PDF pieces only; the UK and US PDFs are unchanged.
 

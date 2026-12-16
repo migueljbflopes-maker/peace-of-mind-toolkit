@@ -5,8 +5,9 @@
  * English second. The rest of the folder stays in English.
  *
  * Every string is taken word for word from the spec's table; none is made up
- * here. Each stays `needsNativeReview: true` until a native speaker has checked
- * it (the owner arranges that review before Wave 2 is merged).
+ * here. A native speaker reviewed all ten and the owner approved them as they
+ * are on 2026-12-16 (`nativeReviewedOn`). A new or changed string goes back
+ * to `needsNativeReview: true` until it has been reviewed again.
  */
 export interface BilingualString {
   /** Dutch, printed first and larger. */
@@ -14,9 +15,14 @@ export interface BilingualString {
   /** English, printed second and smaller. */
   readonly en: string;
   readonly needsNativeReview: boolean;
+  /** When a native speaker approved it, ISO date; absent while it waits. */
+  readonly nativeReviewedOn?: string;
 }
 
-const s = (nl: string, en: string): BilingualString => ({ nl, en, needsNativeReview: true });
+/** The date of the native review of the ten strings below. */
+export const NATIVE_REVIEW_DATE = "2026-12-16";
+
+const s = (nl: string, en: string): BilingualString => ({ nl, en, needsNativeReview: false, nativeReviewedOn: NATIVE_REVIEW_DATE });
 
 export const NL = {
   // Front-door notice.
