@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "../src/funnel/pdf/jansenFixture";
@@ -28,7 +31,9 @@ for (const path of ["/", "/uk", "/us"]) {
   });
 }
 
-test("/preview loads them, after the page itself", async ({ page }) => {
+test("/preview loads them, after the page itself, and sends none of the answers anywhere", async ({ page }) => {
+  const sent: string[] = [];
+  page.on("request", (r) => sent.push(`${r.url()} ${r.postData() ?? ""}`));
   await page.addInitScript(
     ([check, folder]) => {
       localStorage.setItem("amiready.funnel.check.v1", check);
@@ -40,4 +45,21 @@ test("/preview loads them, after the page itself", async ({ page }) => {
   await expect(page.getByTestId("showcase-page")).toBeVisible();
   expect(scripts).toContain(VIEWER_MARK);
   expect(scripts).toContain("jsPDF");
+  for (const answer of ["Jansen", "Lindengracht", "Penicillin", "Levothyroxine", "Bram", "Marloes"]) {
+    expect(sent.filter((line) => line.includes(answer)), answer).toEqual([]);
+  }
+});
+
+// The landing's initial script, gzipped as below, on main before the showcase
+// (e1dabe4, 2026-12-16: 146,695 bytes). The showcase may add its copy to it
+// (it lives in src/funnel/copy/en.ts), never more than 1 KB.
+const LANDING_ENTRY_BEFORE = 146_695;
+
+test("the landing's initial script grew by less than 1 KB gzipped", () => {
+  const assets = join(process.cwd(), "dist/assets");
+  const html = readFileSync(join(process.cwd(), "dist/index.html"), "utf8");
+  const entry = html.match(/<script type="module"[^>]*src="\/assets\/([^"]+\.js)"/)![1];
+  expect(readdirSync(assets)).toContain(entry);
+  const size = gzipSync(readFileSync(join(assets, entry))).length;
+  expect(size - LANDING_ENTRY_BEFORE).toBeLessThan(1024);
 });
