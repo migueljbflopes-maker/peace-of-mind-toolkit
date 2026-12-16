@@ -1,5 +1,5 @@
 import { AcroFormTextField, jsPDF } from "jspdf";
-import type { Folder, Person } from "../folder";
+import { petEntries, type Folder, type PetEntry, type Person } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, supplyList, waterTotal } from "../supplyList";
 import { MARKETS } from "../markets/registry";
@@ -52,6 +52,7 @@ import {
   nextReview,
   scenarioCards,
   officialInfo,
+  petNames,
   alertSetup,
   word,
 } from "./content";
@@ -116,6 +117,9 @@ const FRIDGE = 7;
 const CUT_OUT = 8;
 
 const isNumbered = (section: number) => section >= START && section <= MODULES;
+
+/** The animals, named as typed in the builder (one unnamed entry per species otherwise); none when the household has none. */
+const petsOf = (c: Ctx): PetEntry[] => (c.cap.hasPets ? petEntries(c.input.folder, c.input.check) : []);
 
 /** "Children, pets & support": the conditional modules this household has, in one section. */
 function modulesTitle(c: Ctx): string {
@@ -302,7 +306,7 @@ function cover(c: Ctx) {
   text(doc, "THE RED FOLDER", X(c), 42, { face: "sansBold", size: 34, charSpace: 0.6 });
   text(doc, "72-hour household emergency plan", X(c), 52, { size: 13, color: COLOR.ink2 });
   text(doc, c.household, X(c), 66, { face: "sansSemi", size: 16 });
-  text(doc, composition(input.check), X(c), 73, { face: "mono", size: 9, color: COLOR.ink2 });
+  text(doc, composition(input.check, petsOf(c)), X(c), 73, { face: "mono", size: 9, color: COLOR.ink2 });
   rule(doc, X(c), f.right, 80, "strong");
 
   let y = 89;
@@ -453,8 +457,7 @@ function modules(c: Ctx) {
   }
 
   if (c.cap.hasPets) {
-    const species = check.pets.filter((p) => p !== "none").map((p) => (p === "other" ? "" : p[0].toUpperCase() + p.slice(1)));
-    const pets = folder.pets.length ? folder.pets : species.map((s) => ({ name: "", species: s }));
+    const pets = petsOf(c);
     ensure(c, 20 + pets.length * 26);
     blockHead(c, "Pets", "Food and water for 3 days: on the supply list");
     c.y += 3;
@@ -946,7 +949,7 @@ function pageThree(c: Ctx) {
   text(doc, word(market, "neighbours").toUpperCase(), right, c.y + 5.6, { face: "sansBold", size: 9.5, charSpace: 0.25 });
   text(doc, "Name & phone", right + colW, c.y + 5.6, { size: 8, color: COLOR.ink2, align: "right" });
   let ly = c.y + 12.4;
-  firstFiveMinutes(c.cap.hasPets).forEach((step, i) => {
+  firstFiveMinutes(c.cap.hasPets, petNames(petsOf(c))).forEach((step, i) => {
     text(doc, String(i + 1), left, ly, { face: "monoBold", size: 11 });
     const lines = wrap(doc, step, colW - 9, "sans", INSTRUCTION_PT);
     text(doc, lines, left + 8, ly, { size: INSTRUCTION_PT });
@@ -975,7 +978,7 @@ function pageThree(c: Ctx) {
   const roles = [
     "Grabs this folder and the go-bag",
     ...(c.cap.hasChildren ? ["Collects the children"] : []),
-    ...(c.cap.hasPets ? ["Takes the pets"] : []),
+    ...(c.cap.hasPets ? [petNames(petsOf(c)) ? `Takes the pets: ${petNames(petsOf(c))}` : "Takes the pets"] : []),
     "Checks on people nearby who need help",
   ];
   ensure(c, 10 + roles.length * PEN);
@@ -1173,7 +1176,7 @@ function pageFour(c: Ctx) {
   const blocks = [
     { label: "Water, total", value: `${water} ${market.water.unit}`, sub: `${market.water.perPersonPerDay} ${market.water.unit} × ${people} × ${DAYS} days · official rule` },
     { label: "Meals, total", value: `${meals} meals`, sub: `${MEALS_PER_PERSON_PER_DAY} a day × ${people} × ${DAYS} days · our estimate` },
-    { label: "Household", value: composition(input.check), sub: "Last kit check: ___/___/20___" },
+    { label: "Household", value: composition(input.check, petsOf(c)), sub: "Last kit check: ___/___/20___" },
   ];
   blocks.forEach((b, i) => {
     const x = X(c) + 4 + i * bw;
@@ -1595,17 +1598,28 @@ function pageSeven(c: Ctx) {
   c.y = Math.max(ly, ry) + 1;
 
   // Pets & house.
-  const pets = c.cap.hasPets ? check.pets.filter((p) => p !== "none") : [];
-  ensure(c, 44);
+  const pets = petsOf(c);
+  ensure(c, 44 + Math.max(0, pets.length - 1) * 5.4);
   blockHead(c, pets.length ? "Pets & house quick card" : "House quick card");
   const ptop = c.y;
   let py = ptop + 2;
   if (pets.length) {
+    // One line per animal: "Dog: Bram". A pen line only where no name was typed.
     caps(doc, "Animals", X(c), py);
-    const species = pets.map((p) => (p === "other" ? "Other" : p[0].toUpperCase() + p.slice(1))).join(", ");
-    text(doc, `${species}: names`, X(c), py + 5.4, { size: 8.6 });
-    penLine(doc, X(c) + doc.getTextWidth(`${species}: names`) + 2, py + 5.8, half - doc.getTextWidth(`${species}: names`) - 2);
-    py += 11;
+    for (const pet of pets) {
+      const head = `${pet.species || "Pet"}:`;
+      doc.setFont("FolderSans", "normal");
+      doc.setFontSize(8.6);
+      const headW = doc.getTextWidth(head);
+      if (pet.name) {
+        text(doc, `${head} ${wrap(doc, pet.name, half - headW - 2, "sansSemi", 8.6)[0]}`, X(c), py + 5.4, { size: 8.6 });
+      } else {
+        text(doc, head, X(c), py + 5.4, { size: 8.6 });
+        penLine(doc, X(c) + headW + 2, py + 5.8, half - headW - 2);
+      }
+      py += 5.4;
+    }
+    py += 5.6;
     for (const label of ["Vet (name & phone)", "Food, medication & walks"]) {
       caps(doc, label, X(c), py);
       penLine(doc, X(c), py + 6, half);

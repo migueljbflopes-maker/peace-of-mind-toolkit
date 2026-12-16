@@ -11,6 +11,7 @@ import {
   type Folder,
   type Need,
   type PetEntry,
+  petEntries,
 } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import { Field } from "./Field";
@@ -26,12 +27,10 @@ export interface SectionProps {
   check: HouseholdCheck;
 }
 
-const SPECIES: Record<string, string> = { dog: "Dog", cat: "Cat", other: "" };
-
 /** One row per animal: the stored ones, or one empty row per species named on /start. */
 function petRows(folder: Folder, check: HouseholdCheck): PetEntry[] {
-  if (folder.pets.length) return folder.pets;
-  return check.pets.filter((p) => p !== "none").map((p) => ({ name: "", species: SPECIES[p] ?? "" }));
+  // Stored rows as typed (not trimmed), so the cursor never jumps while editing.
+  return folder.pets.length ? folder.pets : petEntries(folder, check);
 }
 
 /** V2-3, Netherlands only: the optional 4-digit postcode, with a suggestion taken from the address on the device. */

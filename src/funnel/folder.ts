@@ -61,6 +61,24 @@ export interface Neighbours {
 
 export const MAX_PETS = 6;
 
+const SPECIES_WORD: Record<string, string> = { dog: "Dog", cat: "Cat", other: "" };
+
+/**
+ * The household's animals, one entry each: the ones typed on /folder, or one
+ * unnamed entry per species ticked on /start. The builder and every page of
+ * the PDF read the animals from here, so a name typed once shows everywhere.
+ */
+export function petEntries(folder: Pick<Folder, "pets">, check: { pets: readonly string[] }): PetEntry[] {
+  if (folder.pets.length) return folder.pets.map((p) => ({ name: p.name.trim(), species: p.species.trim() }));
+  return check.pets.filter((p) => p !== "none").map((p) => ({ name: "", species: SPECIES_WORD[p] ?? "" }));
+}
+
+/** "Bram (Dog)", "Bram", "Dog", or "" for an entry with neither. */
+export function petLabel(p: PetEntry): string {
+  if (p.name && p.species) return `${p.name} (${p.species})`;
+  return p.name || p.species;
+}
+
 export interface Folder {
   /** Optional (C9b). Printed on page 1 for whoever calls the emergency number. */
   homeAddress: string;
