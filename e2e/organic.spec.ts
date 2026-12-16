@@ -51,15 +51,18 @@ test("/continuity/waitlist says so when the email was not saved", async ({ page 
   await expect(page.getByRole("status")).toHaveCount(0);
 });
 
-test("/72-hour-kit-netherlands-english: the official list, its sources, and one call to action", async ({ page }) => {
+test("/72-hour-kit-netherlands-english: the official list in English, its sources, and one call to action (S2.2)", async ({ page }) => {
   await page.goto("/72-hour-kit-netherlands-english");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What goes in a 72-hour emergency kit in the Netherlands");
-  await expect(page.getByText("The official advice: 3 litres of water per person per day, for 3 days.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Dutch 72-hour emergency kit (noodpakket), in English");
   const main = page.locator("main");
-  const internal = await main.locator("a[href^='/']").evaluateAll((a) => a.map((x) => x.getAttribute("href")));
-  expect(internal).toEqual(["/start"]);
-  await expect(main.getByRole("link", { name: "Get this list sized for your household" })).toHaveAttribute("href", "/start");
-  const external = await main.locator("a[href^='http']").evaluateAll((a) => a.map((x) => new URL(x.getAttribute("href")!).hostname));
+  // The water table multiplies the official rule only: 3 litres a day.
+  await expect(main.getByRole("table").first().getByRole("row", { name: /^4 12 litres 36 litres$/ })).toBeVisible();
+  const starts = await main.locator("a[href^='/start']").evaluateAll((a) => a.map((x) => x.getAttribute("href")));
+  expect(starts).toEqual(["/start?m=nl&utm_source=am-i-ready&utm_medium=guide&utm_campaign=72-hour-kit-netherlands-english"]);
+  await expect(main.getByRole("link", { name: "Size the list for my household" })).toHaveAttribute("href", starts[0]!);
+  const sources = page.locator("main section").last();
+  const external = await sources.locator("a[href^='http']").evaluateAll((a) => a.map((x) => new URL(x.getAttribute("href")!).hostname));
+  expect(external.length).toBeGreaterThan(0);
   expect(external.every((h) => ["www.government.nl", "english.denkvooruit.nl"].includes(h))).toBe(true);
 });
 

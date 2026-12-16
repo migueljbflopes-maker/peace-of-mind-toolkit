@@ -1,7 +1,7 @@
 import { init, track as send } from "@plausible-analytics/tracker";
 import { getMarket } from "@/funnel/markets";
 import { MARKET_PRICES } from "@/config/pricing";
-import { analyticsReferrer, analyticsUrl, utmOf, type FunnelEvent, type FunnelEvents } from "./events";
+import { analyticsReferrer, analyticsUrl, utmOf, type TrackedEvent, type TrackedEvents } from "./events";
 import { loadAdsConsent, trackAdsConversion } from "./googleAds";
 import { currentAngle, rememberAngle } from "./angle";
 
@@ -63,7 +63,7 @@ export function cleanPayload<P extends { u: string; r?: string | null }>(payload
   return { ...payload, u: analyticsUrl(payload.u, storedUtm()), r: analyticsReferrer(payload.r, ownOrigin) };
 }
 
-type Listener = (event: FunnelEvent, props: Record<string, string | number>) => void;
+type Listener = (event: TrackedEvent, props: Record<string, string | number>) => void;
 const listeners = new Set<Listener>();
 
 /** For tests: hears every tracked event with its final properties. */
@@ -72,7 +72,7 @@ export function onTrack(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-export function track<E extends FunnelEvent>(event: E, ...[props]: FunnelEvents[E] extends Record<string, never> ? [] : [FunnelEvents[E]]) {
+export function track<E extends TrackedEvent>(event: E, ...[props]: TrackedEvents[E] extends Record<string, never> ? [] : [TrackedEvents[E]]) {
   const market = getMarket();
   const all: Record<string, string | number> = withAngle({ ...(props ?? {}), market: market.id });
   for (const listener of listeners) listener(event, all);

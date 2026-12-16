@@ -1,5 +1,6 @@
 import type { MarketId } from "@/funnel/markets/types";
-import { CONTINUITY_PATH, KIT_NL_PATH } from "@/funnel/paths";
+import { CONTINUITY_PATH } from "@/funnel/paths";
+import { GUIDE_META } from "@/funnel/copy/guides/meta";
 
 /**
  * SEO registry (SEO_MASTERPLAN S1.1). The one source for every public page's
@@ -23,12 +24,40 @@ export interface SeoRoute {
   schema: ("website" | "faq" | "article")[];
   /** Article/breadcrumb label, for guides. */
   breadcrumb?: string;
+  /** For a pillar guide: its path in src/funnel/copy/guides (FAQ, headline, citations). */
+  guide?: string;
   sitemap: { priority: number; changefreq: "weekly" | "monthly" | "yearly" };
   /** Repository files whose last commit date is the page's lastmod. */
   sources: string[];
 }
 
 const LANDING_SOURCES = ["src/funnel/landing", "src/funnel/copy/en.ts", "src/funnel/markets"];
+
+/**
+ * The 7 pillar guides (SEO_MASTERPLAN S2.1): Article, BreadcrumbList and
+ * FAQPage from the guide's own content; lastmod from the guide's file.
+ */
+const GUIDE_FILES: Record<string, string> = {
+  "72-hour-kit-netherlands-english": "kit-netherlands.ts",
+  "netherlands-emergency-plan-expats": "expats-netherlands.ts",
+  "uk-household-emergency-plan": "plan-uk.ts",
+  "fridge-emergency-sheet": "fridge-sheet.ts",
+  "ice-card": "ice-card.ts",
+  "important-documents-checklist": "documents.ts",
+  "us-emergency-binder": "emergency-binder-us.ts",
+};
+
+const GUIDE_ROUTES: SeoRoute[] = GUIDE_META.map((g) => ({
+  path: g.path,
+  market: g.market ?? "nl",
+  title: g.title,
+  description: g.description,
+  schema: ["article", "faq"],
+  breadcrumb: g.label,
+  guide: g.path,
+  sitemap: { priority: 0.8, changefreq: "monthly" },
+  sources: [`src/funnel/copy/guides/${GUIDE_FILES[g.slug]}`, "src/funnel/copy/guides/meta.ts", "src/funnel/organic/GuideLayout.tsx"],
+}));
 
 export const SEO_ROUTES: SeoRoute[] = [
   {
@@ -64,17 +93,7 @@ export const SEO_ROUTES: SeoRoute[] = [
     sitemap: { priority: 1, changefreq: "weekly" },
     sources: LANDING_SOURCES,
   },
-  {
-    path: KIT_NL_PATH,
-    market: "nl",
-    title: "Noodpakket list in English: the Dutch 72-hour kit",
-    description:
-      "The Dutch government's 72-hour emergency kit list (Denk Vooruit), summarised in English, with the official water rule and links to the sources.",
-    schema: ["article"],
-    breadcrumb: "72-hour kit in the Netherlands",
-    sitemap: { priority: 0.8, changefreq: "monthly" },
-    sources: ["src/funnel/organic/KitNlPage.tsx", "src/funnel/copy/en.ts", "src/funnel/markets/nl.ts"],
-  },
+  ...GUIDE_ROUTES,
   {
     path: CONTINUITY_PATH,
     market: "nl",
