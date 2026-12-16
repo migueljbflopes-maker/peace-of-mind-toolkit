@@ -37,6 +37,13 @@ describe("Privacy policy v1.1", () => {
     expect(text).not.toContain("privacy@am-i-ready.com");
   });
 
+  it("names Shire NL B.V. as the data controller operating am-i-ready.com", () => {
+    page();
+    const text = document.body.textContent ?? "";
+    expect(text).toMatch(/Shire NL B\.V\.[^.]*operates am-i-ready\.com[^.]*Netherlands[^.]*data controller/);
+    expect(text).not.toMatch(/am-i-ready\.com is the data controller/);
+  });
+
   it("offers to withdraw Google Ads consent only to a visitor who gave it", () => {
     page();
     expect(screen.queryByRole("button", { name: "Withdraw consent" })).toBeNull();

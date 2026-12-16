@@ -221,7 +221,8 @@ export default function Privacy() {
           <section className={section}>
             <h2 className={h2}>Contact</h2>
             <p className={p}>
-              am-i-ready.com is the data controller. Questions about this policy:{" "}
+              Shire NL B.V., which operates am-i-ready.com from the Netherlands, is the data
+              controller. Questions about this policy:{" "}
               <a href={`mailto:${CONTACT}`} className="text-ink underline underline-offset-4">
                 {CONTACT}
               </a>
