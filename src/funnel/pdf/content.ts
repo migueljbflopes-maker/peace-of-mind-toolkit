@@ -27,6 +27,9 @@ export const BONUS_SHEETS = [
 
 export const BONUS_TITLES = BONUS_SHEETS.map((s) => s.title);
 
+/** Red Folder v2: the page after the cover, the ten things to fill in first. */
+export const START_HERE = { title: "Start here: 20 minutes", short: "Start here" } as const;
+
 /** Every page of the printed kit, in order: six core pages, then the two bonus sheets. */
 export const ALL_PAGE_TITLES = [...SECTION_TITLES, ...BONUS_TITLES];
 
@@ -155,7 +158,7 @@ export function firstFiveMinutes(hasPets: boolean): string[] {
   return [
     hasPets ? "Account for everyone, and the pets." : "Account for everyone.",
     "Grab this folder, the go-bag, medication, keys and chargers.",
-    "Shut off utilities only if told to (page 6).",
+    "Shut off utilities only if told to (section 06).",
     "Lock up. If you split up, leave a note where it can be seen.",
     "Text your out-of-area contact where you are going.",
   ];

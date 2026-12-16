@@ -38,7 +38,7 @@ function recordBodies(page: Page): string[] {
   return bodies;
 }
 
-test("after payment, /success verifies the session and saves an 8-page PDF made on this device", async ({ page }) => {
+test("after payment, /success verifies the session and saves the PDF made on this device (11 pages for this household)", async ({ page }) => {
   await withAnswers(page);
   const asked: unknown[] = [];
   await page.route(VERIFY_FN, async (route) => {
@@ -58,7 +58,8 @@ test("after payment, /success verifies the session and saves an 8-page PDF made 
   expect(download.suggestedFilename()).toBe("The-de-Boer-household-Red-Folder.pdf");
   const pdf = readFileSync((await download.path())!).toString("latin1");
   expect(pdf.startsWith("%PDF-")).toBe(true);
-  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(8);
+  // Cover, Start here, 6 core sections, 07 Children & pets, fridge sheet, cut-out kit.
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(11);
 
   await page.getByRole("button", { name: "No" }).first().click();
   await expect(page.getByText("Thanks, noted.")).toBeVisible();

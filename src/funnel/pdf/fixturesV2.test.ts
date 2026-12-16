@@ -61,7 +61,9 @@ describe("P0 fixes (V1-2)", () => {
   it.each(FIXTURE_CASES)("P0-4 $name: every core page says its real number out of the real total", ({ fixture, market }) => {
     const r = renderFixture(fixtureInput(fixture, market));
     const { core } = bonusPages(r);
-    const numbered = core.filter((n) => !r.page(n).includes("THE RED FOLDER · COVER"));
+    // Page 1 is the cover, unnumbered; every page after it up to the fridge sheet is numbered.
+    expect(r.page(1)).not.toMatch(/PAGE \d\d \//);
+    const numbered = core.filter((n) => n > 1);
     numbered.forEach((n, i) => {
       expect(r.page(n), `page ${n}`).toMatch(new RegExp(`PAGE ${String(i + 1).padStart(2, "0")} / ${String(numbered.length).padStart(2, "0")} · `));
     });
@@ -93,5 +95,45 @@ describe("P0 fixes (V1-2)", () => {
     const [a, b] = ["A", "B"].map((id) => renderFixture(fixtureInput(FIXTURE_CASES.find((c) => c.fixture.id === id)!.fixture, "nl")).all);
     expect(a).toContain("WALLET ICE CARDS");
     expect(b).toContain("WALLET & SCHOOL-BAG ICE CARDS");
+  });
+});
+
+describe("v2 structure: cover, Start here, core, modules, bonus (V1-5)", () => {
+  const EXPECTED: Record<string, { pages: number; modules: string | null }> = {
+    A: { pages: 10, modules: null },
+    B: { pages: 12, modules: "07 CHILDREN & PETS" },
+    C: { pages: 11, modules: "07 PETS & SUPPORT NEEDS" },
+    D: { pages: 12, modules: "07 SUPPORT NEEDS" },
+  };
+
+  it.each(FIXTURE_CASES)("$name: cover, then Start here, then only the modules that apply", ({ fixture, market }) => {
+    const r = renderFixture(fixtureInput(fixture, market));
+    const want = EXPECTED[fixture.id];
+    expect(r.pages).toBe(want.pages);
+    expect(r.page(1)).toContain("72-hour household emergency plan");
+    expect(r.page(2)).toContain("00 START HERE: 20 MINUTES");
+    if (want.modules) expect(r.flat).toContain(want.modules);
+    else expect(r.flat).not.toMatch(/\b07 [A-Z]{2}/);
+  });
+
+  it.each(FIXTURE_CASES)("$name: every page reference on the cover and in Start here points at the page with that header", ({ fixture, market }) => {
+    const r = renderFixture(fixtureInput(fixture, market));
+    const refs = r.log.filter((l) => l.page <= 2 && /^(p\. |page )\d\d$|^bonus \d$/.test(l.text)).map((l) => l.text);
+    expect(refs.length).toBeGreaterThanOrEqual(10);
+    for (const ref of refs) {
+      const [, word, n] = /^(p\.|page|bonus) (\d+)$/.exec(ref)!;
+      const label = word === "bonus" ? `BONUS ${Number(n)} / ` : `PAGE ${n} / `;
+      const target = Array.from({ length: r.pages }, (_, i) => i + 1).filter((p) => r.page(p).includes(label));
+      expect(target, ref).toHaveLength(1);
+    }
+  });
+
+  it("Start here says which of the ten things are already filled in", () => {
+    const d = renderFixture(fixtureInput(FIXTURE_CASES.find((c) => c.fixture.id === "D")!.fixture, "nl"));
+    const a = renderFixture(fixtureInput(FIXTURE_CASES.find((c) => c.fixture.id === "A")!.fixture, "nl"));
+    const count = (r: typeof d, s: string) => r.log.filter((l) => l.page === 2 && l.text === s).length;
+    expect(count(a, "Filled in")).toBe(0);
+    expect(count(d, "Filled in")).toBeGreaterThanOrEqual(6);
+    expect(count(d, "Filled in") + count(d, "Write by hand")).toBe(10);
   });
 });

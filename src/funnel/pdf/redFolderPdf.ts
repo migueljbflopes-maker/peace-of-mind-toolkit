@@ -28,6 +28,7 @@ import {
   ALL_PAGE_TITLES,
   alertSummary as alertsOf,
   BONUS_SHEETS,
+  START_HERE,
   CONTACT_PRESETS,
   firstFiveMinutes,
   PERISHABLE,
@@ -79,7 +80,7 @@ interface Ctx {
   cap: HouseholdCapabilities;
   household: string;
   emergency: string;
-  /** Section shown in the running header (0-based; 6 and 7 are the bonus sheets). */
+  /** Section being drawn: COVER, START, 0–5 (the six core sections), MODULES, FRIDGE or CUT_OUT. */
   section: number;
   y: number;
   /**
@@ -88,9 +89,45 @@ interface Ctx {
    * real core pages, continuations included.
    */
   pages: PageMeta[];
+  /** Drawn last, once every page number is known: the cover's contents, "Start here" page references. */
+  later: (() => void)[];
 }
 
-type PageMeta = { kind: "core"; section: number; continued: boolean } | { kind: "bonus"; sheet: number; continued: boolean };
+type PageMeta = { section: number; continued: boolean };
+
+/** Sections that are not one of the six core ones. Numbered pages: START to MODULES. */
+const COVER = -2;
+const START = -1;
+const MODULES = 6;
+const FRIDGE = 7;
+const CUT_OUT = 8;
+
+const isNumbered = (section: number) => section >= START && section <= MODULES;
+
+/** "Children, pets & support": the conditional modules this household has, in one section. */
+function modulesTitle(c: Ctx): string {
+  const parts = [c.cap.hasChildren && "Children", c.cap.hasPets && "Pets", c.cap.needsSupport && "Support needs"].filter(Boolean) as string[];
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} & ${parts[parts.length - 1].toLowerCase()}` : parts[0] ?? "";
+}
+
+function sectionTitle(c: Ctx, section: number): { badge: string; title: string; short: string } {
+  if (section === START) return { badge: "00", title: START_HERE.title, short: START_HERE.short };
+  if (section === MODULES) return { badge: "07", title: modulesTitle(c), short: modulesTitle(c) };
+  if (section >= FRIDGE) return { badge: `B${section - FRIDGE + 1}`, ...BONUS_SHEETS[section - FRIDGE] };
+  return { badge: pad(section + 1), ...SECTIONS[section] };
+}
+
+/**
+ * Where a section starts, as its running header numbers it (for "Start here"
+ * and the cover): "p. 03" counts the numbered pages from "Start here",
+ * "bonus 1" counts the bonus sheets. Only valid once the PDF is built.
+ */
+function pageRef(c: Ctx, section: number): string {
+  const kind = isNumbered(section) ? isNumbered : (s: number) => s >= FRIDGE;
+  const pages = c.pages.filter((m) => m && kind(m.section));
+  const n = pages.findIndex((m) => m.section === section && !m.continued) + 1;
+  return isNumbered(section) ? `p. ${pad(n)}` : `bonus ${n}`;
+}
 
 const X = (c: Ctx) => c.f.x;
 const W = (c: Ctx) => c.f.contentWidth;
@@ -105,7 +142,7 @@ function topBar(c: Ctx, height: number) {
 /** Records what the current page is; `headerBar` draws the bar, rule and household now, the page label later. */
 function markPage(c: Ctx, continued: boolean) {
   const page = c.doc.getCurrentPageInfo().pageNumber;
-  c.pages[page - 1] = c.section < 6 ? { kind: "core", section: c.section, continued } : { kind: "bonus", sheet: c.section - 6, continued };
+  c.pages[page - 1] = { section: c.section, continued };
 }
 
 function runningHeader(c: Ctx, continued: boolean) {
@@ -117,19 +154,17 @@ function runningHeader(c: Ctx, continued: boolean) {
 
 /** The right-hand page labels, once the number of pages is known: "PAGE 03 / 06 · PLANS", "BONUS 1 / 2 · FRIDGE SHEET". */
 function pageLabels(c: Ctx) {
-  const core = c.pages.filter((p) => p?.kind === "core").length;
-  const bonus = c.pages.filter((p) => p?.kind === "bonus").length;
+  const core = c.pages.filter((p) => p && isNumbered(p.section)).length;
+  const bonus = c.pages.filter((p) => p && p.section >= FRIDGE).length;
   let coreN = 0;
   let bonusN = 0;
   c.pages.forEach((meta, i) => {
-    if (!meta) return;
+    if (!meta || meta.section === COVER) return;
     c.doc.setPage(i + 1);
-    const label =
-      meta.kind === "core"
-        ? `Page ${pad(++coreN)} / ${pad(core)} · ${SECTIONS[meta.section].short}`
-        : `Bonus ${++bonusN} / ${bonus} · ${BONUS_SHEETS[meta.sheet].short}`;
-    // Page 1 and the fridge sheet have their own top block; their label sits above it.
-    const y = meta.kind === "core" && meta.section === 0 && !meta.continued ? 9.6 : meta.kind === "bonus" && meta.sheet === 0 && !meta.continued ? 6.6 : 15.5;
+    const { short } = sectionTitle(c, meta.section);
+    const label = isNumbered(meta.section) ? `Page ${pad(++coreN)} / ${pad(core)} · ${short}` : `Bonus ${++bonusN} / ${bonus} · ${short}`;
+    // The fridge sheet has its own top banner; its label sits above it.
+    const y = meta.section === FRIDGE && !meta.continued ? 6.6 : 15.5;
     text(c.doc, `${label.toUpperCase()}${meta.continued ? " (CONTINUED)" : ""}`, c.f.right, y, { face: "mono", size: 7.5, color: COLOR.ink2, align: "right" });
   });
 }
@@ -141,8 +176,7 @@ function sectionHead(c: Ctx, y: number): number {
   const base = y + 6.6;
   fill(doc, COLOR.red);
   doc.rect(X(c), base - 4.1, 8, 5.4, "F");
-  const badge = c.section < 6 ? pad(c.section + 1) : `B${c.section - 5}`;
-  const title = c.section < 6 ? SECTIONS[c.section].title : BONUS_SHEETS[c.section - 6].title;
+  const { badge, title } = sectionTitle(c, c.section);
   text(doc, badge, X(c) + 4, base, { face: "monoBold", size: 8.5, color: COLOR.white, align: "center" });
   text(doc, title.toUpperCase(), X(c) + 11, base, { face: "sansBold", size: 11, charSpace: 0.35 });
   return base + 6;
@@ -214,6 +248,213 @@ function labelledHeight(c: Ctx, value: string, width: number, o: { lines?: numbe
   return 5.4 + ((o.lines ?? 1) - 1) * 6.2 + 5;
 }
 
+// ---- cover and "Start here" (Red Folder v2) ---------------------------------------
+
+/** "Write by hand" or "Filled in", for the Start here list. */
+const filled = (...values: string[]) => values.some((v) => v.trim() !== "");
+
+function cover(c: Ctx) {
+  const { doc, input, f } = c;
+  c.section = COVER;
+  markPage(c, false);
+  topBar(c, 2.5);
+  text(doc, "THE RED FOLDER", X(c), 42, { face: "sansBold", size: 34, charSpace: 0.6 });
+  text(doc, "72-hour household emergency plan", X(c), 52, { size: 13, color: COLOR.ink2 });
+  text(doc, c.household, X(c), 66, { face: "sansSemi", size: 16 });
+  text(doc, composition(input.check), X(c), 73, { face: "mono", size: 9, color: COLOR.ink2 });
+  rule(doc, X(c), f.right, 80, "strong");
+
+  let y = 89;
+  caps(doc, input.folder.homeAddress.trim() ? "Home address" : "Home address (write by hand)", X(c), y);
+  if (input.folder.homeAddress.trim()) {
+    const { lines, size } = fitAddress(c, W(c), [16, 14, 12]);
+    text(doc, lines, X(c), y + 8, { face: "sansSemi", size });
+    y += 8 + (lines.length - 1) * lh(size) + 6;
+  } else {
+    penLine(doc, X(c), y + 9, W(c));
+    penLine(doc, X(c), y + 18, W(c));
+    y += 24;
+  }
+
+  const boxH = 34;
+  frameBox(doc, X(c), y, W(c), boxH, "strong");
+  fill(doc, COLOR.red);
+  doc.rect(X(c), y, 3, boxH, "F");
+  caps(doc, "Emergency", X(c) + 8, y + 8, { color: COLOR.ink });
+  text(doc, c.emergency, X(c) + 8, y + 26, { face: "monoBold", size: 40, color: COLOR.red });
+  text(doc, wrap(doc, "Give the address first, then what happened, then how many people are hurt.", W(c) - 80, "sans", 10), X(c) + 70, y + 15, { size: 10 });
+  y += boxH + 10;
+
+  caps(doc, "In this folder", X(c), y, { color: COLOR.ink });
+  rule(doc, X(c), f.right, y + 2.4);
+  const top = y + 9;
+  // The contents, with page numbers: written once every page exists.
+  c.later.push(() => {
+    doc.setPage(1);
+    const sections = [START, 0, 1, 2, 3, 4, 5, ...(modulesTitle(c) ? [MODULES] : []), FRIDGE, CUT_OUT];
+    sections.forEach((section, i) => {
+      const { badge, title } = sectionTitle(c, section);
+      const ry = top + i * 8.6;
+      text(doc, badge, X(c), ry, { face: "monoBold", size: 10, color: section === START ? COLOR.red : COLOR.ink });
+      text(doc, title, X(c) + 12, ry, { face: section === START ? "sansBold" : "sans", size: 11 });
+      text(doc, pageRef(c, section).replace("p. ", "page "), f.right, ry, { face: "mono", size: 10, align: "right", color: COLOR.ink2 });
+      rule(doc, X(c), f.right, ry + 3);
+    });
+  });
+
+  const by = f.bottom - 4;
+  text(doc, `Created ${isoDate(input.updatedAt)}`, X(c), by, { face: "mono", size: 10 });
+  text(doc, `Next review ${isoDate(nextReview(input.updatedAt))}`, f.right, by, { face: "mono", size: 10, align: "right" });
+}
+
+interface StartItem {
+  text: string;
+  section: number;
+  done: boolean;
+}
+
+function startHere(c: Ctx) {
+  const { doc, input, f } = c;
+  const { folder } = input;
+  newSection(c, START);
+  const intro =
+    "About 20 minutes with a pen. Fill in these ten things first, in this order: they are what someone needs in the first hour. " +
+    "\"Filled in\" means your answers are already printed there; check them.";
+  const il = wrap(doc, intro, W(c) - 8, "sans", 10);
+  band(doc, X(c), c.y, W(c), 6 + il.length * lh(10));
+  text(doc, il, X(c) + 4, c.y + 5.6, { size: 10 });
+  c.y += 6 + il.length * lh(10) + 6;
+
+  const people = folder.people;
+  const items: StartItem[] = [
+    { text: "Out-of-area contact: the one person everyone texts", section: 1, done: filled(folder.outOfAreaContact.name, folder.outOfAreaContact.phone) },
+    { text: "Meeting point near home, if you are apart", section: 2, done: filled(folder.plans.stay.meetingPoint) },
+    { text: "Meeting point outside the area, if you have to leave", section: 2, done: filled(folder.plans.leave.meetingPoint) },
+    { text: "Allergies and medication, for each person", section: 0, done: people.every((p) => filled(p.allergies) && filled(p.medication)) },
+    { text: "Family doctor and the nearest hospital", section: 0, done: false },
+    { text: "Water shut-off: where it is and how it turns", section: 5, done: filled(folder.house.water) },
+    c.cap.hasGas
+      ? { text: "Gas shut-off: where it is (only use it if you smell gas)", section: 5, done: filled(folder.house.gas) }
+      : { text: "Heating: how to switch it off", section: 5, done: false },
+    { text: `${word(c.market, "fuseBox")}: where it is`, section: 5, done: filled(folder.house.fuseBox) },
+    { text: "Copies of ID, insurance cards and prescriptions, behind section 05", section: 4, done: filled(folder.documents.copies) },
+    { text: "Who does what: who grabs this folder, who checks on whom", section: 2, done: false },
+  ];
+  rule(doc, X(c), f.right, c.y, "strong");
+  c.y += 3;
+  for (const [i, item] of items.entries()) {
+    const ry = c.y + 8;
+    checkbox(doc, X(c), ry, 4);
+    text(doc, String(i + 1), X(c) + 8, ry, { face: "monoBold", size: 11 });
+    text(doc, wrap(doc, item.text, W(c) - 70, "sans", 10.5)[0], X(c) + 17, ry, { size: 10.5 });
+    text(doc, item.done ? "Filled in" : "Write by hand", f.right - 24, ry, { face: item.done ? "sansSemi" : "sans", size: 9, color: item.done ? COLOR.ink : COLOR.ink2, align: "right" });
+    const page = doc.getCurrentPageInfo().pageNumber;
+    c.later.push(() => {
+      doc.setPage(page);
+      text(doc, pageRef(c, item.section), f.right, ry, { face: "mono", size: 10, align: "right" });
+    });
+    c.y += 11.5;
+    rule(doc, X(c), f.right, c.y);
+  }
+
+  c.y += 10;
+  rule(doc, X(c), f.right, c.y, "strong");
+  caps(doc, "Then", X(c), c.y + 5, { color: COLOR.ink });
+  c.y += 8;
+  const steps: { text: string; section?: number }[] = [
+    { text: "Print the fridge sheet twice: one for the fridge, one in this folder.", section: FRIDGE },
+    { text: "Cut out the ICE cards. Each person keeps theirs behind their ID.", section: CUT_OUT },
+    { text: `Put the next review in your calendar: ${isoDate(nextReview(input.updatedAt))}.` },
+  ];
+  for (const step of steps) {
+    const ry = c.y + 7;
+    checkbox(doc, X(c), ry, 4);
+    text(doc, step.text, X(c) + 8, ry, { size: 10.5 });
+    if (step.section !== undefined) {
+      const page = doc.getCurrentPageInfo().pageNumber;
+      const section = step.section;
+      c.later.push(() => {
+        doc.setPage(page);
+        text(doc, pageRef(c, section), f.right, ry, { face: "mono", size: 10, align: "right" });
+      });
+    }
+    c.y += 10;
+  }
+  notesFill(c, f.bottom, "Notes");
+}
+
+// ---- 07: children, pets & support (only the modules this household has) ---------
+
+function modules(c: Ctx) {
+  if (!modulesTitle(c)) return;
+  const { doc, input } = c;
+  const { folder, check } = input;
+  newSection(c, MODULES);
+  const gap = 8;
+  const colW = (W(c) - gap) / 2;
+  const field = (label: string, x: number, lines = 1, w = colW) => labelled(c, label, "", x, c.y, w, { lines });
+
+  if (c.cap.hasChildren) {
+    blockHead(c, "Children", `${c.cap.children} at home`);
+    c.y += 3;
+    field("Authorised to collect the children (name & phone)", X(c), 2);
+    field("Back-up person (name & phone)", X(c) + colW + gap, 2);
+    c.y += 19;
+    for (let k = 0; k < c.cap.children; k++) {
+      ensure(c, 14);
+      field(`School or childcare ${c.cap.children > 1 ? k + 1 : ""}: name & phone`.replace("  ", " "), X(c), 1, W(c));
+      c.y += 11;
+    }
+    caps(doc, "School-bag ICE cards: one per child, on the cut-out kit", X(c), c.y + 1, { color: COLOR.ink2 });
+    c.y += 8;
+  }
+
+  if (c.cap.hasPets) {
+    const species = check.pets.filter((p) => p !== "none").map((p) => (p === "other" ? "" : p[0].toUpperCase() + p.slice(1)));
+    const pets = folder.pets.length ? folder.pets : species.map((s) => ({ name: "", species: s }));
+    ensure(c, 20 + pets.length * 26);
+    blockHead(c, "Pets", "Food and water for 3 days: on the supply list");
+    c.y += 3;
+    for (const pet of pets) {
+      ensure(c, 26);
+      const name = [pet.name.trim(), pet.species.trim()].filter(Boolean).join(" · ");
+      const qW = (W(c) - 3 * 6) / 4;
+      const col = (k: number) => X(c) + k * (qW + 6);
+      labelled(c, "Name & species", name, col(0), c.y, qW);
+      labelled(c, "Microchip #", "", col(1), c.y, qW);
+      labelled(c, "Vet (name & phone)", "", col(2), c.y, qW, { lines: 2 });
+      labelled(c, "Carrier, lead & food: where", "", col(3), c.y, qW, { lines: 2 });
+      c.y += 22;
+    }
+    ensure(c, 14);
+    field("Pet-friendly place to stay if we have to leave (name, address, phone)", X(c), 1, W(c));
+    c.y += 14;
+  }
+
+  if (c.cap.needsSupport) {
+    const NEED_WORDS: Record<string, string> = { mobility: "cannot easily use stairs or walk far", hearing: "is hard of hearing", vision: "has low vision" };
+    blockHead(c, "Support needs", `Tell ${c.emergency} this first`);
+    c.y += 2;
+    folder.people.forEach((p, i) => {
+      if (!p.needs.length) return;
+      ensure(c, 40);
+      const who = p.name.trim() || `Person ${i + 1}`;
+      const say = `Say: "${who} ${p.needs.map((n) => NEED_WORDS[n]).join(" and ")}. We are at [address]."`;
+      text(doc, who, X(c), c.y + 4, { face: "sansBold", size: 10.5 });
+      text(doc, p.needs.map((n) => FOLDER_NEEDS[n]).join(" · "), c.f.right, c.y + 4, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
+      const sl = wrap(doc, say, W(c), "sans", 10);
+      text(doc, sl, X(c), c.y + 10, { size: 10 });
+      c.y += 10 + sl.length * lh(10) + 2;
+      field("Equipment, and where it is", X(c), 2);
+      field("Who helps them leave (name & phone)", X(c) + colW + gap, 2);
+      c.y += 20;
+    });
+  }
+  notesFill(c, c.f.bottom, "Notes");
+}
+
+const FOLDER_NEEDS: Record<string, string> = { mobility: "MOBILITY", hearing: "HEARING", vision: "SIGHT" };
+
 // ---- page 1: household & medical ---------------------------------------------
 
 /**
@@ -281,44 +522,8 @@ function personCard(c: Ctx, p: Person, index: number, x: number, y: number, w: n
 
 function pageOne(c: Ctx) {
   const { doc, input, f } = c;
-  const { folder, check } = input;
-  c.section = 0;
-  markPage(c, false);
-  topBar(c, 2.5);
-
-  // Identity band.
-  const cardW = 60;
-  const leftW = W(c) - cardW - 8;
-  text(doc, "THE RED FOLDER", X(c), 20, { face: "sansBold", size: 19, charSpace: 0.4 });
-  text(doc, `72-Hour Household Emergency Plan · ${c.household}`, X(c), 26, { size: 9, color: COLOR.ink2 });
-  let y = 32.5;
-  if (folder.homeAddress.trim()) {
-    caps(doc, "Home address", X(c), y);
-    const { lines, size } = fitAddress(c, leftW, [11, 10, 9]);
-    text(doc, lines, X(c), y + 5, { face: "sansSemi", size });
-    y += 5 + (lines.length - 1) * lh(size);
-  } else {
-    caps(doc, "Home address (write by hand)", X(c), y);
-    penLine(doc, X(c), y + 6.5, leftW);
-    y += 6.5;
-  }
-
-  const cx = f.right - cardW;
-  frameBox(doc, cx, 13, cardW, 29, "strong");
-  caps(doc, "Emergency", cx + 4, 18.5);
-  text(doc, c.emergency, cx + 4, 26.2, { face: "monoBold", size: 14, color: COLOR.red });
-  rule(doc, cx + 4, cx + cardW - 4, 29.4);
-  caps(doc, "Household", cx + 4, 33.6);
-  // Shrinks to fit beside its label: "2 Adults · 3 Kids · Dog · Cat · Pets".
-  const comp = composition(check);
-  let compSize = 6.8;
-  doc.setFont("FolderMono", "normal");
-  while (compSize > 5 && (doc.setFontSize(compSize), doc.getTextWidth(comp)) > cardW - 8 - 15) compSize -= 0.2;
-  text(doc, comp, cx + cardW - 4, 33.6, { face: "mono", size: compSize, align: "right" });
-  caps(doc, "Updated", cx + 4, 38.4);
-  text(doc, isoDate(input.updatedAt), cx + cardW - 4, 38.4, { face: "mono", size: 6.6, align: "right" });
-
-  c.y = sectionHead(c, Math.max(y + 6, 47));
+  const { folder } = input;
+  newSection(c, 0);
 
   // Coordination band.
   const bandH = 17;
@@ -344,13 +549,11 @@ function pageOne(c: Ctx) {
   const gap = 8;
   const colW = (W(c) - gap) / 2;
   const people = folder.people;
-  const pets = c.cap.hasPets ? check.pets.filter((p) => p !== "none") : [];
-  const petsH = pets.length ? 30 : 0;
   const footH = 19;
   const rowHeights: number[] = [];
   for (let i = 0; i < people.length; i += 2) rowHeights.push(Math.max(...people.slice(i, i + 2).map((p) => personHeight(c, p, colW))));
   // Spread spare room on the page between the rows, up to 9 mm a gap.
-  const free = f.bottom - footH - 2 - petsH - c.y - rowHeights.reduce((s, h) => s + h + 4, 0);
+  const free = f.bottom - footH - 2 - c.y - rowHeights.reduce((s, h) => s + h + 4, 0);
   const extra = Math.max(0, Math.min(8, free / (rowHeights.length + 1)));
   for (let i = 0; i < people.length; i += 2) {
     const pair = people.slice(i, i + 2);
@@ -358,24 +561,6 @@ function pageOne(c: Ctx) {
     ensure(c, h);
     pair.forEach((p, j) => personCard(c, p, i + j, X(c) + j * (colW + gap), c.y, colW));
     c.y += h + 4 + extra;
-  }
-
-  // Animals.
-  if (pets.length) {
-    const h = petsH;
-    ensure(c, h);
-    rule(doc, X(c), f.right, c.y, "strong");
-    caps(doc, "Animals", X(c), c.y + 4.8, { color: COLOR.ink });
-    const species = pets.map((p) => (p === "other" ? "Other" : p[0].toUpperCase() + p.slice(1))).join(", ");
-    const y0 = c.y + 10;
-    const qW = (W(c) - 3 * 6) / 4;
-    const col = (k: number) => X(c) + k * (qW + 6);
-    labelled(c, "Name & species", `${species}: `, col(0), y0, qW);
-    penLine(doc, col(0) + 14, y0 + 4.6, qW - 14);
-    labelled(c, "Vet (name & phone)", "", col(1), y0, qW, { lines: 2 });
-    labelled(c, "Food & medication", "", col(2), y0, qW, { lines: 2 });
-    labelled(c, "Microchip #", "", col(3), y0, qW, { lines: 2 });
-    c.y += h;
   }
 
   // Pen-only lines at the foot of the page.
@@ -528,8 +713,6 @@ function pageTwo(c: Ctx) {
   contactsTable(c, 40);
   penRows(c, "Also write down (by hand)", [
     "Nearest urgent care / ER (address & hours)",
-    ...(c.cap.hasPets ? ["Pet-friendly backup hotel / shelter"] : []),
-    ...(c.cap.hasChildren ? ["Childcare / school pickup: authorised person"] : []),
   ]);
   prioritySupportBox(c);
   notesFill(c, c.f.bottom, "Notes");
@@ -987,7 +1170,7 @@ function pageSeven(c: Ctx) {
   const { doc, input, market, f } = c;
   const { folder, check } = input;
   doc.addPage();
-  c.section = 6;
+  c.section = FRIDGE;
   markPage(c, false);
   topBar(c, 2.5);
 
@@ -1314,7 +1497,7 @@ function pageEight(c: Ctx) {
   const title = c.cap.hasChildren ? "Wallet & school-bag ICE cards · one per person" : "Wallet ICE cards · one per person";
 
   doc.addPage();
-  c.section = 7;
+  c.section = CUT_OUT;
   runningHeader(c, false);
   c.y = sectionHead(c, 22);
   const rowsHere = count <= 3 ? 1 : 2;
@@ -1368,16 +1551,21 @@ export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: b
     section: 0,
     y: 0,
     pages: [],
+    later: [],
   };
+  cover(c);
+  startHere(c);
   pageOne(c);
   pageTwo(c);
   pageThree(c);
   pageFour(c);
   pageFive(c);
   pageSix(c);
+  modules(c);
   pageSeven(c);
   pageEight(c);
   pageLabels(c);
+  for (const draw of c.later) draw();
   footers(c);
   return doc;
 }
