@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Check } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -7,7 +7,8 @@ import { track } from "@/analytics/track";
 import { HOW_IT_WORKS_ANCHOR, PRICING_ANCHOR } from "@/config/routes";
 import { useMarket } from "../markets";
 import { mockupFor } from "@/components/RedFolderMockup";
-import { LANDING, landingAngleHero, landingFaq } from "../copy/en";
+import { GUIDE_UI, LANDING, landingAngleHero, landingFaq } from "../copy/en";
+import { guidesForMarket } from "../copy/guides/meta";
 import { angleOf, rememberAngle } from "@/analytics/angle";
 import { StartCta } from "./StartCta";
 import { MockupStack, MockupStrip } from "./MockupStack";
@@ -205,7 +206,19 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
       </main>
+      {/* Guides line (S2.9): a quiet row of the market's guides, outside <main> and the nav */}
+      <nav aria-label={GUIDE_UI.guidesLine} className="pb-10" data-testid="landing-guides">
+        <div className={`${wrap} flex flex-col gap-x-6 gap-y-1 border-t border-rule pt-3 md:flex-row md:flex-wrap md:items-center`}>
+          <span className={mono}>{GUIDE_UI.guidesLine}</span>
+          {guidesForMarket(market.id).map((g) => (
+            <Link key={g.path} to={g.path} className="inline-flex min-h-[44px] items-center text-[15px] text-ink-muted underline-offset-4 hover:text-ink hover:underline">
+              {g.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
       <Footer />
     </div>
   );

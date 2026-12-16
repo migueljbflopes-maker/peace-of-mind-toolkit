@@ -69,3 +69,17 @@ test("the free printables download as PDFs, no email asked (D2)", async ({ page 
     }
   }
 });
+
+test("each landing shows a quiet line of its market's guides before the footer (S2.9)", async ({ page }) => {
+  for (const [path, first] of [
+    ["/", "/72-hour-kit-netherlands-english"],
+    ["/uk", "/uk/guides/household-emergency-plan"],
+    ["/us", "/us/guides/emergency-binder"],
+  ] as const) {
+    await page.goto(path);
+    const line = page.getByTestId("landing-guides");
+    const hrefs = await line.locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href")));
+    expect(hrefs).toHaveLength(4);
+    expect(hrefs[0]).toBe(first);
+  }
+});

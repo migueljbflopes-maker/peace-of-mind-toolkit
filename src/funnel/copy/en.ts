@@ -311,7 +311,6 @@ export const LANDING = {
   ],
   sourceLabel: "Source",
   footerGuides: "Guides",
-  footerKitPage: "72-hour kit in the Netherlands (in English)",
   footerContinuity: "Keeping your folder current",
 };
 

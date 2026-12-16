@@ -66,9 +66,12 @@ test("/72-hour-kit-netherlands-english: the official list in English, its source
   expect(external.every((h) => ["www.government.nl", "english.denkvooruit.nl"].includes(h))).toBe(true);
 });
 
-test("the footer links to both organic pages", async ({ page }) => {
+test("the footer links to the market's guides and the continuity page (S2.9)", async ({ page }) => {
   await page.goto("/");
   const footer = page.locator("footer");
   await expect(footer.getByRole("link", { name: "72-hour kit in the Netherlands (in English)" })).toHaveAttribute("href", "/72-hour-kit-netherlands-english");
   await expect(footer.getByRole("link", { name: "Keeping your folder current" })).toHaveAttribute("href", "/continuity");
+  await page.goto("/us");
+  await expect(page.locator("footer").getByRole("link", { name: "Family emergency binder" })).toHaveAttribute("href", "/us/guides/emergency-binder");
+  await expect(page.locator("footer").getByRole("link", { name: "72-hour kit in the Netherlands (in English)" })).toHaveCount(0);
 });

@@ -2,11 +2,14 @@ import { forwardRef } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/Logo";
 import { FUNNEL_START_PATH } from "@/config/routes";
-import { CONTINUITY_PATH, KIT_NL_PATH } from "@/funnel/paths";
+import { CONTINUITY_PATH } from "@/funnel/paths";
+import { useMarket } from "@/funnel/markets";
+import { guidesForMarket } from "@/funnel/copy/guides/meta";
 import { LANDING } from "@/funnel/copy/en";
 
 const Footer = forwardRef<HTMLElement>((_, ref) => {
   const currentYear = new Date().getFullYear();
+  const guides = guidesForMarket(useMarket().id);
 
   return (
     <footer ref={ref} className="border-t border-border bg-background">
@@ -38,15 +41,17 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
             </ul>
           </div>
 
-          {/* Guides (C14): organic pages, not in the nav */}
+          {/* Guides (C14, S2.9): the market's pillar guides, not in the nav */}
           <div>
             <h4 className="font-semibold text-foreground mb-4">{LANDING.footerGuides}</h4>
-            <ul className="space-y-1">
-              <li>
-                <Link to={KIT_NL_PATH} className="inline-flex min-h-[44px] items-center text-sm text-muted-foreground hover:text-foreground">
-                  {LANDING.footerKitPage}
-                </Link>
-              </li>
+            <ul className="space-y-1" data-testid="footer-guides">
+              {guides.map((g) => (
+                <li key={g.path}>
+                  <Link to={g.path} className="inline-flex min-h-[44px] items-center text-sm text-muted-foreground hover:text-foreground">
+                    {g.label}
+                  </Link>
+                </li>
+              ))}
               <li>
                 <Link to={CONTINUITY_PATH} className="inline-flex min-h-[44px] items-center text-sm text-muted-foreground hover:text-foreground">
                   {LANDING.footerContinuity}
