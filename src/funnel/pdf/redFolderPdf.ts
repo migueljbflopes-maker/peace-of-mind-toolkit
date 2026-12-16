@@ -1,10 +1,11 @@
-import { jsPDF } from "jspdf";
+import { AcroFormTextField, jsPDF } from "jspdf";
 import type { Folder, Person } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, supplyList, waterTotal } from "../supplyList";
 import { MARKETS } from "../markets/registry";
 import { householdCapabilities, type HouseholdCapabilities } from "../capabilities";
 import type { Market } from "../markets/types";
+import { NL, type BilingualString } from "./i18n/nl";
 import {
   COLOR,
   band,
@@ -24,6 +25,8 @@ import {
   wrap,
   type Frame,
   type as setType,
+  INSTRUCTION_PT,
+  PEN_GAP,
 } from "./layout";
 import {
   ALL_PAGE_TITLES,
@@ -83,6 +86,10 @@ interface Ctx {
   cap: HouseholdCapabilities;
   household: string;
   emergency: string;
+  /** P2: empty non-sensitive lines get a form field, so the PDF can be filled in on screen. */
+  fillable: boolean;
+  /** Field names used so far, to keep them unique. */
+  fields: Map<string, number>;
   /** Section being drawn: COVER, START, 0–5 (the six core sections), MODULES, FRIDGE or CUT_OUT. */
   section: number;
   y: number;
@@ -151,7 +158,7 @@ function markPage(c: Ctx, continued: boolean) {
 function runningHeader(c: Ctx, continued: boolean) {
   markPage(c, continued);
   topBar(c, 1);
-  text(c.doc, `THE RED FOLDER · ${c.household.toUpperCase()}`, X(c), 15.5, { face: "mono", size: 7.5, color: COLOR.ink2 });
+  text(c.doc, `THE RED FOLDER · ${c.household.toUpperCase()}`, X(c), 15.5, { face: "mono", size: 8, color: COLOR.ink2 });
   rule(c.doc, X(c), c.f.right, 18);
 }
 
@@ -168,7 +175,7 @@ function pageLabels(c: Ctx) {
     const label = isNumbered(meta.section) ? `Page ${pad(++coreN)} / ${pad(core)} · ${short}` : `Bonus ${++bonusN} / ${bonus} · ${short}`;
     // The fridge sheet has its own top banner; its label sits above it.
     const y = meta.section === FRIDGE && !meta.continued ? 6.6 : 15.5;
-    text(c.doc, `${label.toUpperCase()}${meta.continued ? " (CONTINUED)" : ""}`, c.f.right, y, { face: "mono", size: 7.5, color: COLOR.ink2, align: "right" });
+    text(c.doc, `${label.toUpperCase()}${meta.continued ? " (CONTINUED)" : ""}`, c.f.right, y, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
   });
 }
 
@@ -207,9 +214,9 @@ function footers(c: Ctx) {
     doc.setPage(page);
     const y = f.height - MARGIN_BOTTOM;
     rule(doc, X(c), f.right, y - 3.6);
-    text(doc, `Keep printed with your 72-hour kit · Generated offline ${isoDate(c.input.updatedAt)}`, X(c), y, { size: 6.8, color: COLOR.ink2 });
+    text(doc, `Keep printed with your 72-hour kit · Generated offline ${isoDate(c.input.updatedAt)}`, X(c), y, { size: 8, color: COLOR.ink2 });
     text(doc, `Next review: ${isoDate(nextReview(c.input.updatedAt))} · Emergency: ${c.emergency}`, f.right, y, {
-      size: 6.8,
+      size: 8,
       color: COLOR.ink2,
       align: "right",
     });
@@ -227,8 +234,28 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 // ---- small blocks -------------------------------------------------------------
 
+/** Only these kinds of line may become a form field (P2); anything health, document or money related may not. */
+export const FILLABLE_KINDS = ["name", "phone", "contact", "meeting-point", "destination", "route", "shut-off", "neighbour", "plan-notes"] as const;
+export type FillableKind = (typeof FILLABLE_KINDS)[number];
+
+/** A form field over a pen line: `baseline` is the line's y. Invisible on paper. */
+function formField(c: Ctx, kind: FillableKind, x: number, baseline: number, width: number) {
+  if (!c.fillable) return;
+  const n = (c.fields.get(kind) ?? 0) + 1;
+  c.fields.set(kind, n);
+  const field = new AcroFormTextField();
+  field.fieldName = `${kind}-${n}`;
+  field.x = x;
+  field.y = baseline - 5.6;
+  field.width = width;
+  field.height = 5.8;
+  field.fontSize = 10;
+  field.showWhenPrinted = true;
+  c.doc.addField(field);
+}
+
 /** Label over a value; an empty value gives `lines` writing lines. Returns the y below. */
-function labelled(c: Ctx, label: string, value: string, x: number, y: number, width: number, o: { lines?: number; size?: number; face?: "sans" | "sansSemi" | "mono"; maxLines?: number } = {}) {
+function labelled(c: Ctx, label: string, value: string, x: number, y: number, width: number, o: { lines?: number; size?: number; face?: "sans" | "sansSemi" | "mono"; maxLines?: number; field?: FillableKind } = {}) {
   caps(c.doc, label, x, y);
   const size = o.size ?? 9;
   if (value.trim()) {
@@ -238,8 +265,11 @@ function labelled(c: Ctx, label: string, value: string, x: number, y: number, wi
     return y + 4.4 + (lines.length - 1) * lh(size) + 5;
   }
   const n = o.lines ?? 1;
-  for (let i = 0; i < n; i++) penLine(c.doc, x, y + 5.4 + i * 6.2, width);
-  return y + 5.4 + (n - 1) * 6.2 + 5;
+  for (let i = 0; i < n; i++) {
+    penLine(c.doc, x, y + 7 + i * PEN, width);
+    if (o.field) formField(c, o.field, x, y + 7 + i * PEN, width);
+  }
+  return y + 7 + (n - 1) * PEN + 5;
 }
 
 function labelledHeight(c: Ctx, value: string, width: number, o: { lines?: number; size?: number; face?: "sans" | "sansSemi" | "mono"; maxLines?: number } = {}) {
@@ -248,7 +278,7 @@ function labelledHeight(c: Ctx, value: string, width: number, o: { lines?: numbe
     const n = Math.min(wrap(c.doc, value.trim(), width, o.face ?? "sans", size).length, o.maxLines ?? 99);
     return 4.4 + (n - 1) * lh(size) + 5;
   }
-  return 5.4 + ((o.lines ?? 1) - 1) * 6.2 + 5;
+  return 7 + ((o.lines ?? 1) - 1) * PEN + 5;
 }
 
 // ---- cover and "Start here" (Red Folder v2) ---------------------------------------
@@ -275,7 +305,7 @@ function cover(c: Ctx) {
     y += 8 + (lines.length - 1) * lh(size) + 6;
   } else {
     penLine(doc, X(c), y + 9, W(c));
-    penLine(doc, X(c), y + 18, W(c));
+    penLine(doc, X(c), y + 9 + PEN + 1, W(c));
     y += 24;
   }
 
@@ -345,8 +375,10 @@ function startHere(c: Ctx) {
   ];
   rule(doc, X(c), f.right, c.y, "strong");
   c.y += 3;
+  // US Letter is 18 mm shorter: tighter rows keep the six-row review log on this page.
+  const ITEM_ROW = f.height < 290 ? 10.8 : 11.5;
   for (const [i, item] of items.entries()) {
-    const ry = c.y + 8;
+    const ry = c.y + ITEM_ROW - 3.5;
     checkbox(doc, X(c), ry, 4);
     text(doc, String(i + 1), X(c) + 8, ry, { face: "monoBold", size: 11 });
     text(doc, wrap(doc, item.text, W(c) - 70, "sans", 10.5)[0], X(c) + 17, ry, { size: 10.5 });
@@ -356,7 +388,7 @@ function startHere(c: Ctx) {
       doc.setPage(page);
       text(doc, pageRef(c, item.section), f.right, ry, { face: "mono", size: 10, align: "right" });
     });
-    c.y += 11.5;
+    c.y += ITEM_ROW;
     rule(doc, X(c), f.right, c.y);
   }
 
@@ -383,7 +415,7 @@ function startHere(c: Ctx) {
     }
     c.y += 10;
   }
-  notesFill(c, f.bottom, "Notes");
+  reviewLog(c);
 }
 
 // ---- 07: children, pets & support (only the modules this household has) ---------
@@ -474,7 +506,14 @@ function fitAddress(c: Ctx, width: number, sizes: number[]) {
   return { lines: [value], size: sizes[0] };
 }
 
-const ALERT_INDENT = 3;
+const ALERT_INDENT = 5;
+
+/** An alert in black and white too (P2): the red bar, and a "!" that survives a grey-scale print. */
+function alertMark(doc: jsPDF, x: number, barTop: number, barH: number, baseline: number, size: number) {
+  fill(doc, COLOR.red);
+  doc.rect(x, barTop, 1, barH, "F");
+  text(doc, "!", x + 2, baseline, { face: "sansBold", size, color: COLOR.ink });
+}
 
 /** An allergy or medication entry: red bar for a real alert, grey for "None", a line when empty. */
 function medicalRow(c: Ctx, label: string, value: string, x: number, y: number, width: number): number {
@@ -482,17 +521,17 @@ function medicalRow(c: Ctx, label: string, value: string, x: number, y: number, 
   if (label) caps(doc, label, x, y);
   const v = value.trim();
   if (!v) {
-    penLine(doc, x, y + 5.4, width);
-    return y + 10;
+    penLine(doc, x, y + 7, width);
+    return y + 11.5;
   }
   if (!isAlert(v)) {
-    text(doc, v, x, y + 4.4, { size: 8.8, color: COLOR.quiet });
+    text(doc, v, x, y + 4.4, { size: 8.8, color: COLOR.ink2 });
     return y + 9.2;
   }
   const lines = wrap(doc, v, width - ALERT_INDENT, "sansSemi", 8.8);
   const h = (lines.length - 1) * lh(8.8);
   fill(doc, COLOR.red);
-  doc.rect(x, y + 1.3, 1, h + 3.9, "F");
+  alertMark(doc, x, y + 1.3, h + 3.9, y + 4.4, 8.8);
   text(doc, lines, x + ALERT_INDENT, y + 4.4, { face: "sansSemi", size: 8.8 });
   return y + 4.4 + h + 4.8;
 }
@@ -504,12 +543,14 @@ function medicalRowHeight(c: Ctx, value: string, width: number) {
   return 4.4 + (wrap(c.doc, v, width - ALERT_INDENT, "sansSemi", 8.8).length - 1) * lh(8.8) + 4.8;
 }
 
-const MED_ROW = 6.4;
+const MED_ROW = 8;
+/** Room between two lines to write on (P2). */
+const PEN = PEN_GAP;
 
 /** Page 01, per person (P1): allergies and conditions with two lines, a three-row medication table, the family doctor. */
 const personHeight = (c: Ctx, p: Person, w: number, compact = false) =>
-  (compact ? -6.2 - MED_ROW : 0) +
-  16 + (p.allergies.trim() ? medicalRowHeight(c, p.allergies, w) + 6.2 : 16.4) + 5.6 + 3 * MED_ROW + 5 + (p.medication.trim() ? Math.max(0, medicalRowHeight(c, p.medication, w) - 2.4 - MED_ROW) : 0) + 16.4 + 7;
+  (compact ? -PEN - MED_ROW : 0) +
+  16 + (p.allergies.trim() ? medicalRowHeight(c, p.allergies, w) + 6.2 : compact ? 11.8 : 19.8) + 5.6 + 3 * MED_ROW + 5 + (p.medication.trim() ? Math.max(0, medicalRowHeight(c, p.medication, w) - 2.4 - MED_ROW) : 0) + 19.8 + 8.6;
 
 function doctorLabel(c: Ctx): string {
   return c.market.id === "nl" ? "GP / huisarts (name & phone)" : c.market.spelling === "us" ? "Doctor (name & phone)" : "GP (name & phone)";
@@ -521,7 +562,7 @@ function personCard(c: Ctx, p: Person, index: number, x: number, y: number, w: n
   const name = wrap(doc, p.name.trim() || `Person ${index + 1}`, w, "sansBold", 12)[0];
   text(doc, name, x, y + 6, { face: "sansBold", size: 12, color: p.name.trim() ? COLOR.ink : COLOR.ink2 });
   // Blood type: a small optional field beside the date of birth, not a headline.
-  text(doc, `DOB ${p.dateOfBirth || "____-__-__"}   Blood ${p.bloodType || "___"}`, x, y + 10.8, { face: "mono", size: 7.6, color: COLOR.ink2 });
+  text(doc, `DOB ${p.dateOfBirth || "____-__-__"}   Blood ${p.bloodType || "___"}`, x, y + 10.8, { face: "mono", size: 8, color: COLOR.ink2 });
   let ry = y + 16;
 
   // Allergies: the answer (or two lines), then a line for more.
@@ -531,15 +572,15 @@ function personCard(c: Ctx, p: Person, index: number, x: number, y: number, w: n
     ry += 6.2;
   } else {
     caps(doc, "Allergies", x, ry);
-    penLine(doc, x, ry + 5.4, w);
-    penLine(doc, x, ry + 11.6, w);
-    ry += 16.4;
+    penLine(doc, x, ry + 7, w);
+    if (!compact) penLine(doc, x, ry + 7 + PEN, w);
+    ry += compact ? 11.8 : 19.8;
   }
 
   // Medication: three rows, the first one holding what was typed.
   caps(doc, "Medication", x, ry);
   const cols = [0, w * 0.34, w * 0.52, w * 0.72];
-  ["Name", "Dose", "When", "Where it is kept"].forEach((h, i) => caps(doc, h, x + cols[i], ry + 4.2, { size: 5.8 }));
+  ["Name", "Dose", "When", "Where it is kept"].forEach((h, i) => caps(doc, h, x + cols[i], ry + 4.2, { size: 8 }));
   ry += 5.6;
   rule(doc, x, x + w, ry);
   if (p.medication.trim()) {
@@ -558,11 +599,11 @@ function personCard(c: Ctx, p: Person, index: number, x: number, y: number, w: n
   }
   ry += 5;
   caps(doc, "Conditions (by hand)", x, ry);
-  penLine(doc, x, ry + 5.4, w);
-  if (!compact) penLine(doc, x, ry + 11.6, w);
-  ry += compact ? 10.2 : 16.4;
+  penLine(doc, x, ry + 7, w);
+  if (!compact) penLine(doc, x, ry + 7 + PEN, w);
+  ry += compact ? 11.8 : 19.8;
   caps(doc, doctorLabel(c), x, ry);
-  penLine(doc, x, ry + 5.4, w);
+  penLine(doc, x, ry + 7, w);
 }
 
 function pageOne(c: Ctx) {
@@ -580,28 +621,33 @@ function pageOne(c: Ctx) {
     text(doc, wrap(doc, away.name.trim() || "—", half - 8, "sansSemi", 9.5)[0], X(c) + 4, c.y + 10.2, { face: "sansSemi", size: 9.5 });
     text(doc, away.phone.trim(), X(c) + 4, c.y + 14.4, { face: "monoBold", size: 9 });
   } else {
-    penLine(doc, X(c) + 4, c.y + 10.5, half - 10);
-    penLine(doc, X(c) + 4, c.y + 14.8, half - 10);
+    // Name and phone on one line: the band has room for one line to write on.
+    penLine(doc, X(c) + 4, c.y + 13, half - 10);
+    formField(c, "contact", X(c) + 4, c.y + 13, half - 10);
   }
   vline(doc, X(c) + half, c.y + 3, c.y + bandH - 3);
   caps(doc, "Primary meeting point", X(c) + half + 4, c.y + 5.2);
   const meet = folder.plans.stay.meetingPoint.trim() || folder.plans.leave.meetingPoint.trim();
   if (meet) text(doc, wrap(doc, meet, half - 8, "sansSemi", 9.5).slice(0, 2), X(c) + half + 4, c.y + 10.2, { face: "sansSemi", size: 9.5 });
-  else penLine(doc, X(c) + half + 4, c.y + 10.5, half - 10);
+  else {
+    penLine(doc, X(c) + half + 4, c.y + 13, half - 10);
+    formField(c, "meeting-point", X(c) + half + 4, c.y + 13, half - 10);
+  }
   c.y += bandH + 6;
 
   // People, two per row.
   const gap = 8;
   const colW = (W(c) - gap) / 2;
   const people = folder.people;
-  const footH = 19;
+  const footH = 20;
   const heights = (compact: boolean) => {
     const out: number[] = [];
     for (let i = 0; i < people.length; i += 2) out.push(Math.max(...people.slice(i, i + 2).map((p) => personHeight(c, p, colW, compact))));
     return out;
   };
-  // Two rows of cards that would push the rest of the page over (US Letter is 18 mm shorter) lose a medication row and a conditions line.
-  const fits = (hs: number[]) => f.bottom - footH - 12 - 2 * 6.4 - c.y - hs.reduce((s, h) => s + h + 2, 0) >= 0;
+  // Two rows of cards that would push the rest of the page over (US Letter is 18 mm shorter) lose a medication row,
+  // a conditions line and, when nothing was typed there, an allergies line.
+  const fits = (hs: number[]) => f.bottom - footH - 12 - 2 * PEN - c.y - hs.reduce((s, h) => s + h + 2, 0) >= 0;
   const compact = people.length <= 4 && !fits(heights(false));
   const rowHeights = heights(compact);
   // Spread spare room on the page between the rows, up to 9 mm a gap.
@@ -612,9 +658,11 @@ function pageOne(c: Ctx) {
     .filter(Boolean)
     .slice(0, 4);
   const rowsH = rowHeights.reduce((s, h) => s + h + 2, 0);
-  // Three lines when the page has room, two when four people already fill it.
-  const lines = Math.max(f.bottom - footH - 12 - 3 * 6.4 - c.y - rowsH >= 0 ? 3 : 2, known.length);
-  const respondersH = 6 + lines * 6.4 + 6;
+  // Three lines when the page has room, two when four people already fill it, one on US Letter when
+  // nobody has support needs to print there; never fewer than the needs already known.
+  const room = (n: number) => f.bottom - footH - 12 - n * PEN - c.y - rowsH >= 0;
+  const lines = Math.max(room(3) ? 3 : room(2) ? 2 : 1, known.length);
+  const respondersH = 6 + lines * PEN + 6;
   const free = f.bottom - footH - respondersH - c.y - rowsH;
   const extra = Math.max(0, Math.min(8, free / (rowHeights.length + 1)));
   for (let i = 0; i < people.length; i += 2) {
@@ -631,17 +679,17 @@ function pageOne(c: Ctx) {
   caps(doc, "For responders: devices, mobility, hearing, sight, languages", X(c), c.y + 4.8, { color: COLOR.ink });
   c.y += 6;
   for (let k = 0; k < lines; k++) {
-    const ry = c.y + 5.4 + k * 6.4;
+    const ry = c.y + 7 + k * PEN;
     if (known[k]) text(doc, known[k], X(c), ry - 0.6, { face: "sansSemi", size: 9 });
     else penLine(doc, X(c), ry, W(c));
   }
-  c.y += lines * 6.4 + 4;
+  c.y += 2 + lines * PEN + 4;
   c.y = Math.max(c.y + 2, f.bottom - footH);
   rule(doc, X(c), f.right, c.y, "strong");
   caps(doc, "Health insurer & policy # (write by hand)", X(c), c.y + 7.4);
   penLine(doc, X(c) + 74, c.y + 7.6, W(c) - 74);
-  caps(doc, "Nearest hospital with an emergency department", X(c), c.y + 14.6);
-  penLine(doc, X(c) + 74, c.y + 14.8, W(c) - 74);
+  caps(doc, "Nearest hospital with an emergency department", X(c), c.y + 15.4);
+  penLine(doc, X(c) + 74, c.y + 15.6, W(c) - 74);
   c.y += footH;
 }
 
@@ -672,7 +720,7 @@ function officialNumbers(c: Ctx) {
 function outOfAreaBox(c: Ctx) {
   const { doc } = c;
   const away = c.input.folder.outOfAreaContact;
-  const h = 23;
+  const h = away.name.trim() || away.phone.trim() ? 23 : 30;
   fill(doc, COLOR.red);
   doc.rect(X(c), c.y, 1.5, h, "F");
   frameBox(doc, X(c), c.y, W(c), h);
@@ -685,8 +733,9 @@ function outOfAreaBox(c: Ctx) {
     text(doc, away.phone.trim() || "", x, c.y + 20.2, { face: "monoBold", size: 12 });
   } else {
     for (const [i, label] of ["Name", "Relation", "Phone"].entries()) {
-      caps(doc, label, x, c.y + 11 + i * 4.6);
-      penLine(doc, x + 16, c.y + 11.2 + i * 4.6, leftW - 22);
+      caps(doc, label, x, c.y + 11 + i * PEN);
+      penLine(doc, x + 22, c.y + 11.2 + i * PEN, leftW - 28);
+      formField(c, i === 2 ? "phone" : "contact", x + 22, c.y + 11.2 + i * PEN, leftW - 28);
     }
   }
   const rx = X(c) + leftW + 6;
@@ -765,13 +814,14 @@ function prioritySupportBox(c: Ctx) {
   const { doc } = c;
   const lines = wrap(doc, support.text, W(c) - 12, "sans", 8.2);
   const h = 10.6 + (lines.length - 1) * lh(8.2) + 3.4;
-  ensure(c, h + 6);
+  // The box may end at the bottom margin: only the 2 mm above it must fit.
+  ensure(c, h + 2);
   c.y += 2;
   fill(doc, COLOR.red);
   doc.rect(X(c), c.y, 1.5, h, "F");
   frameBox(doc, X(c), c.y, W(c), h);
   caps(doc, support.title, X(c) + 6, c.y + 5.2, { color: COLOR.ink });
-  text(doc, support.source.label, c.f.right - 4, c.y + 5.2, { size: 6.6, color: COLOR.ink2, align: "right" });
+  text(doc, support.source.label, c.f.right - 4, c.y + 5.2, { size: 8, color: COLOR.ink2, align: "right" });
   text(doc, lines, X(c) + 6, c.y + 10.2, { size: 8.2 });
   c.y += h + 4;
 }
@@ -781,9 +831,9 @@ function officialInfoBox(c: Ctx) {
   const { doc } = c;
   const info = officialInfo(c.market);
   // The widest label sets the column (caps are drawn small, with letter spacing).
-  const labelW = Math.max(42, ...info.rows.map((r) => (setType(doc, "sansSemi", 6.4), doc.getTextWidth(r.label.toUpperCase()) + r.label.length * 0.3 + 4)));
-  const rowH = 6.2;
-  const h = 7 + info.rows.length * rowH + (info.siren ? 11 : 1);
+  const labelW = Math.max(42, ...info.rows.map((r) => (setType(doc, "sansSemi", 8), doc.getTextWidth(r.label.toUpperCase()) + r.label.length * 0.3 + 4)));
+  const rowH = PEN;
+  const h = 7 + info.rows.length * rowH + (info.siren ? 16 : 1);
   ensure(c, h + 4);
   rule(doc, X(c), c.f.right, c.y, "strong");
   caps(doc, "Where official information comes from", X(c), c.y + 4.8, { color: COLOR.ink });
@@ -800,10 +850,10 @@ function officialInfoBox(c: Ctx) {
   }
   if (info.siren) {
     fill(doc, COLOR.red);
-    const lines = wrap(doc, info.siren, W(c) - ALERT_INDENT, "sansSemi", 8.4);
-    doc.rect(X(c), y - 2.6, 1, 4.6 + (lines.length - 1) * lh(8.4), "F");
-    text(doc, lines, X(c) + ALERT_INDENT, y + 0.6, { face: "sansSemi", size: 8.4 });
-    y += 7.4 + (lines.length - 1) * lh(8.4);
+    const lines = wrap(doc, info.siren, W(c) - ALERT_INDENT, "sansSemi", INSTRUCTION_PT);
+    alertMark(doc, X(c), y - 2.6, 4.6 + (lines.length - 1) * lh(INSTRUCTION_PT), y + 0.6, INSTRUCTION_PT);
+    text(doc, lines, X(c) + ALERT_INDENT, y + 0.6, { face: "sansSemi", size: INSTRUCTION_PT });
+    y += 7.4 + (lines.length - 1) * lh(INSTRUCTION_PT);
   }
   c.y = y + 2;
 }
@@ -834,19 +884,22 @@ function pageThree(c: Ctx) {
       title: "Plan A · Stay home",
       sub: "Shelter in place",
       fields: [
-        { label: "Meeting point if we are apart", value: stay.meetingPoint, lines: 1 },
+        { label: "Meeting point if we are apart", value: stay.meetingPoint, lines: 1, field: "meeting-point" as FillableKind },
         // US Letter is 17.6 mm shorter: one line for notes there, so page 03 stays one page.
-        { label: "Notes", value: stay.notes, lines: c.f.height < 290 ? 1 : 2 },
+        { label: "Notes", value: stay.notes, lines: c.f.height < 290 ? 1 : 2, field: "plan-notes" as FillableKind },
       ],
     },
     {
       title: "Plan B · Leave",
       sub: "Evacuation",
       fields: [
-        { label: "Meeting point outside the area", value: leave.meetingPoint, lines: 1 },
-        { label: "Destination", value: leave.destination, lines: 1 },
+        { label: "Meeting point outside the area", value: leave.meetingPoint, lines: 1, field: "meeting-point" as FillableKind },
+        { label: "Destination", value: leave.destination, lines: 1, field: "destination" as FillableKind },
+        // P2: the ways out sit with Plan B, so page 03 keeps to one page with larger type.
+        { label: "Route out of the area", value: "", lines: 1, field: "route" as FillableKind },
+        { label: "If roads are closed", value: "", lines: 1, field: "route" as FillableKind },
         // On US Letter an empty Plan B notes line gives way to the general notes at the bottom.
-        ...(c.f.height < 290 && !leave.notes.trim() ? [] : [{ label: "Notes", value: leave.notes, lines: 1 }]),
+        ...(c.f.height < 290 && !leave.notes.trim() ? [] : [{ label: "Notes", value: leave.notes, lines: 1, field: "plan-notes" as FillableKind }]),
       ],
     },
   ];
@@ -858,15 +911,15 @@ function pageThree(c: Ctx) {
     text(doc, p.title.toUpperCase(), x, c.y + 5.6, { face: "sansBold", size: 9.5, charSpace: 0.25 });
     text(doc, p.sub, x + colW, c.y + 5.6, { size: 8, color: COLOR.ink2, align: "right" });
     let y = c.y + 11.4;
-    for (const fd of p.fields) y = labelled(c, fd.label, fd.value, x, y, colW, { lines: fd.lines });
+    for (const fd of p.fields) y = labelled(c, fd.label, fd.value, x, y, colW, { lines: fd.lines, field: fd.field });
   });
   c.y += h + 2;
 
   const when = `Stay (Plan A) unless officials tell you to leave or your home is unsafe. Leave (Plan B) when ${market.alertSystem}, the police or the fire service tell you to.`;
-  const whenLines = wrap(doc, when, W(c) - 8, "sans", 8.4);
-  band(doc, X(c), c.y, W(c), 3.4 + whenLines.length * lh(8.4));
-  text(doc, whenLines, X(c) + 4, c.y + 4.4, { size: 8.4 });
-  c.y += 3.4 + whenLines.length * lh(8.4) + 5;
+  const whenLines = wrap(doc, when, W(c) - 8, "sans", INSTRUCTION_PT);
+  band(doc, X(c), c.y, W(c), 3.4 + whenLines.length * lh(INSTRUCTION_PT));
+  text(doc, whenLines, X(c) + 4, c.y + 5, { size: INSTRUCTION_PT });
+  c.y += 3.4 + whenLines.length * lh(INSTRUCTION_PT) + 5;
 
   // First five minutes (left) and the neighbours (right).
   const left = X(c);
@@ -881,9 +934,9 @@ function pageThree(c: Ctx) {
   let ly = c.y + 12.4;
   firstFiveMinutes(c.cap.hasPets).forEach((step, i) => {
     text(doc, String(i + 1), left, ly, { face: "monoBold", size: 11 });
-    const lines = wrap(doc, step, colW - 9, "sans", 9);
-    text(doc, lines, left + 8, ly, { size: 9 });
-    ly += (lines.length - 1) * lh(9) + 6.4;
+    const lines = wrap(doc, step, colW - 9, "sans", INSTRUCTION_PT);
+    text(doc, lines, left + 8, ly, { size: INSTRUCTION_PT });
+    ly += (lines.length - 1) * lh(INSTRUCTION_PT) + 6.6;
   });
   let ry = c.y + 11;
   const nb = input.folder.neighbours;
@@ -893,16 +946,40 @@ function pageThree(c: Ctx) {
     for (const k of list) {
       const line = [k.name.trim(), k.phone.trim()].filter(Boolean).join(" · ");
       if (line) text(doc, wrap(doc, line, colW, "sansSemi", 8.8)[0], right, ry + 4.4, { face: "sansSemi", size: 8.8 });
-      else penLine(doc, right, ry + 4.8, colW);
-      ry += 6;
+      else {
+        penLine(doc, right, ry + 6.4, colW);
+        formField(c, "neighbour", right, ry + 6.4, colW);
+      }
+      ry += PEN;
     }
     ry += 2;
   }
   c.y = Math.max(ly - 2, ry) + 2;
 
+  // Who does what, by hand: before the scenario cards, so a page that cannot hold both
+  // carries the cards over whole instead of a lone table.
+  const roles = [
+    "Grabs this folder and the go-bag",
+    ...(c.cap.hasChildren ? ["Collects the children"] : []),
+    ...(c.cap.hasPets ? ["Takes the pets"] : []),
+    "Checks on people nearby who need help",
+  ];
+  ensure(c, 10 + roles.length * PEN);
+  rule(doc, X(c), c.f.right, c.y, "strong");
+  caps(doc, "Who does what (write by hand)", X(c), c.y + 4.8, { color: COLOR.ink });
+  caps(doc, "Name", X(c) + W(c) * 0.5, c.y + 4.8);
+  caps(doc, "Back-up", X(c) + W(c) * 0.76, c.y + 4.8);
+  c.y += 6.4;
+  for (const role of roles) {
+    text(doc, role, X(c), c.y + 5.6, { size: 9 });
+    c.y += PEN;
+    rule(doc, X(c), c.f.right, c.y);
+  }
+  c.y += 4;
+
   // If this happens: scenario cards, two columns (P1).
   const cards = scenarioCards(market, { hasGas: c.cap.hasGas, homeType: c.cap.homeType });
-  const cardH = (r: { title: string; text: string }) => 4.2 + wrap(doc, r.text, colW, "sans", 8).length * lh(8) + 2.2;
+  const cardH = (r: { title: string; text: string }) => 4.8 + wrap(doc, r.text, colW, "sans", INSTRUCTION_PT).length * lh(INSTRUCTION_PT) + 2.4;
   // Two columns, each card going to the shorter one, in reading order.
   const colsH = [0, 0];
   const place = cards.map((r) => {
@@ -911,73 +988,45 @@ function pageThree(c: Ctx) {
     colsH[j] += cardH(r);
     return { r, j, y };
   });
+  // Cards that do not fit go over whole; the room they leave becomes notes.
+  if (c.y + 11 + Math.max(...colsH) > c.f.bottom) notesFill(c, c.f.bottom, "Notes");
   ensure(c, 11 + Math.max(...colsH));
   rule(doc, X(c), c.f.right, c.y, "strong");
   text(doc, "IF THIS HAPPENS", X(c), c.y + 5.6, { face: "sansBold", size: 9.5, charSpace: 0.25 });
   c.y += 11;
   for (const { r, j, y } of place) {
     const x = j ? right : left;
-    text(doc, r.title, x, c.y + y, { face: "sansSemi", size: 9 });
-    text(doc, wrap(doc, r.text, colW, "sans", 8), x, c.y + y + 4.2, { size: 8, color: COLOR.ink });
+    text(doc, r.title, x, c.y + y, { face: "sansSemi", size: INSTRUCTION_PT });
+    text(doc, wrap(doc, r.text, colW, "sans", INSTRUCTION_PT), x, c.y + y + 4.8, { size: INSTRUCTION_PT, color: COLOR.ink });
   }
   c.y += Math.max(...colsH);
   c.y += 2;
 
-  // Who does what, by hand.
-  const roles = [
-    "Grabs this folder and the go-bag",
-    ...(c.cap.hasChildren ? ["Collects the children"] : []),
-    ...(c.cap.hasPets ? ["Takes the pets"] : []),
-    "Checks on people nearby who need help",
-  ];
-  ensure(c, 10 + roles.length * 6.8);
-  rule(doc, X(c), c.f.right, c.y, "strong");
-  caps(doc, "Who does what (write by hand)", X(c), c.y + 4.8, { color: COLOR.ink });
-  caps(doc, "Name", X(c) + W(c) * 0.5, c.y + 4.8);
-  caps(doc, "Back-up", X(c) + W(c) * 0.76, c.y + 4.8);
-  c.y += 6.4;
-  for (const role of roles) {
-    text(doc, role, X(c), c.y + 4.7, { size: 8.6 });
-    c.y += 6.8;
-    rule(doc, X(c), c.f.right, c.y);
-  }
-  c.y += 4;
-
   // Routes, by hand.
-  // Two rows, or side by side when the page is nearly full (long plan notes on US Letter).
-  const tight = c.y + 17.6 > c.f.bottom && c.y + 11.4 <= c.f.bottom;
-  const routesH = tight ? 11.4 : 17.6;
-  ensure(c, routesH);
-  rule(doc, X(c), c.f.right, c.y, "strong");
-  caps(doc, "Ways out of the area (write by hand)", X(c), c.y + 4.8, { color: COLOR.ink });
-  const routeW = tight ? (W(c) - 6) / 2 : W(c);
-  for (const [i, label] of ["Route 1", "If roads are closed"].entries()) {
-    const x = X(c) + (tight ? i * (routeW + 6) : 0);
-    const y = c.y + 10.8 + (tight ? 0 : i * 6.2);
-    caps(doc, label, x, y);
-    penLine(doc, x + 30, y + 0.2, routeW - 30);
+  if (c.cap.hasCar) {
+    ensure(c, 8);
+    text(doc, "By car: keep the tank at least half full.", X(c), c.y + 4, { size: 8, color: COLOR.ink2 });
+    c.y += 6;
   }
-  if (c.cap.hasCar) text(doc, "By car: keep the tank at least half full.", c.f.right, c.y + 4.8, { size: 7.6, color: COLOR.ink2, align: "right" });
-  c.y += routesH;
   notesFill(c, c.f.bottom, "Notes");
 }
 
 /** Ruled lines to write on, filling the room left down to `until`, when there is enough of it. */
 function notesFill(c: Ctx, until: number, title: string, withBoxes = false) {
   const top = c.y + 6;
-  const rows = Math.floor((until - top - 14) / 7.2) + 1;
+  const rows = Math.floor((until - top - 14) / PEN) + 1;
   if (rows < 2) return;
   rule(c.doc, X(c), c.f.right, top, "strong");
   caps(c.doc, title, X(c), top + 4.8, { color: COLOR.ink });
   for (let i = 0; i < rows; i++) {
-    const y = top + 12 + i * 7.2;
+    const y = top + 12 + i * PEN;
     if (withBoxes) {
       checkbox(c.doc, X(c), y);
       penLine(c.doc, X(c) + 5.5, y + 0.4, W(c) - 5.5 - EXP_W);
-      text(c.doc, "EXP __/__", c.f.right, y, { face: "mono", size: 6.8, color: COLOR.ink2, align: "right" });
+      text(c.doc, "EXP __/__", c.f.right, y, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
     } else penLine(c.doc, X(c), y + 0.4, W(c));
   }
-  c.y = top + 12 + (rows - 1) * 7.2 + 2;
+  c.y = top + 12 + (rows - 1) * PEN + 2;
 }
 
 // ---- page 4: supplies -----------------------------------------------------------
@@ -1039,7 +1088,7 @@ function itemHeight(c: Ctx, item: Item, colW: number) {
 const itemLabel = (item: Item) => `${item.text}${item.extra ? " *" : ""}`;
 
 function groupHeight(c: Ctx, items: Item[], colW: number) {
-  return 10.4 + (items.length ? items.reduce((s, it) => s + itemHeight(c, it, colW), 0) : 2 * ROW);
+  return 10.4 + (items.length ? items.reduce((s, it) => s + itemHeight(c, it, colW), 0) : 2 * PEN);
 }
 
 function drawGroup(c: Ctx, index: number, items: Item[], x: number, y: number, colW: number) {
@@ -1051,7 +1100,7 @@ function drawGroup(c: Ctx, index: number, items: Item[], x: number, y: number, c
     for (let i = 0; i < 2; i++) {
       checkbox(doc, x, ry);
       penLine(doc, x + 5.5, ry + 0.4, colW - 5.5 - EXP_W);
-      ry += ROW;
+      ry += PEN;
     }
     return;
   }
@@ -1059,7 +1108,7 @@ function drawGroup(c: Ctx, index: number, items: Item[], x: number, y: number, c
     checkbox(doc, x, ry);
     const lines = wrap(doc, itemLabel(item), colW - 5.5 - EXP_W, "sans", 8.8);
     text(doc, lines, x + 5.5, ry, { size: 8.8 });
-    if (PERISHABLE.has(item.id)) text(doc, "EXP __/__", x + colW, ry, { face: "mono", size: 6.8, color: COLOR.ink2, align: "right" });
+    if (PERISHABLE.has(item.id)) text(doc, "EXP __/__", x + colW, ry, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
     ry += (lines.length - 1) * lh(8.8) + ROW;
   }
 }
@@ -1085,7 +1134,7 @@ function grabBox(c: Ctx) {
   doc.rect(X(c), c.y, 1.5, h, "F");
   frameBox(doc, X(c), c.y, W(c), h);
   caps(doc, "Grab in 2 minutes", X(c) + 6, c.y + 5.4, { color: COLOR.ink });
-  text(doc, "If you must leave now: the go-bag, plus", c.f.right - 4, c.y + 5.4, { size: 7.4, color: COLOR.ink2, align: "right" });
+  text(doc, "If you must leave now: the go-bag, plus", c.f.right - 4, c.y + 5.4, { size: 8, color: COLOR.ink2, align: "right" });
   const cw = (W(c) - 10) / cols;
   items.forEach((it, i) => {
     const x = X(c) + 6 + (i % cols) * cw;
@@ -1117,7 +1166,7 @@ function pageFour(c: Ctx) {
     caps(doc, b.label, x, c.y + 5.4);
     const size = i === 2 ? 9.5 : 14;
     text(doc, wrap(doc, b.value, bw - 8, "monoBold", size)[0], x, c.y + 12.6, { face: "monoBold", size });
-    text(doc, b.sub, x, c.y + 18, { face: i === 2 ? "mono" : "sans", size: 6.8, color: COLOR.ink2 });
+    text(doc, b.sub, x, c.y + 18, { face: i === 2 ? "mono" : "sans", size: 8, color: COLOR.ink2 });
     if (i > 0) vline(doc, x - 4, c.y + 4, c.y + h - 4);
   });
   c.y += h + 6;
@@ -1149,13 +1198,13 @@ function pageFour(c: Ctx) {
     `Official guidance (${market.sources.map((s) => s.label).join("; ")}): be ready for 72 hours, with ${market.water.officialRule}; ` +
     `the kit items come from the same source. The number of meals (${MEALS_PER_PERSON_PER_DAY} a day per person) and the items marked * are our practical additions. ` +
     "Check expiry dates when you review the folder.";
-  const lines = wrap(doc, note, W(c), "sans", 7.4);
-  notesFill(c, c.f.bottom - lines.length * lh(7.4) - 6, "Extra items for our household (write by hand)", true);
-  ensure(c, lines.length * lh(7.4) + 6);
-  c.y = Math.max(c.y + 2, c.f.bottom - lines.length * lh(7.4) - 3);
+  const lines = wrap(doc, note, W(c), "sans", 8);
+  notesFill(c, c.f.bottom - lines.length * lh(8) - 6, "Extra items for our household (write by hand)", true);
+  ensure(c, lines.length * lh(8) + 6);
+  c.y = Math.max(c.y + 2, c.f.bottom - lines.length * lh(8) - 3);
   rule(doc, X(c), c.f.right, c.y);
-  text(doc, lines, X(c), c.y + 4.6, { size: 7.4, color: COLOR.ink2 });
-  c.y += lines.length * lh(7.4) + 6;
+  text(doc, lines, X(c), c.y + 4.6, { size: 8, color: COLOR.ink2 });
+  c.y += lines.length * lh(8) + 6;
 }
 
 // ---- page 5: documents --------------------------------------------------------
@@ -1205,7 +1254,7 @@ function pageFive(c: Ctx) {
   }
   c.y += 7;
 
-  const noteH = 28;
+  const noteH = 31;
   c.y -= 4;
   notesFill(c, c.f.bottom - noteH - 6, "More documents & accounts (write by hand)");
   c.y += 4;
@@ -1213,12 +1262,12 @@ function pageFive(c: Ctx) {
   c.y = Math.max(c.y, c.f.bottom - noteH);
   rule(doc, X(c), c.f.right, c.y, "strong");
   caps(doc, "Emergency access note · pen only", X(c), c.y + 4.8, { color: COLOR.ink });
-  text(doc, "Spare keys, a safe, the landlord or the accountant: where and who.", c.f.right, c.y + 4.8, { size: 7.6, color: COLOR.ink2, align: "right" });
-  for (let i = 0; i < 2; i++) penLine(doc, X(c), c.y + 12 + i * 6.4, W(c));
+  text(doc, "Spare keys, a safe, the landlord or the accountant: where and who.", c.f.right, c.y + 4.8, { size: 8, color: COLOR.ink2, align: "right" });
+  for (let i = 0; i < 2; i++) penLine(doc, X(c), c.y + 12 + i * PEN, W(c));
   const wifi = "Wi-Fi network / home alarm instructions: where";
-  caps(doc, wifi, X(c), c.y + 24.8);
+  caps(doc, wifi, X(c), c.y + 27.8);
   const wifiW = doc.getTextWidth(wifi.toUpperCase()) + wifi.length * 0.28 + 3;
-  penLine(doc, X(c) + wifiW, c.y + 25, W(c) - wifiW);
+  penLine(doc, X(c) + wifiW, c.y + 28, W(c) - wifiW);
   c.y += noteH;
 }
 
@@ -1239,8 +1288,8 @@ function pageSix(c: Ctx) {
     c.cap.hasGas ? { title: "Gas shut-off", value: house.gas, warning: gasWarning } : { title: "Heating: how to switch off", value: house.gas },
     { title: word(c.market, "fuseBox"), value: house.fuseBox },
   ];
-  const warnLines = wrap(doc, gasWarning, colW, "sansSemi", 7.4);
-  const heights = cols.map((col) => 8 + labelledHeight(c, col.value, colW, { lines: 3 }) - 3.2 + (col.warning ? 2.5 + warnLines.length * lh(7.4) : 0));
+  const warnLines = wrap(doc, gasWarning, colW, "sansSemi", INSTRUCTION_PT);
+  const heights = cols.map((col) => 8 + labelledHeight(c, col.value, colW, { lines: 3 }) - 3.2 + (col.warning ? 2.5 + warnLines.length * lh(INSTRUCTION_PT) : 0));
   const h = Math.max(...heights);
   cols.forEach((col, i) => {
     const x = X(c) + i * (colW + gap);
@@ -1252,10 +1301,13 @@ function pageSix(c: Ctx) {
       text(doc, lines, x, y + 4.4, { size: 8.8 });
       y += 4.4 + (lines.length - 1) * lh(8.8);
     } else {
-      for (let k = 0; k < 3; k++) penLine(doc, x, y + 5.6 + k * 6.2, colW);
-      y += 5.6 + 2 * 6.2;
+      for (let k = 0; k < 3; k++) {
+        penLine(doc, x, y + 6.4 + k * PEN, colW);
+        formField(c, "shut-off", x, y + 6.4 + k * PEN, colW);
+      }
+      y += 6.4 + 2 * PEN;
     }
-    if (col.warning) text(doc, warnLines, x, y + 5, { face: "sansSemi", size: 7.4 });
+    if (col.warning) text(doc, warnLines, x, y + 5.4, { face: "sansSemi", size: INSTRUCTION_PT });
   });
   c.y += h + 6;
 
@@ -1279,9 +1331,9 @@ function pageSix(c: Ctx) {
     let y = top + 6;
     for (const step of steps) {
       checkbox(doc, x, y);
-      const lines = wrap(doc, step, halfW - 6, "sans", 8.6);
-      text(doc, lines, x + 5.5, y, { size: 8.6 });
-      y += (lines.length - 1) * lh(8.6) + 5.8;
+      const lines = wrap(doc, step, halfW - 6, "sans", INSTRUCTION_PT);
+      text(doc, lines, x + 5.5, y, { size: INSTRUCTION_PT });
+      y += (lines.length - 1) * lh(INSTRUCTION_PT) + 6.4;
     }
     bottom = Math.max(bottom, y);
   });
@@ -1289,16 +1341,16 @@ function pageSix(c: Ctx) {
 
   // Public alerts reach the phone (P1).
   const setup = alertSetup(c.market);
-  const al = ([["iPhone", setup.iphone], ["Android", setup.android]] as const).map(([t, v]) => [t, wrap(doc, v, halfW - 6, "sans", 8.2)] as const);
-  const alH = 9 + Math.max(...al.map(([, l]) => l.length)) * lh(8.2) + 2;
+  const al = ([["iPhone", setup.iphone], ["Android", setup.android]] as const).map(([t, v]) => [t, wrap(doc, v, halfW - 6, "sans", INSTRUCTION_PT)] as const);
+  const alH = 9 + Math.max(...al.map(([, l]) => l.length + 1)) * lh(INSTRUCTION_PT) + 2;
   ensure(c, alH + 4);
   band(doc, X(c), c.y, W(c), alH);
   caps(doc, `Check: ${setup.title}`, X(c) + 4, c.y + 5.2, { color: COLOR.ink });
   al.forEach(([t, lines], i) => {
     const x = X(c) + 4 + i * (halfW + 6);
     checkbox(doc, x, c.y + 10.4);
-    text(doc, `${t}:`, x + 5.5, c.y + 10.4, { face: "sansSemi", size: 8.2 });
-    text(doc, lines, x + 5.5, c.y + 10.4 + lh(8.2), { size: 8.2 });
+    text(doc, `${t}:`, x + 5.5, c.y + 10.4, { face: "sansSemi", size: INSTRUCTION_PT });
+    text(doc, lines, x + 5.5, c.y + 10.4 + lh(INSTRUCTION_PT), { size: INSTRUCTION_PT });
   });
   c.y += alH + 4;
 
@@ -1317,6 +1369,15 @@ function pageSix(c: Ctx) {
   }
   c.y += 4;
 
+}
+
+/**
+ * The review log: six reviews, three years at two a year (P1). P2: on the
+ * Start here page, under the reminder to put the next review in the calendar,
+ * instead of spilling page 06 onto a page of its own.
+ */
+function reviewLog(c: Ctx) {
+  const { doc, input } = c;
   // Review log: six reviews, three years at two a year (P1).
   const LOG_ROWS = 6;
   const LOG_ROW = 5.6;
@@ -1326,7 +1387,7 @@ function pageSix(c: Ctx) {
   c.y = Math.max(c.y + 2, c.f.bottom - logH);
   band(doc, X(c), c.y, W(c), logH);
   caps(doc, "Semi-annual review log", X(c) + 4, c.y + 5.4, { color: COLOR.ink });
-  text(doc, `Next review due ${isoDate(nextReview(input.updatedAt))}`, c.f.right - 4, c.y + 5.4, { face: "mono", size: 7, color: COLOR.ink2, align: "right" });
+  text(doc, `Next review due ${isoDate(nextReview(input.updatedAt))}`, c.f.right - 4, c.y + 5.4, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
   for (let k = 0; k < LOG_ROWS; k++) {
     const y = c.y + 11.6 + k * LOG_ROW;
     text(doc, "Date ____-__-__", X(c) + 4, y, { face: "mono", size: 8 });
@@ -1352,8 +1413,13 @@ function alertSummary(c: Ctx): string {
 function blockHead(c: Ctx, title: string, note = "") {
   rule(c.doc, X(c), c.f.right, c.y, "strong");
   caps(c.doc, title, X(c), c.y + 4.8, { color: COLOR.ink });
-  if (note) text(c.doc, note, c.f.right, c.y + 4.8, { size: 7, color: COLOR.ink2, align: "right" });
+  if (note) text(c.doc, note, c.f.right, c.y + 4.8, { size: 8, color: COLOR.ink2, align: "right" });
   c.y += 7;
+}
+
+/** The Dutch of a piece someone else reads, in the Netherlands only (P2); null elsewhere. */
+function nl(c: Ctx, key: keyof typeof NL): BilingualString | null {
+  return c.market.id === "nl" ? NL[key] : null;
 }
 
 /** An allergy or medication cell in the snapshot table. Returns its height. */
@@ -1365,13 +1431,13 @@ function alertCell(c: Ctx, value: string, x: number, y: number, w: number, draw 
     return lh(9);
   }
   if (!isAlert(v)) {
-    if (draw) text(doc, v, x, y, { size: 8.6, color: COLOR.quiet });
+    if (draw) text(doc, v, x, y, { size: 8.6, color: COLOR.ink2 });
     return lh(9);
   }
   const lines = wrap(doc, v, w - ALERT_INDENT - 2, "sansSemi", 8.6);
   if (draw) {
     fill(doc, COLOR.red);
-    doc.rect(x, y - 3.1, 1, lines.length * lh(8.6) + 0.4, "F");
+    alertMark(doc, x, y - 3.1, lines.length * lh(8.6) + 0.4, y, 8.6);
     text(doc, lines, x + ALERT_INDENT, y, { face: "sansSemi", size: 8.6 });
   }
   return lines.length * lh(8.6);
@@ -1393,7 +1459,7 @@ function pageSeven(c: Ctx) {
   text(doc, "PRINT TWICE — STICK THIS SHEET ON YOUR FRIDGE", X(c) + 7, 16.2, { face: "sansBold", size: 12.5, charSpace: 0.2 });
   const helpers = market.spelling === "us" ? "neighbors" : "neighbours";
   text(doc, `For paramedics, babysitters, ${helpers} or family stepping in`, X(c) + 7, 22, { size: 8.6, color: COLOR.ink2 });
-  text(doc, c.household, f.right - 4, 16.2, { face: "mono", size: 7, color: COLOR.ink2, align: "right" });
+  text(doc, c.household, f.right - 4, 16.2, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
 
   // Address and emergency number.
   const boxW = 62;
@@ -1406,24 +1472,48 @@ function pageSeven(c: Ctx) {
     y += 7 + (lines.length - 1) * lh(size);
   } else {
     penLine(doc, X(c), y + 8, leftW);
-    penLine(doc, X(c), y + 15, leftW);
-    y += 15;
+    penLine(doc, X(c), y + 8 + PEN, leftW);
+    y += 16;
   }
   const bx = f.right - boxW;
   frameBox(doc, bx, 30, boxW, 28, "strong");
   caps(doc, "Emergency", bx + 4, 35.4);
   text(doc, c.emergency, bx + 4, 47, { face: "monoBold", size: 28, color: COLOR.red });
-  text(doc, "Give the address first, then what happened.", bx + 4, 54, { size: 6.6, color: COLOR.ink2 });
+  text(doc, "Give the address first, then what happened.", bx + 4, 54, { size: 8, color: COLOR.ink2 });
   c.y = Math.max(y + 7, 64);
 
   // Medical snapshot.
   // P0-2: the legend only explains a red bar that is on the sheet.
   const anyAlert = folder.people.some((p) => isAlert(p.allergies) || isAlert(p.medication));
-  blockHead(c, "Household medical snapshot", anyAlert ? "Red bar: a real allergy or medication" : "");
+  const note = anyAlert ? "Red bar: a real allergy or medication" : "";
+  const head = nl(c, "fridgeHeader");
+  if (head) {
+    // NL: read by responders, so Dutch first and larger, English after it (P2).
+    rule(doc, X(c), f.right, c.y, "strong");
+    text(doc, head.nl, X(c), c.y + 5.4, { face: "sansBold", size: 11, charSpace: 0.2 });
+    setType(doc, "sansBold", 11);
+    const after = X(c) + doc.getTextWidth(head.nl) + head.nl.length * 0.2 + 3;
+    caps(doc, head.en, after, c.y + 5.4);
+    if (note) text(doc, note, f.right, c.y + 5.4, { size: 8, color: COLOR.ink2, align: "right" });
+    c.y += 8.4;
+  } else blockHead(c, "Household medical snapshot", note);
   const w = W(c);
-  const cols = [0, w * 0.25, w * 0.38, w * 0.47, w * 0.735];
-  ["Name", "Date of birth", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => caps(doc, h, X(c) + cols[i], c.y + 1.6));
-  c.y += 3.6;
+  // NL: "Geboortedatum" is wider than "Date of birth", so the name column gives way.
+  const cols = c.market.id === "nl" ? [0, w * 0.22, w * 0.37, w * 0.46, w * 0.735] : [0, w * 0.25, w * 0.38, w * 0.47, w * 0.735];
+  const colNl = [nl(c, "colName"), nl(c, "colDateOfBirth"), null, nl(c, "colAllergies"), nl(c, "colMedication")];
+  if (c.market.id === "nl") {
+    ["Name", "Date of birth", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => {
+      const d = colNl[i];
+      if (d) {
+        text(doc, d.nl, X(c) + cols[i], c.y + 1.6, { face: "sansSemi", size: 9 });
+        text(doc, d.en, X(c) + cols[i], c.y + 5.2, { size: 8, color: COLOR.ink2 });
+      } else caps(doc, h, X(c) + cols[i], c.y + 1.6);
+    });
+    c.y += 7.2;
+  } else {
+    ["Name", "Date of birth", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => caps(doc, h, X(c) + cols[i], c.y + 1.6));
+    c.y += 3.6;
+  }
   rule(doc, X(c), f.right, c.y);
   // P0-1: one row per person in the household, named or "Person N", then a visitor row.
   const people = [...folder.people.map((p, i) => ({ p, i })), null];
@@ -1476,6 +1566,7 @@ function pageSeven(c: Ctx) {
     ly += 5.4;
   }
   for (let k = locals.length; k < 3; k++) {
+    if (k > locals.length) ly += PEN - 5.4;
     penLine(doc, X(c), ly + 0.4, half);
     ly += 5.4;
   }
@@ -1555,8 +1646,36 @@ function personAlerts(p: Person | null): string {
  * card names its holder; `person` null is a spare card with lines for a
  * name, for a visitor or a relative.
  */
+const CARD_LOG = new WeakMap<jsPDF, { page: number; x: number; y: number; w: number; h: number; marks: number }[]>();
+
+/** Every ICE card drawn, with its crop marks, so tests can measure them (P2). */
+export function cardRects(doc: jsPDF) {
+  return CARD_LOG.get(doc) ?? [];
+}
+
+/** Crop marks: 3 mm lines outside each corner, 1 mm clear of the cut line. Returns how many were drawn. */
+function cropMarks(doc: jsPDF, x: number, y: number, w: number, h: number): number {
+  const off = 1;
+  const len = 3;
+  draw(doc, COLOR.ink);
+  doc.setLineWidth(0.2);
+  let n = 0;
+  for (const [cx, sx] of [[x, -1], [x + w, 1]] as const) {
+    for (const [cy, sy] of [[y, -1], [y + h, 1]] as const) {
+      doc.line(cx + sx * off, cy, cx + sx * (off + len), cy);
+      doc.line(cx, cy + sy * off, cx, cy + sy * (off + len));
+      n += 2;
+    }
+  }
+  return n;
+}
+
 function iceCard(c: Ctx, x: number, y: number, person: Person | null, index: number) {
   const { doc, input } = c;
+  const marks = cropMarks(doc, x, y, CARD_W, CARD_H);
+  const log = CARD_LOG.get(doc) ?? [];
+  log.push({ page: doc.getCurrentPageInfo().pageNumber, x, y, w: CARD_W, h: CARD_H, marks });
+  CARD_LOG.set(doc, log);
   const away = input.folder.outOfAreaContact;
   const meet = input.folder.plans.stay.meetingPoint.trim() || input.folder.plans.leave.meetingPoint.trim();
   const alerts = personAlerts(person);
@@ -1565,51 +1684,95 @@ function iceCard(c: Ctx, x: number, y: number, person: Person | null, index: num
   dashedBox(doc, x, y, CARD_W, CARD_H);
   fill(doc, COLOR.red);
   doc.rect(x, y, CARD_W, 1.4, "F");
-  caps(doc, "ICE · Emergency card", ix, y + 6.4, { color: COLOR.ink, size: 6.4 });
+  caps(doc, "ICE · Emergency card", ix, y + 6.4, { color: COLOR.ink, size: 8 });
+
+  // NL (P2): Dutch labels first, English after them or on the next line. `o` is how far that pushes
+  // the rest of the card down; the room between the alerts and the emergency number absorbs it.
+  let o = 0;
+  const label = (d: BilingualString | null, en: string, baseline: number) => {
+    if (!d) {
+      caps(doc, en, ix, baseline, { size: 8 });
+      return;
+    }
+    text(doc, d.nl, ix, baseline, { face: "sansSemi", size: 8.6 });
+    setType(doc, "sansSemi", 8.6);
+    const nlW = doc.getTextWidth(d.nl);
+    setType(doc, "sans", 8);
+    if (nlW + 2 + doc.getTextWidth(d.en) <= iw) text(doc, d.en, ix + iw, baseline, { size: 8, color: COLOR.ink2, align: "right" });
+    else {
+      text(doc, d.en, ix, baseline + 3.4, { size: 8, color: COLOR.ink2 });
+      o += 3.4;
+    }
+  };
 
   const name = person?.name.trim() ?? "";
   if (name) {
     text(doc, wrap(doc, name, iw, "sansBold", 9)[0], ix, y + 11.4, { face: "sansBold", size: 9 });
+  } else if (nl(c, "colName")) {
+    text(doc, `${NL.colName.nl} / ${NL.colName.en}`, ix, y + 11.4, { size: 8, color: COLOR.ink2 });
+    penLine(doc, ix + 18, y + 11.6, iw - 18, { onCard: true });
   } else {
-    caps(doc, "Name", ix, y + 11.4, { size: 5.6 });
-    penLine(doc, ix + 9, y + 11.6, iw - 9);
+    caps(doc, "Name", ix, y + 11.4, { size: 8 });
+    penLine(doc, ix + 9, y + 11.6, iw - 9, { onCard: true });
   }
   const dob = person?.dateOfBirth ?? "";
-  text(doc, `DOB ${dob || "____-__-__"}`, ix, y + 15.4, { face: "mono", size: 6.6, color: dob ? COLOR.ink : COLOR.ink2 });
+  if (nl(c, "colDateOfBirth")) {
+    text(doc, `${NL.colDateOfBirth.nl} / DOB`, ix, y + 15.4, { size: 8, color: COLOR.ink2 });
+    text(doc, dob || "____-__-__", ix + iw, y + 15.4, { face: "mono", size: 8, color: dob ? COLOR.ink : COLOR.ink2, align: "right" });
+  } else text(doc, `DOB ${dob || "____-__-__"}`, ix, y + 15.4, { face: "mono", size: 8, color: dob ? COLOR.ink : COLOR.ink2 });
   rule(doc, ix, ix + iw, y + 17.4);
 
-  caps(doc, "Call first (out of area)", ix, y + 21.6, { size: 5.6 });
-  if (away.name.trim() || away.phone.trim()) {
-    text(doc, wrap(doc, away.name.trim() || "—", iw, "sansSemi", 7.6)[0], ix, y + 25.4, { face: "sansSemi", size: 7.6 });
-    text(doc, away.phone.trim(), ix, y + 29.2, { face: "monoBold", size: 8 });
+  label(nl(c, "iceContact"), "Call first (out of area)", y + 21.6);
+  setType(doc, "monoBold", 8);
+  const phoneW = doc.getTextWidth(away.phone.trim());
+  setType(doc, "sansSemi", 8);
+  const oneLine = o > 0 && doc.getTextWidth(away.name.trim()) + 3 + phoneW <= iw;
+  if (oneLine) {
+    // NL: the English label took a line; name and phone share one to give it back.
+    text(doc, away.name.trim(), ix, y + o + 25.4, { face: "sansSemi", size: 8 });
+    text(doc, away.phone.trim(), ix + iw, y + o + 25.4, { face: "monoBold", size: 8, align: "right" });
+    o -= 3.8;
+  } else if (away.name.trim() || away.phone.trim()) {
+    text(doc, wrap(doc, away.name.trim() || "—", iw, "sansSemi", 8)[0], ix, y + o + 25.4, { face: "sansSemi", size: 8 });
+    text(doc, away.phone.trim(), ix, y + o + 29.2, { face: "monoBold", size: 8 });
   } else {
-    penLine(doc, ix, y + 25.6, iw);
-    penLine(doc, ix, y + 29.6, iw);
+    penLine(doc, ix, y + o + 25.6, iw, { onCard: true });
+    penLine(doc, ix, y + o + 29.6, iw, { onCard: true });
   }
-  caps(doc, "Meeting point", ix, y + 34.4, { size: 5.6 });
-  if (meet) text(doc, wrap(doc, meet, iw, "sans", 7).slice(0, 2), ix, y + 38, { size: 7 });
+  caps(doc, "Meeting point", ix, y + o + 34.4, { size: 8 });
+  if (meet) text(doc, wrap(doc, meet, iw, "sans", 8).slice(0, 2), ix, y + o + 38, { size: 8 });
   else {
-    penLine(doc, ix, y + 38.4, iw);
-    penLine(doc, ix, y + 42.4, iw);
+    penLine(doc, ix, y + o + 38.4, iw, { onCard: true });
+    penLine(doc, ix, y + o + 42.4, iw, { onCard: true });
   }
-  caps(doc, "Allergies / medication", ix, y + 48.4, { size: 5.6 });
+  if (c.market.id === "nl") {
+    // Two spec strings, one per line: "Allergieën" and "Medicatie en dosering", English after each.
+    label(NL.colAllergies, "Allergies", y + o + 46.4);
+    label(NL.colMedication, "Medication & dose", y + o + 49.8);
+    o += 1.8;
+  } else caps(doc, "Allergies / medication", ix, y + 48.4, { size: 8 });
   if (alerts) {
-    const lines = wrap(doc, alerts, iw - 2.5, "sansSemi", 6.8).slice(0, 4);
+    // As many lines as fit above the rule at 66 mm, up to four.
+    const room = Math.max(1, Math.min(4, Math.floor((66 - 1.5 - (52 + o)) / lh(8)) + 1));
+    const all = wrap(doc, alerts, iw - 4, "sansSemi", 8);
+    const lines = all.length > room ? [...all.slice(0, room - 1), `${all[room - 1].replace(/\s*\S*$/, "")}…`] : all;
     fill(doc, COLOR.red);
-    doc.rect(ix, y + 49.6, 0.8, lines.length * lh(6.8) + 0.2, "F");
-    text(doc, lines, ix + 2.5, y + 52, { face: "sansSemi", size: 6.8 });
+    doc.rect(ix, y + o + 49.6, 0.8, lines.length * lh(8) + 0.2, "F");
+    text(doc, "!", ix + 1.5, y + o + 52, { face: "sansBold", size: 8 });
+    text(doc, lines, ix + 4, y + o + 52, { face: "sansSemi", size: 8 });
   } else if (person && (person.allergies.trim() || person.medication.trim())) {
-    text(doc, "None known", ix, y + 52, { size: 6.8, color: COLOR.quiet });
+    text(doc, "None known", ix, y + o + 52, { size: 8, color: COLOR.ink2 });
   } else {
-    penLine(doc, ix, y + 52.4, iw);
-    penLine(doc, ix, y + 56.4, iw);
+    penLine(doc, ix, y + o + 52.4, iw, { onCard: true });
+    penLine(doc, ix, y + o + 56.4, iw, { onCard: true });
   }
   rule(doc, ix, ix + iw, y + 66);
-  caps(doc, "Emergency", ix, y + 71, { size: 5.6 });
-  text(doc, c.emergency, ix, y + 78, { face: "monoBold", size: 15, color: COLOR.red });
-  text(doc, String(index + 1), ix + iw, y + 78, { face: "mono", size: 6, color: COLOR.ink2, align: "right" });
-  text(doc, wrap(doc, `Paramedic tip: tuck this directly behind your ID or ${word(c.market, "drivingLicences").replace(/s$/, "").toLowerCase()}.`, iw, "sans", 5.4), ix, y + 81.6, {
-    size: 5.4,
+  caps(doc, "Emergency", ix, y + 70.2, { size: 8 });
+  text(doc, c.emergency, ix, y + 76.6, { face: "monoBold", size: 15, color: COLOR.red });
+  text(doc, String(index + 1), ix + iw, y + 76.6, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
+  // Two lines of tip end clear of the card's bottom edge (85.6 mm).
+  text(doc, wrap(doc, `Paramedic tip: tuck this directly behind your ID or ${word(c.market, "drivingLicences").replace(/s$/, "").toLowerCase()}.`, iw, "sans", 8), ix, y + 79.8, {
+    size: 8,
     color: COLOR.ink2,
   });
 }
@@ -1619,16 +1782,32 @@ function doorSign(c: Ctx, x: number, y: number, w: number, h: number) {
   dashedBox(doc, x, y, w, h, true);
   const ix = x + 7;
   const iw = w - 14;
+  // At 8 pt the label and the hint no longer share a line: the hint goes under it.
   caps(doc, "Front-door evacuation notice", ix, y + 8, { color: COLOR.ink });
-  text(doc, "Tape to the door or a front window", x + w - 7, y + 8, { size: 6.6, color: COLOR.ink2, align: "right" });
+  text(doc, "Tape to the door or a front window", ix, y + 11.6, { size: 8, color: COLOR.ink2 });
+  y += 3.6;
+  h -= 3.6;
+  // NL (P2): the notice is read by neighbours and rescuers, so Dutch first and larger, English under it.
+  const title = nl(c, "doorTitle");
+  const big = title?.nl ?? "EVACUATED";
   let size = 44;
   doc.setFont("FolderSans", "bold");
-  while (size > 24 && (doc.setFontSize(size), doc.getTextWidth("EVACUATED")) > iw) size -= 1;
-  text(doc, "EVACUATED", ix, y + 13 + size * 0.36, { face: "sansBold", size, color: COLOR.red });
+  while (size > 24 && (doc.setFontSize(size), doc.getTextWidth(big)) > iw) size -= 1;
+  text(doc, big, ix, y + 13 + size * 0.36, { face: "sansBold", size, color: COLOR.red });
   let cy = y + 13 + size * 0.36 + 12;
-  for (const label of c.cap.hasPets ? ["All people out", "All pets out"] : ["All people out"]) {
+  if (title) {
+    text(doc, title.en, ix, cy - 3, { face: "sansBold", size: 16, color: COLOR.red });
+    cy += 9;
+  }
+  const out = [{ key: "doorPeopleOut" as const, en: "All people out" }, ...(c.cap.hasPets ? [{ key: "doorPetsOut" as const, en: "All pets out" }] : [])];
+  for (const { key, en } of out) {
+    const d = nl(c, key);
     checkbox(doc, ix, cy, 5);
-    text(doc, label, ix + 8, cy, { face: "sansSemi", size: 13 });
+    text(doc, d?.nl ?? en, ix + 8, cy, { face: "sansSemi", size: 13 });
+    if (d) {
+      text(doc, d.en, ix + 8, cy + 4.6, { size: 9, color: COLOR.ink2 });
+      cy += 4.6;
+    }
     cy += 9.5;
   }
   cy += 1;
@@ -1648,12 +1827,21 @@ function doorSign(c: Ctx, x: number, y: number, w: number, h: number) {
     text(doc, away.phone.trim(), ix + iw, cy, { face: "monoBold", size: 10, align: "right" });
   } else penLine(doc, ix, cy + 0.4, iw);
   cy += 10;
-  if (cy + 20 < y + h) {
-    text(doc, "We left safely. Please do not search the house for us.", ix, cy, { face: "sansSemi", size: 10 });
+  const left = nl(c, "doorLeftSafely");
+  const leftLines = left ? wrap(doc, left.nl, iw, "sansSemi", 10) : [];
+  const enLines = left ? wrap(doc, left.en, iw, "sans", 9) : [];
+  const leftH = left ? leftLines.length * lh(10) + enLines.length * lh(9) : 0;
+  if (cy + 20 + leftH < y + h) {
+    if (left) {
+      text(doc, leftLines, ix, cy, { face: "sansSemi", size: 10 });
+      text(doc, enLines, ix, cy + leftLines.length * lh(10), { size: 9, color: COLOR.ink2 });
+      cy += leftH;
+    } else text(doc, "We left safely. Please do not search the house for us.", ix, cy, { face: "sansSemi", size: 10 });
     cy += 9;
-    caps(doc, c.cap.hasPets ? "Notes for rescuers (people or animals still inside, hazards)" : "Notes for rescuers (anyone still inside, hazards)", ix, cy);
-    cy += 7;
-    for (; cy + 4 < y + h; cy += 7) penLine(doc, ix, cy, iw);
+    caps(doc, "Notes for rescuers", ix, cy);
+    text(doc, c.cap.hasPets ? "People or animals still inside, hazards" : "Anyone still inside, hazards", ix, cy + 3.8, { size: 8, color: COLOR.ink2 });
+    cy += 10.8;
+    for (; cy + 4 < y + h; cy += PEN) penLine(doc, ix, cy, iw);
   }
 }
 
@@ -1681,13 +1869,13 @@ function binderLabels(c: Ctx, x: number, y: number, w: number, h: number) {
   doc.rect(lx + 1.5, y + 1.5, lw - 3, 9, "F");
   text(doc, "EMERGENCY", lx + lw / 2, y + 7.6, { face: "sansBold", size: 8.6, color: COLOR.white, align: "center", charSpace: 0.4 });
   text(doc, ["THE RED", "FOLDER"], lx + lw / 2, y + 18.4, { face: "sansBold", size: 12, align: "center" });
-  text(doc, wrap(doc, c.household, lw - 6, "sans", 7.6).slice(0, 2), lx + lw / 2, y + 31, { size: 7.6, color: COLOR.ink2, align: "center" });
+  text(doc, wrap(doc, c.household, lw - 6, "sans", 8).slice(0, 2), lx + lw / 2, y + 31, { size: 8, color: COLOR.ink2, align: "center" });
   rule(doc, lx + 4, lx + lw - 4, y + 39);
   caps(doc, "Grab this first", lx + lw / 2 - doc.getTextWidth("GRAB THIS FIRST") / 2, y + 44.4, { color: COLOR.ink });
   text(doc, c.emergency, lx + lw / 2, y + 54, { face: "monoBold", size: 14, color: COLOR.red, align: "center" });
   if (h - lh2 > 20) {
-    text(doc, wrap(doc, "Slide the strip into the binder spine and stick the label on the cover. Any ring binder will do.", lw, "sans", 6.6), lx, y + lh2 + 6, {
-      size: 6.6,
+    text(doc, wrap(doc, "Slide the strip into the binder spine and stick the label on the cover. Any ring binder will do.", lw, "sans", 8), lx, y + lh2 + 6, {
+      size: 8,
       color: COLOR.ink2,
     });
   }
@@ -1721,11 +1909,11 @@ function pageEight(c: Ctx) {
       c.y = 22;
     }
     caps(doc, title, X(c), c.y + 1, { color: COLOR.ink });
-    text(doc, "Cut along the dashed lines", f.right, c.y + 1, { size: 6.6, color: COLOR.ink2, align: "right" });
-    let top = c.y + 4;
+    text(doc, "Cut along the dashed lines", f.right, c.y + 1, { size: 8, color: COLOR.ink2, align: "right" });
+    let top = c.y + 8;
     for (let r = 0; r < rowsHere && next < count; r++) {
       for (let k = 0; k < 3; k++, next++) iceCard(c, X(c) + k * (CARD_W + gap), top, cards[next], next);
-      top += CARD_H + 6;
+      top += CARD_H + 10; // room for the crop marks of both rows
     }
     c.y = top + 4;
     first = false;
@@ -1745,7 +1933,12 @@ function pageEight(c: Ctx) {
 
 // ---- build ------------------------------------------------------------------------
 
-export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: boolean } = {}): jsPDF {
+/**
+ * `fillable` (default on): empty lines for names, phone numbers, meeting
+ * points, routes and the house shut-offs become PDF form fields (P2). Never
+ * allergies, medication, health, documents or accounts: those stay pen only.
+ */
+export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: boolean; fillable?: boolean } = {}): jsPDF {
   const market = input.market ?? MARKETS.nl;
   const doc = new jsPDF({ unit: "mm", format: market.pdfFormat, compress: options.compress ?? true });
   registerFonts(doc);
@@ -1759,6 +1952,8 @@ export function buildRedFolderPdf(input: RedFolderInput, options: { compress?: b
     cap: householdCapabilities(input.check, input.folder, market.id, input.updatedAt),
     household,
     emergency: emergencyNumber(input.check.country),
+    fillable: options.fillable ?? true,
+    fields: new Map(),
     section: 0,
     y: 0,
     pages: [],

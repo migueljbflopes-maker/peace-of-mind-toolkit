@@ -39,10 +39,9 @@ type RGB = readonly [number, number, number];
 export const COLOR = {
   ink: [24, 24, 27] as RGB, // #18181B
   ink2: [82, 82, 91] as RGB, // #52525B
-  quiet: [113, 113, 122] as RGB, // #71717A, "None" entries
   hair: [212, 212, 216] as RGB, // #D4D4D8
   band: [244, 244, 245] as RGB, // #F4F4F5
-  red: [185, 28, 28] as RGB, // #B91C1C, signal red
+  red: [153, 27, 27] as RGB, // #991B1B, signal red: 8.3:1 on white (P2: text contrast at least 7:1)
   white: [255, 255, 255] as RGB,
 };
 
@@ -80,9 +79,9 @@ export const lh = (size: number) => size * 0.3528 * 1.32;
 
 // Every string drawn, by page, so tests can read the text back (the
 // embedded fonts write glyph ids, not plain strings, into the PDF).
-const LOG = new WeakMap<jsPDF, { page: number; text: string }[]>();
+const LOG = new WeakMap<jsPDF, { page: number; text: string; size: number }[]>();
 
-export function textLog(doc: jsPDF): { page: number; text: string }[] {
+export function textLog(doc: jsPDF): { page: number; text: string; size: number }[] {
   return LOG.get(doc) ?? [];
 }
 
@@ -101,7 +100,7 @@ export function text(doc: jsPDF, value: string | string[], x: number, y: number,
   doc.text(value, x, y, { align: o.align, charSpace: o.charSpace, lineHeightFactor: 1.32, angle: o.angle });
   const log = LOG.get(doc) ?? [];
   const page = doc.getCurrentPageInfo().pageNumber;
-  for (const line of Array.isArray(value) ? value : [value]) log.push({ page, text: line });
+  for (const line of Array.isArray(value) ? value : [value]) log.push({ page, text: line, size: o.size ?? 9 });
   LOG.set(doc, log);
 }
 
@@ -110,9 +109,13 @@ export function wrap(doc: jsPDF, value: string, width: number, face: Face = "san
   return doc.splitTextToSize(value, width) as string[];
 }
 
+/** The smallest type on paper (P2): labels and footnotes. Instructions are 10 pt (INSTRUCTION_PT). */
+export const MIN_PT = 8;
+export const INSTRUCTION_PT = 10;
+
 /** Spaced capitals: the label style. */
 export function caps(doc: jsPDF, value: string, x: number, y: number, o: { color?: RGB; size?: number; align?: "left" | "right" } = {}) {
-  text(doc, value.toUpperCase(), x, y, { face: "sansSemi", size: o.size ?? 6.4, color: o.color ?? COLOR.ink2, charSpace: 0.28, align: o.align });
+  text(doc, value.toUpperCase(), x, y, { face: "sansSemi", size: Math.max(o.size ?? 8, MIN_PT), color: o.color ?? COLOR.ink2, charSpace: 0.22, align: o.align });
 }
 
 export function rule(doc: jsPDF, x1: number, x2: number, y: number, kind: "strong" | "hair" = "hair") {
@@ -121,8 +124,24 @@ export function rule(doc: jsPDF, x1: number, x2: number, y: number, kind: "stron
   doc.line(x1, y, x2, y);
 }
 
+const PEN_LOG = new WeakMap<jsPDF, { page: number; x: number; y: number; width: number }[]>();
+
+/** Every line drawn to write on, by page, so tests can check the room left for handwriting. */
+export function penLog(doc: jsPDF) {
+  return PEN_LOG.get(doc) ?? [];
+}
+
+/** Room between two lines to write on (P2): at least 8 mm. */
+export const PEN_GAP = 8;
+
 /** A line to write on by hand. */
-export function penLine(doc: jsPDF, x: number, y: number, width: number) {
+export function penLine(doc: jsPDF, x: number, y: number, width: number, o: { onCard?: boolean } = {}) {
+  // Lines on the wallet card are not logged: an 85.6 × 54 mm card cannot keep 8 mm between lines.
+  if (!o.onCard) {
+    const lines = PEN_LOG.get(doc) ?? [];
+    lines.push({ page: doc.getCurrentPageInfo().pageNumber, x, y, width });
+    PEN_LOG.set(doc, lines);
+  }
   draw(doc, COLOR.ink2);
   doc.setLineWidth(0.18);
   doc.setLineDashPattern([0.35, 0.9], 0);
