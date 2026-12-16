@@ -408,7 +408,7 @@ export const GUIDE_UI = {
   faqTitle: "Questions",
   sourcesTitle: "Sources",
   exampleLabel: (family: string) => `Example · the fictional ${family} family`,
-  examplePageAlt: (family: string, n: number) => `Page ${n} of the example Red Folder for the fictional ${family} family`,
+  examplePageAlt: (family: string, n: number) => `Section ${n} of the example Red Folder for the fictional ${family} family`,
   printableA4: "Download A4 (PDF)",
   printableLetter: "Download US Letter (PDF)",
   checklistBox: "Have it?",

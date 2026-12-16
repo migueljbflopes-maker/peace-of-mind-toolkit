@@ -145,14 +145,14 @@ export const planUk: Guide = {
         },
         {
           kind: "p",
-          text: "The [Red Folder for the UK](/uk) is the same plan, filled in once on screen: it works out the supplies in litres and prints 8 pages, including [a fridge sheet](/guides/fridge-emergency-sheet) and [3 ICE cards](/guides/ice-card). Building and previewing it is free; you pay only to download.",
+          text: "The [Red Folder for the UK](/uk) is the same plan, filled in once on screen: it works out the supplies in litres and prints a folder sized to your household, including [a fridge sheet](/guides/fridge-emergency-sheet) and [an ICE card for each person](/guides/ice-card). Building and previewing it is free; you pay only to download.",
         },
       ],
     },
   ],
   cta: {
     title: "Your household's plan, filled in once",
-    text: "Answer six questions, then fill in contacts, medication and meeting points. You get 8 A4 pages, with your water and supplies worked out in litres.",
+    text: "Answer eight questions, then fill in contacts, medication and meeting points. You get a folder on A4, sized to your household, with your water and supplies worked out in litres.",
     label: "Start my household's plan",
   },
 };

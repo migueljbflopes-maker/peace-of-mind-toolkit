@@ -118,7 +118,7 @@ export const iceCard: Guide = {
         {
           kind: "example",
           pages: [8],
-          caption: "Page 8 of a filled-in Red Folder: three ICE cards to cut out, an EVACUATED door sign and a binder spine label.",
+          caption: "The cut-out kit of a filled-in Red Folder: an ICE card for each person, an EVACUATED door sign and a binder spine label.",
         },
         {
           kind: "p",
@@ -143,7 +143,7 @@ export const iceCard: Guide = {
   ],
   cta: {
     title: "Three cards per person, already filled in",
-    text: "Type your household's details once and print ICE cards for everyone, with the fridge sheet and the 6-page Red Folder. Your answers stay on this device.",
+    text: "Type your household's details once and print an ICE card for each person, with the fridge sheet and the rest of the Red Folder. Your answers stay on this device.",
     label: "Fill in my ICE cards",
   },
 };

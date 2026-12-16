@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { COLOR, caps, dashedBox, fill, frameBox, frameOf, penLine, registerFonts, rule, text, wrap, type Frame } from "./layout";
+import { COLOR, INSTRUCTION_PT, MIN_PT, PEN_GAP, caps, dashedBox, draw, fill, frameBox, frameOf, penLine, registerFonts, rule, text, wrap, type Frame } from "./layout";
 
 /**
  * The free blank printables (SEO_MASTERPLAN decision D2): a fridge
@@ -7,8 +7,12 @@ import { COLOR, caps, dashedBox, fill, frameBox, frameOf, penLine, registerFonts
  * by `npm run printables` into public/printables/ and served as static
  * files: no email, no account, nothing about the reader is asked or sent.
  *
- * Same print grammar as the Red Folder (docs/PDF_DESIGN_SPEC.md): white
- * paper, two inks, hairlines, signal red for the top bar only. A discreet
+ * Same print grammar as the Red Folder v2 (docs/PDF_DESIGN_SPEC.md): white
+ * paper, two inks, hairlines, signal red for the top bar only; no type
+ * below 8 pt, instructions at 10 pt, 8 mm between lines to write on, crop
+ * marks around each wallet card. English only: the A4 file serves the
+ * Netherlands and the UK alike, and the Dutch labels of the v2 folder are
+ * printed only in a Dutch household's own folder. A discreet
  * footer names am-i-ready.com, with a link and a QR code to /start.
  */
 
@@ -28,7 +32,7 @@ export interface BlankOptions {
   compress?: boolean;
 }
 
-const FOOTER_H = 22;
+const FOOTER_H = 24;
 
 function newDoc(o: BlankOptions, title: string): { doc: jsPDF; f: Frame } {
   const doc = new jsPDF({ unit: "mm", format: o.format, compress: o.compress ?? true });
@@ -59,10 +63,12 @@ function footer(doc: jsPDF, f: Frame, o: BlankOptions, line: string) {
   drawQr(doc, o.qr, qx, top + 3, qrSize);
   doc.link(qx, top + 3, qrSize, qrSize, { url: o.startUrl });
   text(doc, "am-i-ready.com", f.x, top + 7, { face: "monoBold", size: 8 });
-  text(doc, wrap(doc, line, f.contentWidth - qrSize - 10, "sans", 7), f.x, top + 11.4, { size: 7, color: COLOR.ink2 });
+  const lines = wrap(doc, line, f.contentWidth - qrSize - 10, "sans", MIN_PT);
+  text(doc, lines, f.x, top + 11.4, { size: MIN_PT, color: COLOR.ink2 });
   const display = "am-i-ready.com/start";
-  text(doc, display, f.x, top + 18.6, { face: "mono", size: 7, color: COLOR.ink2 });
-  doc.link(f.x, top + 16, doc.getTextWidth(display) + 1, 3.6, { url: o.startUrl });
+  const dy = top + 11.4 + lines.length * 3.8 + 0.6;
+  text(doc, display, f.x, dy, { face: "mono", size: MIN_PT, color: COLOR.ink2 });
+  doc.link(f.x, dy - 2.8, doc.getTextWidth(display) + 1, 3.8, { url: o.startUrl });
 }
 
 function topBar(doc: jsPDF, f: Frame) {
@@ -73,15 +79,15 @@ function topBar(doc: jsPDF, f: Frame) {
 function blockHead(doc: jsPDF, f: Frame, y: number, title: string, note = ""): number {
   rule(doc, f.x, f.right, y, "strong");
   text(doc, title.toUpperCase(), f.x, y + 5, { face: "sansBold", size: 9, charSpace: 0.3 });
-  if (note) text(doc, note, f.right, y + 5, { size: 6.8, color: COLOR.ink2, align: "right" });
+  if (note) text(doc, note, f.right, y + 5, { size: MIN_PT, color: COLOR.ink2, align: "right" });
   return y + 9;
 }
 
 /** A label and a line to write on; returns the y of the next field. */
 function field(doc: jsPDF, label: string, x: number, y: number, w: number, lines = 1): number {
   caps(doc, label, x, y);
-  for (let i = 0; i < lines; i++) penLine(doc, x, y + 6.4 + i * 7, w);
-  return y + 6.4 + (lines - 1) * 7 + 5.6;
+  for (let i = 0; i < lines; i++) penLine(doc, x, y + 7 + i * PEN_GAP, w);
+  return y + 7 + (lines - 1) * PEN_GAP + 5.6;
 }
 
 // ---- fridge sheet ---------------------------------------------------------
@@ -97,32 +103,32 @@ export function buildBlankFridgeSheet(o: BlankOptions): jsPDF {
   fill(doc, COLOR.red);
   doc.rect(f.x, 9, 3, bannerH, "F");
   text(doc, "EMERGENCY SHEET · STICK IT ON THE FRIDGE", f.x + 7, 16.2, { face: "sansBold", size: 12.5, charSpace: 0.2 });
-  text(doc, `For paramedics, babysitters, ${o.format === "letter" ? "neighbors" : "neighbours"} or family stepping in. Fill it in by hand, in pen.`, f.x + 7, 22, { size: 8.4, color: COLOR.ink2 });
+  text(doc, `For paramedics, babysitters, ${o.format === "letter" ? "neighbors" : "neighbours"} or family stepping in. Fill it in by hand, in pen.`, f.x + 7, 22, { size: MIN_PT + 0.4, color: COLOR.ink2 });
 
   // Address and emergency number.
   const boxW = 62;
   const leftW = w - boxW - 8;
   caps(doc, "Home address, with postcode or ZIP code", f.x, 34);
   penLine(doc, f.x, 42, leftW);
-  penLine(doc, f.x, 49.5, leftW);
-  caps(doc, "How to find the door (floor, flat, landmark)", f.x, 55.5);
-  penLine(doc, f.x, 62, leftW);
+  penLine(doc, f.x, 42 + PEN_GAP, leftW);
+  caps(doc, "How to find the door (floor, flat, landmark)", f.x, 56);
+  penLine(doc, f.x, 63, leftW);
   const bx = f.right - boxW;
-  frameBox(doc, bx, 30, boxW, 34, "strong");
+  frameBox(doc, bx, 30, boxW, 36, "strong");
   caps(doc, "Emergency number", bx + 4, 35.4);
-  penLine(doc, bx + 4, 47, boxW - 8);
-  text(doc, ["112 in the EU · 999 or 112 in the UK", "911 in the US. Give the address first,", "then what happened."], bx + 4, 52.4, { size: 6.6, color: COLOR.ink2 });
+  penLine(doc, bx + 4, 45, boxW - 8);
+  text(doc, wrap(doc, "112 in the EU, 999 or 112 in the UK, 911 in the US. Address first, then what happened.", boxW - 8, "sans", MIN_PT), bx + 4, 50.4, { size: MIN_PT, color: COLOR.ink2 });
 
   // Medical snapshot.
-  let y = blockHead(doc, f, 70, "Household medical snapshot", "One row per person. Leave blood type blank rather than guess.");
+  let y = blockHead(doc, f, 72, "Household medical snapshot", "One row per person. Leave blood type blank rather than guess.");
   const cols = [0, w * 0.25, w * 0.38, w * 0.47, w * 0.735];
-  ["Name", "Date of birth", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => caps(doc, h, f.x + cols[i], y));
+  ["Name", "Born", "Blood", "Allergies", "Medication & dose"].forEach((h, i) => caps(doc, h, f.x + cols[i], y));
   y += 2.4;
   rule(doc, f.x, f.right, y);
   for (let row = 0; row < 5; row++) {
-    const base = y + 8;
+    const base = y + 7.4;
     cols.forEach((cx, i) => penLine(doc, f.x + cx, base, (i === 4 ? w : cols[i + 1]) - cx - 3));
-    y += 10;
+    y += 9;
     rule(doc, f.x, f.right, y);
   }
 
@@ -147,11 +153,13 @@ export function buildBlankFridgeSheet(o: BlankOptions): jsPDF {
   ry = field(doc, "Pets: names, food, vet's phone", f.x + half + gap, ry, half);
   y = Math.max(ly, ry);
 
-  // Notes to the bottom of the content area.
-  y = blockHead(doc, f, y + 2, "For whoever is stepping in", "Routines, bedtimes, medication times");
-  for (let ny = y + 6; ny <= f.bottom - 2; ny += 7) penLine(doc, f.x, ny, w);
+  // Notes to the bottom of the content area, when at least one line fits (US Letter is shorter).
+  if (y + 2 + 9 + 7 <= f.bottom - 2) {
+    y = blockHead(doc, f, y + 2, "For whoever is stepping in", "Routines, bedtimes, medication times");
+    for (let ny = y + 7; ny <= f.bottom - 2; ny += PEN_GAP) penLine(doc, f.x, ny, w);
+  }
 
-  footer(doc, f, o, "Free blank sheet, filled in on ______________. Check it once a year and whenever a dose or a number changes. To fill it in on screen for the whole household and print an 8-page folder, start at:");
+  footer(doc, f, o, "Free blank sheet, filled in on ______________. Check it once a year and whenever a dose or a number changes. To fill it in on screen for the whole household and print a folder sized to it, start at:");
   return doc;
 }
 
@@ -160,31 +168,60 @@ export function buildBlankFridgeSheet(o: BlankOptions): jsPDF {
 const CARD_W = 54;
 const CARD_H = 85.6;
 
+/** Every wallet card drawn, with its crop marks, so tests can measure them. */
+const CARD_LOG = new WeakMap<jsPDF, { x: number; y: number; w: number; h: number; marks: number }[]>();
+
+export function blankCardRects(doc: jsPDF) {
+  return CARD_LOG.get(doc) ?? [];
+}
+
+/** Crop marks at the four corners, 1 mm off the card, 3 mm long (as on the v2 folder's cards). */
+function cropMarks(doc: jsPDF, x: number, y: number, w: number, h: number): number {
+  const off = 1;
+  const len = 3;
+  draw(doc, COLOR.ink);
+  doc.setLineWidth(0.2);
+  let n = 0;
+  for (const [cx, sx] of [[x, -1], [x + w, 1]] as const) {
+    for (const [cy, sy] of [[y, -1], [y + h, 1]] as const) {
+      doc.line(cx + sx * off, cy, cx + sx * (off + len), cy);
+      doc.line(cx, cy + sy * off, cx, cy + sy * (off + len));
+      n += 2;
+    }
+  }
+  return n;
+}
+
 /** A bank-card size ICE card, upright, blank: 54 × 85.6 mm. */
 function blankIceCard(doc: jsPDF, x: number, y: number) {
   const ix = x + 4;
   const iw = CARD_W - 8;
+  const marks = cropMarks(doc, x, y, CARD_W, CARD_H);
+  const log = CARD_LOG.get(doc) ?? [];
+  log.push({ x, y, w: CARD_W, h: CARD_H, marks });
+  CARD_LOG.set(doc, log);
   dashedBox(doc, x, y, CARD_W, CARD_H);
   fill(doc, COLOR.red);
   doc.rect(x, y, CARD_W, 1.4, "F");
-  caps(doc, "ICE · In case of emergency", ix, y + 6.4, { color: COLOR.ink, size: 6.4 });
+  caps(doc, "ICE · Emergency card", ix, y + 6.6, { color: COLOR.ink });
   rule(doc, ix, ix + iw, y + 9);
+  // 8 pt labels (P2); a wallet card cannot keep 8 mm between lines, as in the folder.
   const rows: [string, number][] = [
     ["Name", 1],
-    ["Date of birth · Blood type", 1],
-    ["Contact 1: name, relation", 1],
-    ["Contact 1: phone", 1],
-    ["Contact 2: name, relation", 1],
-    ["Contact 2: phone", 1],
+    ["Born · Blood type", 1],
+    ["Contact 1 · relation", 1],
+    ["Contact 1 phone", 1],
+    ["Contact 2 · relation", 1],
+    ["Contact 2 phone", 1],
     ["Allergies", 1],
-    ["Medication & dose · Conditions", 2],
-    ["Doctor: name, phone", 1],
+    ["Medication & dose", 2],
+    ["Doctor · phone", 1],
   ];
-  let fy = y + 13;
+  let fy = y + 13.4;
   for (const [label, lines] of rows) {
-    caps(doc, label, ix, fy, { size: 5.2 });
-    for (let i = 0; i < lines; i++) penLine(doc, ix, fy + 4 + i * 4.2, iw);
-    fy += 4 + (lines - 1) * 4.2 + 3.1;
+    caps(doc, label, ix, fy);
+    for (let i = 0; i < lines; i++) penLine(doc, ix, fy + 4 + i * 4.4, iw, { onCard: true });
+    fy += 4 + (lines - 1) * 4.4 + 3;
   }
 }
 
@@ -195,11 +232,13 @@ export function buildBlankIceCards(o: BlankOptions): jsPDF {
 
   rule(doc, f.x, f.right, 13, "strong");
   text(doc, "3 BLANK ICE WALLET CARDS", f.x, 20, { face: "sansBold", size: 12.5, charSpace: 0.2 });
-  text(doc, "Cut along the dashed lines. One card per person: wallet, school bag, coat.", f.x, 26, { size: 8.4, color: COLOR.ink2 });
+  text(doc, "Cut along the crop marks. One card per person: wallet, school bag, coat.", f.x, 26.4, { size: INSTRUCTION_PT, color: COLOR.ink2 });
 
-  const gap = (w - 3 * CARD_W) / 2;
-  const top = 33;
-  for (let k = 0; k < 3; k++) blankIceCard(doc, f.x + k * (CARD_W + gap), top);
+  // 10 mm between cards keeps their crop marks apart; the row is centred on the sheet.
+  const gap = 10;
+  const left = (f.width - 3 * CARD_W - 2 * gap) / 2;
+  const top = 35;
+  for (let k = 0; k < 3; k++) blankIceCard(doc, left + k * (CARD_W + gap), top);
 
   let y = blockHead(doc, f, top + CARD_H + 10, "How to fill it in");
   const tips = [
@@ -212,13 +251,13 @@ export function buildBlankIceCards(o: BlankOptions): jsPDF {
     "Tell the two contacts they are on the card, and that a hospital may call them.",
   ];
   for (const tip of tips) {
-    const lines = wrap(doc, tip, w - 8, "sans", 8.6);
-    text(doc, "—", f.x, y + 1, { face: "mono", size: 8.6, color: COLOR.ink2 });
-    text(doc, lines, f.x + 8, y + 1, { size: 8.6 });
-    y += lines.length * 4 + 2.4;
+    const lines = wrap(doc, tip, w - 8, "sans", INSTRUCTION_PT);
+    text(doc, "—", f.x, y + 1, { face: "mono", size: INSTRUCTION_PT, color: COLOR.ink2 });
+    text(doc, lines, f.x + 8, y + 1, { size: INSTRUCTION_PT });
+    y += lines.length * 4.7 + 2.6;
     if (y > f.bottom) break;
   }
 
-  footer(doc, f, o, "Free blank cards. A phone's lock-screen medical ID helps too, but paper still works when the phone is flat or broken. To fill in cards for the whole household on screen and print an 8-page folder, start at:");
+  footer(doc, f, o, "Free blank cards. A phone's lock-screen medical ID helps too, but paper still works when the phone is flat or broken. To fill in a card for each person on screen and print a folder sized to your household, start at:");
   return doc;
 }

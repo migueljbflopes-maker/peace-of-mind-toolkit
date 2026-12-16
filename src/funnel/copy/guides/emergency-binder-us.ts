@@ -173,13 +173,13 @@ export const emergencyBinderUs: Guide = {
         },
         {
           kind: "p",
-          text: "If you would rather fill the questions in once and print all 8 sections, the button below starts the household check. If not, the free pages and this guide are enough to start tonight.",
+          text: "If you would rather answer the questions once and print a binder sized to your family, the button below starts the household check. If not, the free pages and this guide are enough to start tonight.",
         },
       ],
     },
   ],
   cta: {
-    title: "Or fill it in once and print all 8 sections",
+    title: "Or fill it in once and print a binder sized to your family",
     text: "Answer a few questions about your household. Each page of the binder uses the same answers, sized for your family. Your answers stay in your browser.",
     label: "Start my family's binder",
   },
