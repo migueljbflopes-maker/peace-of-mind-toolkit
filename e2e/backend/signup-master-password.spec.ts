@@ -1,3 +1,4 @@
+import { FLAGS } from "../../src/config/flags";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { findUserByEmail } from "../../scripts/seed-local.mjs";
 import { test, expect, signInThroughUi } from "./fixtures";
@@ -5,6 +6,7 @@ import {
   type VaultKeyRow,
   bytes,
   createButton,
+  createTitle,
   expectNeverSent,
   expectNoTraceOf,
   fillNewMasterPassword,
@@ -48,6 +50,12 @@ const VAULT_KEY_COLUMNS = [
   "user_id",
   "version",
 ];
+
+// Conversion sprint (owner decision of 2026-12-16): the vault, and with it the
+// account menu and the way from sign-up to the vault, are switched off with
+// FLAGS.vault. The tests of that journey stay and run again when the flag is
+// turned back on. The routes the gate still guards are tested below.
+const VAULT_OFF = "Conversion sprint: the vault is switched off (FLAGS.vault in src/config/flags.ts).";
 
 // ── Accounts made through the UI are deleted here ───────────────────────────
 
@@ -145,6 +153,7 @@ test("a new user signs up, sets a master password, signs out, signs in again and
   admin,
   pageErrors,
 }) => {
+  test.skip(!FLAGS.vault, VAULT_OFF);
   test.slow();
   const email = newEmail("signup");
   const accountPassword = `acct-${Math.random().toString(36).slice(2, 10)}-pw`;
@@ -317,6 +326,7 @@ test("after creating a master password the Recovery Kit must be saved before the
   createUser,
   pageErrors,
 }) => {
+  test.skip(!FLAGS.vault, VAULT_OFF);
   const user = await createUser({ premium: true });
   const masterPassword = `master-${Math.random().toString(36).slice(2, 10)}-Kit-Check`;
   await signInThroughUi(page, user);
@@ -355,6 +365,7 @@ test("a wrong master password is refused with a clear message and the right one 
   createUser,
   pageErrors,
 }) => {
+  test.skip(!FLAGS.vault, VAULT_OFF);
   // Arranged directly: a premium account that already has a master password.
   // (Setting one through the screens is the journey above.)
   const user = await createUser({ premium: true });
@@ -401,12 +412,20 @@ test("a wrong master password is refused with a clear message and the right one 
 
 // ── Signed out ──────────────────────────────────────────────────────────────
 
-// Backlog F-11. Every route behind the master password gate (src/App.tsx).
+// Backlog F-11. Every route behind the master password gate (src/App.tsx)
+// that is still open.
 const GATED_ROUTES = [
-  "/premium/vault",
   "/premium/plans",
-  "/premium/plans/wizard?plan=B&from=pricing",
   "/premium/red-folder",
+];
+
+// Conversion sprint C2: the modules of these routes are switched off in
+// src/config/flags.ts. They answer with the not-found page, signed in or not,
+// and never reach the sign-in card or the master password gate.
+// (Signed out, e2e/sprint-landing.spec.ts checks them without a backend.)
+const SWITCHED_OFF_ROUTES = [
+  "/premium/vault",
+  "/premium/plans/wizard?plan=B&from=pricing",
   "/premium/backup",
 ];
 
@@ -485,6 +504,43 @@ for (const route of GATED_ROUTES) {
   });
 }
 
+test("a switched-off route answers with the not-found page, signed out and signed in with a master password", async ({
+  page,
+  admin,
+  createUser,
+  pageErrors,
+}) => {
+  const notFound = page.getByRole("heading", { level: 1, name: "404" });
+  const expectClosed = async (route: string) => {
+    await page.goto(route);
+    await expect(notFound).toBeVisible();
+    await expect(page).toHaveURL(endsWith(route));
+    await expect(signInCardTitle(page)).toHaveCount(0);
+    await expect(signInCardButton(page)).toHaveCount(0);
+    await expect(unlockTitle(page)).toHaveCount(0);
+    await expect(createTitle(page)).toHaveCount(0);
+    await expect(openVault(page)).toHaveCount(0);
+  };
+
+  for (const route of SWITCHED_OFF_ROUTES) {
+    await test.step(`signed out: ${route}`, () => expectClosed(route));
+  }
+
+  // A premium account with a master password: the gate would ask for it on
+  // an open route. On these it is never asked for.
+  const user = await createUser({ premium: true });
+  const inserted = await admin
+    .from("user_vault_keys")
+    .insert(await wrappedKeyRow(user.id, `master-${Math.random().toString(36).slice(2, 10)}-Closed`));
+  expect(inserted.error).toBeNull();
+  await signInThroughUi(page, user);
+
+  for (const route of SWITCHED_OFF_ROUTES) {
+    await test.step(`signed in: ${route}`, () => expectClosed(route));
+  }
+  expect(pageErrors).toEqual([]);
+});
+
 // ── Magic link ──────────────────────────────────────────────────────────────
 
 test("a new user signs up with a magic link from the email and lands signed in", async ({
@@ -493,6 +549,7 @@ test("a new user signs up with a magic link from the email and lands signed in",
   request,
   pageErrors,
 }) => {
+  test.skip(!FLAGS.vault, VAULT_OFF);
   const email = newEmail("magic");
 
   // The sign-in page opens on the Magic Link tab: it is the default way in.

@@ -1,3 +1,4 @@
+import { FLAGS } from "../../src/config/flags";
 import type { Page } from "@playwright/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { test, expect, signInThroughUi, type TestUser } from "./fixtures";
@@ -78,6 +79,12 @@ async function askForNewKit(page: Page, masterPassword: string) {
 }
 
 // ── Leaving the step ────────────────────────────────────────────────────────
+
+
+// Conversion sprint (owner decision of 2026-12-16): the vault, the Backup page
+// and the Recovery Kit are switched off with FLAGS.vault. Their code stays, so
+// these tests stay too and run again when the flag is turned back on.
+test.skip(!FLAGS.vault, "Conversion sprint: the vault is switched off (FLAGS.vault in src/config/flags.ts).");
 
 test("reloading or leaving during the Recovery Kit step stores nothing: the user starts again and only the kit they finish works", async ({
   page,
