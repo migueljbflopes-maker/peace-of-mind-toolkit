@@ -104,6 +104,8 @@ for (const [name, flag, dir, market] of FAMILIES) {
   pages.forEach((file, i) => {
     if (i === 0) pageOne(join(work, file), join(out, "page-1.webp"));
     else cutPage(join(work, file), join(out, `page-${i + 1}.webp`));
+    // The fridge sheet as a hero (?angle=fridge, C15e), treated like page 1.
+    if (i === 6) pageOne(join(work, file), join(out, "page-7-hero.webp"));
     if (big) webp(join(work, file), 2400, join(big, `page-${i + 1}.webp`), 90);
   });
 }

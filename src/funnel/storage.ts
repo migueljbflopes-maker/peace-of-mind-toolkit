@@ -29,11 +29,16 @@ export function loadCheck(defaultCountry: string = EMPTY_CHECK.country): Househo
   }
 }
 
-export function saveCheck(check: HouseholdCheck): void {
+/** Saves the check; false when this browser would not keep it. */
+export function saveCheck(check: HouseholdCheck): boolean {
   try {
-    storage()?.setItem(CHECK_STORAGE_KEY, JSON.stringify(check));
+    const s = storage();
+    if (!s) return false;
+    s.setItem(CHECK_STORAGE_KEY, JSON.stringify(check));
+    return true;
   } catch {
     // Quota or disabled storage: the check still works for this visit.
+    return false;
   }
 }
 

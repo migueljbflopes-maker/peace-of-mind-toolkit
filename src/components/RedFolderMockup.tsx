@@ -11,6 +11,8 @@ import { useMarket, type Market } from "@/funnel/markets";
  */
 export interface MockupSet {
   pages: string[];
+  /** Page 7, the fridge sheet, in the hero's treatment (top readable, rest blurred). */
+  fridgeHero: string;
   width: number;
   height: number;
   family: string;
@@ -21,6 +23,7 @@ export function mockupFor(market: Market): MockupSet {
   const dir = market.id === "nl" ? "" : `${market.id}/`;
   return {
     pages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/mockup/${dir}page-${n}.webp`),
+    fridgeHero: `/mockup/${dir}page-7-hero.webp`,
     width: 560,
     height: us ? 725 : 792,
     family: { nl: "Jansen", uk: "Hughes", us: "Smith" }[market.id],

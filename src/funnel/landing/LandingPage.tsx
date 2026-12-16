@@ -1,11 +1,13 @@
 import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { track } from "@/analytics/track";
 import { HOW_IT_WORKS_ANCHOR, PRICING_ANCHOR } from "@/config/routes";
 import { useMarket } from "../markets";
 import { mockupFor } from "@/components/RedFolderMockup";
-import { LANDING, landingFaq } from "../copy/en";
+import { LANDING, landingAngleHero, landingFaq } from "../copy/en";
+import { angleOf, rememberAngle } from "@/analytics/angle";
 import { StartCta } from "./StartCta";
 import { MockupStack, MockupStrip } from "./MockupStack";
 import { PageGallery } from "./PageGallery";
@@ -53,6 +55,13 @@ export default function LandingPage() {
   const market = useMarket();
   const copy = market.landing;
   const family = mockupFor(market).family;
+  const { search } = useLocation();
+  const angle = angleOf(search);
+  // Banner message match (C15e): fridge, blackout and kit get their own hero.
+  const hero = angle && angle !== "gov" ? landingAngleHero(market, angle) : copy;
+  useEffect(() => {
+    rememberAngle(search);
+  }, [search]);
   useEffect(() => track("landing_view"), []);
 
   return (
@@ -63,23 +72,23 @@ export default function LandingPage() {
         <section className="pb-10 pt-6 md:pb-20 md:pt-16">
           <div className={`${wrap} grid gap-y-5 md:grid-cols-12 md:gap-x-6`}>
             <div className="md:col-span-6 md:pt-6">
-              <p className={eyebrow}>{copy.eyebrow}</p>
+              <p className={eyebrow}>{hero.eyebrow}</p>
               <h1 className="mt-3 max-w-[16ch] text-[32px] font-semibold leading-[36px] tracking-[-0.015em] text-ink md:mt-5 md:text-[56px] md:leading-[60px]">
-                {copy.h1}
+                {hero.h1}
               </h1>
-              <p className="mt-3 max-w-[52ch] text-base leading-6 text-ink-muted md:hidden">{copy.subShort}</p>
-              <p className="mt-6 hidden max-w-[52ch] text-[19px] leading-[30px] text-ink-muted md:block">{copy.sub}</p>
+              <p className="mt-3 max-w-[52ch] text-base leading-6 text-ink-muted md:hidden">{hero.subShort}</p>
+              <p className="mt-6 hidden max-w-[52ch] text-[19px] leading-[30px] text-ink-muted md:block">{hero.sub}</p>
               <div className="mt-5 md:mt-8">
                 <StartCta className="w-full md:w-auto" />
                 <p className="mt-3 text-sm tabular-nums text-ink-muted">{LANDING.microcopy(market)}</p>
               </div>
-              <MockupStrip className="mt-5 md:hidden" />
+              <MockupStrip angle={angle} className="mt-5 md:hidden" />
               <div className="mt-6 md:mt-8">
                 <TrustLine />
               </div>
             </div>
             <div className="hidden md:col-span-6 md:block md:pl-10">
-              <MockupStack className="mt-10 w-[72%] max-w-[400px]" />
+              <MockupStack angle={angle} className="mt-10 w-[72%] max-w-[400px]" />
               <p className="mt-10 text-center text-xs text-ink-muted">{LANDING.exampleNote(family)}</p>
             </div>
             <div className="md:col-span-6 md:col-start-7 md:pl-10">

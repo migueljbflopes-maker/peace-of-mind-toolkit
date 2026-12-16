@@ -1,6 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   BLOOD_TYPES,
   MAX_PEOPLE,
@@ -12,6 +11,7 @@ import {
 import { Field } from "./Field";
 import { FOLDER } from "../copy/en";
 import { useMarket } from "../markets";
+import { ChoiceCard, LocalOnlyBadge } from "../check/controls";
 
 export interface SectionProps {
   folder: Folder;
@@ -26,7 +26,8 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">
+      <LocalOnlyBadge />
+      <p className="text-sm text-ink-muted">
         One block per person. A doctor or a neighbour who finds the folder should be able to read it.
       </p>
       <Field
@@ -37,9 +38,9 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
         hint={FOLDER.addressHint(market)}
       />
       {folder.people.map((person, i) => (
-        <fieldset key={i} className="space-y-4 rounded-lg border border-border p-4" aria-label={`Person ${i + 1}`}>
+        <fieldset key={i} className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={`Person ${i + 1}`}>
           <div className="flex items-center justify-between">
-            <legend className="font-semibold">Person {i + 1}</legend>
+            <legend className="px-1 font-semibold text-ink">Person {i + 1}</legend>
             {folder.people.length > 1 && (
               <Button
                 type="button"
@@ -78,28 +79,22 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
 function BloodTypeSelect({ value, onChange }: { value: BloodType; onChange: (value: BloodType) => void }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-sm font-medium">
+      <p className="text-sm font-medium text-ink">
         Blood type
-        <select
-          className="mt-1.5 block h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-          value={value}
-          onChange={(e) => onChange(e.target.value as BloodType)}
-        >
-          {BLOOD_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {type || "Don't know"}
-            </option>
-          ))}
-        </select>
-      </Label>
+      </p>
+      <div role="radiogroup" aria-label="Blood type" className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {BLOOD_TYPES.map((type) => (
+          <ChoiceCard key={type} compact label={type || "Don't know"} selected={value === type} onSelect={() => onChange(type)} />
+        ))}
+      </div>
     </div>
   );
 }
 
 function ContactFields({ title, contact, onChange }: { title: string; contact: Contact; onChange: (c: Contact) => void }) {
   return (
-    <fieldset className="space-y-4 rounded-lg border border-border p-4" aria-label={title}>
-      <legend className="font-semibold">{title}</legend>
+    <fieldset className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={title}>
+      <legend className="px-1 font-semibold text-ink">{title}</legend>
       <Field label="Name" value={contact.name} onChange={(name) => onChange({ ...contact, name })} />
       <Field label="Phone" type="tel" value={contact.phone} onChange={(phone) => onChange({ ...contact, phone })} />
       <Field label="Relation" value={contact.relation} onChange={(relation) => onChange({ ...contact, relation })} placeholder="e.g. neighbour, sister, GP" />
@@ -116,7 +111,8 @@ export function ContactsSection({ folder, onChange }: SectionProps) {
   };
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">
+      <LocalOnlyBadge />
+      <p className="text-sm text-ink-muted">
         Phones die. Write the numbers down here so they are on paper when you need them.
       </p>
       {folder.localContacts.map((contact, i) => (
@@ -127,7 +123,7 @@ export function ContactsSection({ folder, onChange }: SectionProps) {
         contact={folder.outOfAreaContact}
         onChange={(outOfAreaContact) => onChange({ ...folder, outOfAreaContact })}
       />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-ink-muted">
         Someone outside your region. When local lines are busy, everyone calls this person to pass messages.
       </p>
     </div>
@@ -141,8 +137,8 @@ export function PlansSection({ folder, onChange }: SectionProps) {
   const setLeave = (patch: Partial<typeof leave>) => onChange({ ...folder, plans: { ...folder.plans, leave: { ...leave, ...patch } } });
   return (
     <div className="space-y-6">
-      <fieldset className="space-y-4 rounded-lg border border-border p-4" aria-label="Plan A: stay home">
-        <legend className="font-semibold">Plan A: stay home</legend>
+      <fieldset className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label="Plan A: stay home">
+        <legend className="px-1 font-semibold text-ink">Plan A: stay home</legend>
         <Field
           label="Meeting point if you are apart"
           value={stay.meetingPoint}
@@ -151,8 +147,8 @@ export function PlansSection({ folder, onChange }: SectionProps) {
         />
         <Field label="Notes" multiline value={stay.notes} onChange={(notes) => setStay({ notes })} placeholder="Who checks on whom, where the supplies are" />
       </fieldset>
-      <fieldset className="space-y-4 rounded-lg border border-border p-4" aria-label="Plan B: leave">
-        <legend className="font-semibold">Plan B: leave</legend>
+      <fieldset className="space-y-4 rounded-[12px] border border-rule bg-paper-raised p-4 md:p-5" aria-label="Plan B: leave">
+        <legend className="px-1 font-semibold text-ink">Plan B: leave</legend>
         <Field
           label="Meeting point outside the neighbourhood"
           value={leave.meetingPoint}
@@ -176,7 +172,7 @@ export function DocumentsSection({ folder, onChange }: SectionProps) {
   const set = (patch: Partial<Folder["documents"]>) => onChange({ ...folder, documents: { ...folder.documents, ...patch } });
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-ink-muted">
         Write down where things are. Don't type document numbers here: the folder says where to find them.
       </p>
       <Field
@@ -202,7 +198,7 @@ export function HouseSection({ folder, onChange }: SectionProps) {
   const set = (patch: Partial<Folder["house"]>) => onChange({ ...folder, house: { ...folder.house, ...patch } });
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted-foreground">For whoever is home, including a neighbour or a babysitter.</p>
+      <p className="text-sm text-ink-muted">For whoever is home, including a neighbour or a babysitter.</p>
       <Field label="Water shut-off" value={folder.house.water} onChange={(water) => set({ water })} placeholder="e.g. under the stairs, blue tap" />
       <Field label="Gas shut-off" value={folder.house.gas} onChange={(gas) => set({ gas })} placeholder="e.g. next to the meter in the hall cupboard" />
       <Field label="Fuse box" value={folder.house.fuseBox} onChange={(fuseBox) => set({ fuseBox })} placeholder="e.g. meter cupboard by the front door" />

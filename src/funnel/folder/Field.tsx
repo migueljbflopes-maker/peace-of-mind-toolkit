@@ -14,6 +14,9 @@ interface FieldProps {
   hint?: string;
 }
 
+const control =
+  "rounded-[8px] border-rule-strong bg-paper-raised text-base text-ink placeholder:text-ink-muted/70 focus-visible:ring-1 focus-visible:ring-ink focus-visible:ring-offset-0";
+
 /** One labelled builder field. Values are capped at MAX_TEXT characters. */
 export function Field({ label, value, onChange, placeholder, multiline, type = "text", hint }: FieldProps) {
   const id = useId();
@@ -26,11 +29,15 @@ export function Field({ label, value, onChange, placeholder, multiline, type = "
   };
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-sm font-medium">
+      <Label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </Label>
-      {multiline ? <Textarea {...common} rows={3} /> : <Input {...common} type={type} className="h-11" />}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {multiline ? (
+        <Textarea {...common} rows={3} className={control} />
+      ) : (
+        <Input {...common} type={type} className={`h-12 ${control}`} />
+      )}
+      {hint && <p className="text-xs text-ink-muted">{hint}</p>}
     </div>
   );
 }

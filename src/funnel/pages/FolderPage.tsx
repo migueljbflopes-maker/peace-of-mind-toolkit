@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { SECTIONS, emptyFolder, type Folder } from "../folder";
 import { loadFolder, loadSection, saveFolder, saveSection } from "../folderStorage";
@@ -13,6 +12,7 @@ import { isCheckComplete } from "../householdCheck";
 import { householdSize } from "../supplyList";
 import { PREVIEW_PATH, RESULT_PATH } from "../paths";
 import { FOLDER } from "../copy/en";
+import { FolderLivePanel, LiveBar, folderBarParts } from "../live/LivePanel";
 import {
   ContactsSection,
   DocumentsSection,
@@ -70,37 +70,39 @@ export default function FolderPage() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background">
+    <div className="flex min-h-[100dvh] flex-col bg-paper text-ink">
       <Navbar />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4 pt-5 md:pt-8">
-        <div className="mb-5 space-y-3">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 px-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+      <main className="flex w-full max-w-2xl flex-1 flex-col pt-5 md:pt-8 lg:max-w-none">
+        <LiveBar parts={folderBarParts(folder, saved !== false)} />
+        <div className="mb-6 space-y-3">
           <div className="flex items-center justify-between">
-            <h1 className="text-lg font-semibold text-foreground">{FOLDER.title}</h1>
-            <span className="text-sm font-medium tabular-nums text-muted-foreground">{FOLDER.section(index + 1, TOTAL)}</span>
+            <h1 className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink-muted">{FOLDER.title}</h1>
+            <span className="font-mono text-[12px] font-medium tabular-nums text-ink-muted">{FOLDER.section(index + 1, TOTAL)}</span>
           </div>
           {/* CRO 4, endowed progress: the household check counts as the first of six steps. */}
           <Progress value={((index + 2) / (TOTAL + 1)) * 100} className="h-1.5" aria-label={FOLDER.section(index + 1, TOTAL)} />
-          <h2 className="text-xl font-bold text-foreground">{section.title}</h2>
+          <h2 className="pt-2 text-[26px] font-semibold leading-8 tracking-[-0.01em] text-ink">{section.title}</h2>
         </div>
 
-        <Card className="p-5 md:p-6 mb-3">
+        <section className="mb-3">
           <View folder={folder} onChange={setFolder} />
-        </Card>
+        </section>
 
         <button
           type="button"
           onClick={() => advance(true)}
-          className="mb-4 min-h-[44px] self-start text-left text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          className="mb-4 min-h-[44px] scroll-mb-28 self-start text-left text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
         >
           {FOLDER.skip}
         </button>
 
-        <p role="status" className="text-xs text-center mb-4 text-muted-foreground">
+        <p role="status" className="mb-4 text-center text-xs text-ink-muted">
           {saved === false ? FOLDER.notSaved : FOLDER.saved}
         </p>
 
         {/* Sticky so the phone keyboard never hides "Next" (DESIGN_SYSTEM.md section 6). */}
-        <div className="sticky bottom-0 -mx-4 mt-auto flex gap-3 border-t border-border bg-background px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        <div className="sticky bottom-0 -mx-4 mt-auto flex gap-3 border-t border-rule bg-paper px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:mx-0 lg:px-0">
           <Button variant="outline" className="flex-1 h-12" onClick={() => (index > 0 ? setIndex(index - 1) : navigate(RESULT_PATH))}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             {FOLDER.back}
@@ -111,6 +113,10 @@ export default function FolderPage() {
           </Button>
         </div>
       </main>
+      <div className="hidden pt-5 md:pt-8 lg:block">
+        <FolderLivePanel folder={folder} />
+      </div>
+      </div>
     </div>
   );
 }

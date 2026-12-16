@@ -6,7 +6,7 @@ server to be listed here with its justification. A change that sends anything
 not listed here is wrong until this file is updated in the same commit and
 the privacy-reviewer has passed it.
 
-Last reviewed: 2026-12-15 (Phase A audit, `docs/PHASE_A_AUDIT.md` section 2).
+Last reviewed: 2026-12-16 (C15e: banner angle). First written in the Phase A audit (`docs/PHASE_A_AUDIT.md` section 2).
 
 ## 1. Red Folder funnel (v1.1, conversion sprint)
 
@@ -25,7 +25,7 @@ live in the browser's local storage on the device where they were typed.
 | Page path, referrer (raw `document.referrer`), user agent, random tab session id, user_id for signed-in legacy accounts | `page_views` table, written by `hooks/usePageTracking.ts` on every route for every visitor | Page usage (legitimate interest). Kept up to 12 months, purged by hand (no automatic job yet) | No answers, no email |
 | Email, card and billing details | Stripe | Payment; we never see the card | Held by Stripe |
 | Email address, receipt, unlock link (no PDF, no answers) | Resend | Purchase email | Email only |
-| Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, and per event only: section number and, when the visitor used "Skip", `skipped: "true"` (`builder_section_completed`; it says a section was left to fill in by hand, never what was in it), question key and yes/no (`survey_answered`), price paid (`purchase`); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers. IP address and user agent reach Plausible with each request and are used to count unique visitors, not stored | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) | No |
+| Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, banner angle when the visit came with `?angle=` (one of `gov`, `fridge`, `blackout`, `kit`; C15e), and per event only: section number and, when the visitor used "Skip", `skipped: "true"` (`builder_section_completed`; it says a section was left to fill in by hand, never what was in it), question key and yes/no (`survey_answered`), price paid (`purchase`); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers. IP address and user agent reach Plausible with each request and are used to count unique visitors, not stored | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) | No |
 | Conversion value and currency on `purchase`, the page path without query (no referrer, no automatic page views), plus what the Google tag collects itself on every page once loaded (a Google advertising cookie, IP address, browser details, ad click id) | Google Ads, only when the build sets `VITE_GOOGLE_ADS_CONVERSION` **and** the visitor accepted the cookie banner (`amiready.consent.ads.v1` in local storage) | Which ad brought a buyer | No answer from the funnel; the cookie is why consent is asked |
 
 Nothing else from the funnel may be sent. In particular: no builder field, no
@@ -50,6 +50,8 @@ property; it is not sensitive.
 
 UTM parameters from the landing URL are kept in the tab's session storage
 (`amiready.analytics.utm.v1`) so later funnel events keep their campaign.
+The banner angle (`?angle=`, one of four fixed values) is kept the same
+way (`amiready.analytics.angle.v1`, C15e); any other value is ignored.
 A Stripe session id or an unlock token in the URL is never sent to
 Plausible or Google: both get the page path without its query, Plausible
 gets no same-site referrer, and gtag runs with `send_page_view: false`

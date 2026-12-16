@@ -52,7 +52,7 @@ const ON_DEVICE = [
   "The Red Folder PDF itself, which is made in your browser",
   "Which builder section you were on, and the answers to the two survey questions you already gave",
   "Your unlock token and purchase number, so this device can download the PDF again",
-  "For the length of a visit (session storage): your market, the campaign tags (UTM) of the link you came from, and the random page-view id",
+  "For the length of a visit (session storage): your market, the campaign tags (UTM) and ad design of the link you came from, and the random page-view id",
   "Your choice on the cookie banner, if it was shown",
 ];
 
@@ -158,7 +158,7 @@ export default function Privacy() {
               We count page views and funnel steps with Plausible. It sets no cookies. Each request carries your IP address
               and browser type, which Plausible uses to count unique visitors without storing them. It receives the page
               address without its query (only campaign tags are kept), the other website you came from (its domain only),
-              your market, how far you scrolled and how long you stayed, and for some steps a section number and whether you
+              your market, which of our ad designs brought you (if any), how far you scrolled and how long you stayed, and for some steps a section number and whether you
               chose to fill that section in by hand, a survey yes or no, or the price paid. Never an answer from your folder.
             </p>
             <p className={p}>

@@ -3,11 +3,12 @@ import { getMarket } from "@/funnel/markets";
 import { MARKET_PRICES } from "@/config/pricing";
 import { analyticsReferrer, analyticsUrl, utmOf, type FunnelEvent, type FunnelEvents } from "./events";
 import { loadAdsConsent, trackAdsConversion } from "./googleAds";
+import { currentAngle, rememberAngle } from "./angle";
 
 /**
  * Funnel measurement (C12, BOARD_DECISIONS section 6). Plausible: no
- * cookies, no personal data; page path, event name, UTM parameters and the
- * market only (docs/data-inventory.md). Off when VITE_PLAUSIBLE_DOMAIN is
+ * cookies, no personal data; page path, event name, UTM parameters, the
+ * market and the banner angle only (docs/data-inventory.md). Off when VITE_PLAUSIBLE_DOMAIN is
  * empty, and Plausible itself ignores localhost, so tests send nothing.
  */
 const UTM_STORAGE_KEY = "amiready.analytics.utm.v1";
@@ -36,6 +37,7 @@ export function startAnalytics(domain: string | undefined = import.meta.env.VITE
   if (started || typeof window === "undefined") return;
   started = true;
   rememberUtm(window.location.href);
+  rememberAngle(window.location.search);
   if (domain?.trim()) {
     enabled = true;
     init({
@@ -43,11 +45,17 @@ export function startAnalytics(domain: string | undefined = import.meta.env.VITE
       autoCapturePageviews: true,
       bindToWindow: false,
       logging: false,
-      customProperties: () => ({ market: getMarket().id }),
+      customProperties: () => withAngle({ market: getMarket().id }),
       transformRequest: (payload) => cleanPayload(payload, window.location.origin),
     });
   }
   loadAdsConsent();
+}
+
+/** Adds the banner angle of this visit, if there is one (C15e). */
+function withAngle<P extends Record<string, string | number>>(props: P): P & { angle?: string } {
+  const angle = currentAngle();
+  return angle ? { ...props, angle } : props;
 }
 
 /** Plausible's request with the page URL and referrer stripped of ids and tokens. */
@@ -66,7 +74,7 @@ export function onTrack(listener: Listener): () => void {
 
 export function track<E extends FunnelEvent>(event: E, ...[props]: FunnelEvents[E] extends Record<string, never> ? [] : [FunnelEvents[E]]) {
   const market = getMarket();
-  const all: Record<string, string | number> = { ...(props ?? {}), market: market.id };
+  const all: Record<string, string | number> = withAngle({ ...(props ?? {}), market: market.id });
   for (const listener of listeners) listener(event, all);
   // The same event inside this page only, for browser tests and a local
   // debugging session. Nothing here leaves the browser.

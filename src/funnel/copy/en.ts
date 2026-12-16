@@ -19,6 +19,48 @@ export const START = {
   finish: "See my supply list",
 };
 
+/** The live panel beside /start and /folder, and its one-line phone bar (C15e). */
+export const LIVE = {
+  title: "Your Red Folder — Live",
+  barLabel: "Live",
+  kit: "8-page kit",
+  savedLocally: "Saved locally",
+  fromAnswers: "Calculated from your answers so far.",
+  household: "Household",
+  water: "Drinking water, 3 days",
+  meals: "Meals, 3 days",
+  pets: "Pet food and water",
+  medication: "Medication reserve",
+  added: "Added",
+  notYet: "—",
+  pagesTitle: "The 8 pages",
+  people: (n: number) => (n === 1 ? "1 person" : `${n} people`),
+  pagesReady: (n: number) => `${n} of 8 pages with your answers`,
+  bar: (n: number) => `${n}/8 pages`,
+  familyFallback: "Your household",
+  address: "Home address",
+  callFirst: "Call first",
+  medicalAlerts: "Medical alerts",
+  noAlerts: "None entered yet",
+  statusFilled: "Filled",
+  statusAuto: "Made for you",
+  statusOpen: "To fill",
+  /** True: what is typed in the builder never leaves the browser (docs/data-inventory.md). */
+  localOnly: "Stored only on this device · none of it is sent",
+  /** /start: true, except the country and household size if the visitor asks for the list by email. */
+  checkFooter: "Saved on this device. Sent only if you ask us to email your list.",
+  notSaved: "Not saved",
+};
+
+/** Accessible names of the /start controls. */
+export const CHECK_CONTROLS = {
+  fewer: (what: string) => `Fewer ${what}`,
+  more: (what: string) => `More ${what}`,
+  max: "or more",
+  country: "Country",
+  countryPlaceholder: "Select a country",
+};
+
 export const RESULT = {
   eyebrow: "Your result",
   title: "Your 72-hour supply list",
@@ -142,6 +184,38 @@ export const ALREADY_BOUGHT = {
 };
 
 /** The landing pages /, /uk and /us (C13). Market lines come from market.landing. */
+/**
+ * Banner message match (C15e): the hero for `?angle=fridge|blackout|kit`.
+ * `gov` and no angle keep the market's own hero (src/funnel/markets).
+ */
+export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | "kit") {
+  const units = market.water.unitName[1];
+  const home = market.landing.household;
+  switch (angle) {
+    case "fridge":
+      return {
+        eyebrow: "For babysitters, grandparents and paramedics.",
+        h1: "The one sheet on your fridge that tells anyone what to do.",
+        sub: `Answer a few questions and print a fridge sheet a babysitter can read to a paramedic in 10 seconds: your address, ${market.emergencyNumber}, allergies, medication and who to call. It comes with the 8-page Red Folder. Works offline. Your answers stay on this device.`,
+        subShort: `A fridge sheet a babysitter can read to a paramedic: address, ${market.emergencyNumber}, allergies, medication, who to call.`,
+      };
+    case "blackout":
+      return {
+        eyebrow: "No network. Phone dead. Now what?",
+        h1: "When the phone is dead, the plan is on paper.",
+        sub: `48 hours without mobile network: who do you call, where do you meet, how much water do you need? Your Red Folder puts it on paper: contacts, meeting points and a 72-hour supply list in ${units}. 8 printable pages in 10 minutes. Works offline.`,
+        subShort: `Contacts, meeting points and a 72-hour list in ${units}, on paper for when the network is down.`,
+      };
+    case "kit":
+      return {
+        eyebrow: "8 printable pages · 10 minutes",
+        h1: `Your ${home}'s complete emergency kit, printed in 10 minutes.`,
+        sub: `Household and medical, contacts, Plan A and Plan B, a 72-hour supply list in ${units}, documents, utilities, a fridge sheet, 3 ICE wallet cards and an EVACUATED door sign. Filled in with your answers. Works offline. Your answers stay on this device.`,
+        subShort: `Contacts, medication, plans, a 72-hour list in ${units}, a fridge sheet, ICE cards and a door sign.`,
+      };
+  }
+}
+
 export const LANDING = {
   cta: "Start my Red Folder — free to fill",
   resume: (section: number, total: number) => `Continue my Red Folder (section ${section}/${total})`,

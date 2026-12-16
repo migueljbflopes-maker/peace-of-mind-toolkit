@@ -9,9 +9,13 @@ const STORAGE_KEY = "amiready.funnel.check.v1";
 
 const continueButton = (page: Page) => page.getByRole("button", { name: /^(Continue|See my supply list)/ });
 
+// C15e: answers are large selectable cards (radio or checkbox) and the two
+// counts are − / + steppers that start at a sensible default.
 async function choose(page: Page, label: string) {
-  await page.getByRole("button", { name: label, exact: true }).click();
+  await page.getByRole("main").locator("[role=radio], [role=checkbox]").filter({ hasText: new RegExp(`^${label}$`) }).click();
 }
+
+const stepperValue = (page: Page, what: string) => page.getByRole("status", { name: what });
 
 test("the landing CTA leads to the six-question check, which ends on /result", async ({ page }) => {
   const sent: string[] = [];
@@ -33,20 +37,27 @@ test("the landing CTA leads to the six-question check, which ends on /result", a
   await expect(page.getByText(/city|postal/i)).toHaveCount(0);
   await continueButton(page).click();
 
-  // 2. Adults: Continue waits for an answer.
+  // 2. Adults: a stepper that starts at 2 and never goes below 1.
   await expect(progress).toHaveText("2 / 6");
-  await expect(continueButton(page)).toBeDisabled();
-  await choose(page, "2");
+  await expect(stepperValue(page, "adults")).toHaveText("2");
+  await page.getByRole("button", { name: "Fewer adults" }).click();
+  await expect(page.getByRole("button", { name: "Fewer adults" })).toBeDisabled();
+  await page.getByRole("button", { name: "More adults" }).click();
+  await expect(stepperValue(page, "adults")).toHaveText("2");
   await continueButton(page).click();
 
-  // 3. Children.
+  // 3. Children: starts at 0.
   await expect(progress).toHaveText("3 / 6");
-  await choose(page, "1");
+  await expect(stepperValue(page, "children")).toHaveText("0");
+  await page.getByRole("button", { name: "More children" }).click();
   await continueButton(page).click();
 
-  // 4. Pets: "None" excludes the others.
+  // 4. Pets: Continue waits for an answer; "None" excludes the others.
   await expect(progress).toHaveText("4 / 6");
+  await expect(continueButton(page)).toBeDisabled();
+  await choose(page, "None");
   await choose(page, "Dog");
+  await expect(page.getByRole("checkbox", { name: "None" })).toHaveAttribute("aria-checked", "false");
   await choose(page, "Cat");
   await continueButton(page).click();
 
@@ -73,12 +84,12 @@ test("the landing CTA leads to the six-question check, which ends on /result", a
 test("a reload keeps the answers and resumes at the first unanswered question", async ({ page }) => {
   await page.goto("/start");
   await continueButton(page).click();
-  await choose(page, "3");
+  await page.getByRole("button", { name: "More adults" }).click();
   await continueButton(page).click();
   await expect(page.getByText("3 / 6")).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("3 / 6")).toBeVisible();
   await page.getByRole("button", { name: "Back" }).click();
-  await expect(page.getByRole("button", { name: "3", exact: true })).toHaveClass(/border-primary/);
+  await expect(stepperValue(page, "adults")).toHaveText("3");
 });

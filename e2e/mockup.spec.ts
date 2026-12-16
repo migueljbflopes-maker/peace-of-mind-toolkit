@@ -69,7 +69,7 @@ test("public mockups are small, and pages 2 to 8 are cut below their top part", 
   const report = await page.evaluate(async () => {
     const out: { src: string; width: number; inkBelowHalf: number; darkLowest: number }[] = [];
     for (const dir of ["", "uk/", "us/"]) {
-      for (let n = 1; n <= 8; n++) {
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8, "7-hero"]) {
         const src = `/mockup/${dir}page-${n}.webp`;
         const img = new Image();
         img.src = src;
@@ -94,7 +94,7 @@ test("public mockups are small, and pages 2 to 8 are cut below their top part", 
   });
   for (const { src, width, inkBelowHalf, darkLowest } of report) {
     expect(width, src).toBeLessThanOrEqual(560);
-    if (src.endsWith("page-1.webp")) expect(darkLowest, src).toBe(0);
+    if (src.endsWith("page-1.webp") || src.endsWith("page-7-hero.webp")) expect(darkLowest, src).toBe(0);
     else expect(inkBelowHalf, src).toBe(0);
   }
 });

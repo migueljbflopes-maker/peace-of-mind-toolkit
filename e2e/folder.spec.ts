@@ -36,7 +36,8 @@ test("sections 1 to 3: people, contacts and plans, kept after a reload and never
   await anna.getByLabel("Date of birth").fill("1984-03-02");
   await anna.getByLabel("Allergies").fill("Penicillin");
   await anna.getByLabel("Medication and dose").fill("Metformin 500 mg twice a day");
-  await anna.getByLabel("Blood type").selectOption("A+");
+  await anna.getByRole("radio", { name: "A+" }).click();
+  await expect(anna.getByRole("radio", { name: "A+" })).toHaveAttribute("aria-checked", "true");
   await nextSection(page).click();
 
   // 2. Contacts: three local, one out of area.
