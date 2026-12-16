@@ -16,7 +16,7 @@ export const RED_FOLDER_VALUE_STACK = `6-page Red Folder + 2 bonus printable she
 
 export const RED_FOLDER_TERMS = ["Works offline", "No account", "No subscription", "One-time payment"] as const;
 
-/** The 8 printed pages, as the landing's contents index (C13). */
+/** The 8 printed sections (6 core, 2 bonus sheets), as the landing's contents index (C13). The page count depends on the household. */
 export const RED_FOLDER_CONTENTS = [
   "Household & medical",
   "Contacts & wallet cards",
@@ -25,5 +25,5 @@ export const RED_FOLDER_CONTENTS = [
   "Documents & accounts index",
   "Utilities & phone SOS",
   "Fridge sheet for sitters and paramedics",
-  "3 ICE cards · EVACUATED door sign · spine label",
+  "ICE cards · EVACUATED door sign · spine label",
 ] as const;

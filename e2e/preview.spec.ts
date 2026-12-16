@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
 // Conversion sprint C9 (docs/BOARD_DECISIONS.md 3.4): page 1 drawn from the
-// visitor's own answers, pages 2-8 blurred with PREVIEW, the €29 checkout,
+// visitor's own answers, the other sections blurred with PREVIEW, the €29 checkout,
 // and no builder data in the request that opens it.
 
 const CHECK = { country: "NL", adults: 2, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false };
@@ -30,7 +30,7 @@ async function withAnswers(page: Page, folder: object | null = FOLDER) {
 
 const CHECKOUT_FN = "**/functions/v1/create-red-folder-checkout";
 
-test("page 1 shows the visitor's own answers; pages 2-8 are blurred previews", async ({ page }) => {
+test("page 1 shows the visitor's own answers; the other sections are blurred previews; the real page total is shown", async ({ page }) => {
   await withAnswers(page);
   await page.goto("/preview");
 
@@ -44,11 +44,13 @@ test("page 1 shows the visitor's own answers; pages 2-8 are blurred previews", a
     await expect(pageOne, text).toContainText(text);
   }
 
-  const blurred = page.getByRole("list", { name: /Pages 2 to 8/ }).getByRole("listitem");
+  const blurred = page.getByRole("list", { name: /The other sections/ }).getByRole("listitem");
   await expect(blurred).toHaveCount(7);
   await expect(blurred.first()).toContainText("PREVIEW");
   await expect(blurred.first().locator("img")).toHaveClass(/blur/);
-  await expect(page.getByText("Pages 2–8 are shown blurred, with example data.")).toBeVisible();
+  await expect(page.getByText("The other sections are shown blurred, with example data.")).toBeVisible();
+  // V1-7: the total is this household's own, counted by building the PDF in the browser.
+  await expect(page.getByTestId("page-count")).toHaveText(/^Your Red Folder: \d+ printable pages$/);
 });
 
 test("the payment button asks for a checkout in the visitor's market, with the price shown and no builder data", async ({ page }) => {
@@ -117,7 +119,7 @@ test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-conte
   const text = await main.innerText();
   for (const line of [
     "operated by Shire NL B.V., a company registered in the Netherlands",
-    "printable PDF of 8 pages",
+    "printable PDF (A4, or US Letter in the United States) whose length depends on your household",
     "They are never uploaded to us",
     "you lose your 14-day right of withdrawal once the PDF is unlocked for download",
     "We will fix it or refund you.",

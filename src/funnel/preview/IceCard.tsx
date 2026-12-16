@@ -48,7 +48,7 @@ export function IceCard({ folder, check }: { folder: Folder; check: HouseholdChe
   );
 }
 
-/** Which of the 8 pages already hold the visitor's own answers. */
+/** Which of the 8 sections (6 core, fridge sheet, cut-out kit) already hold the visitor's own answers. */
 export function filledPages(folder: Folder): boolean[] {
   const any = (...v: string[]) => v.some((s) => s.trim() !== "");
   return [

@@ -33,7 +33,7 @@ test("/start on a phone: one live line instead of the panel", async ({ page }) =
   await next(page).click();
   await page.getByRole("button", { name: "More children" }).click();
   await page.getByRole("button", { name: "More children" }).click();
-  await expect(page.getByText("Live: 36 L · 8-page kit · Saved locally")).toBeVisible();
+  await expect(page.getByText("Live: 36 L · Red Folder · Saved locally")).toBeVisible();
   await expect(panel(page)).toBeHidden();
 });
 
@@ -42,13 +42,13 @@ test("/folder: the live panel shows what is typed, and the badge says it stays o
   await page.addInitScript((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify(CHECK));
   await page.goto("/folder");
   await expect(page.getByRole("main").getByText("Stored only on this device · none of it is sent")).toBeVisible();
-  await expect(panel(page)).toContainText("3 of 8 pages with your answers");
+  await expect(panel(page)).toContainText("3 of 8 sections with your answers");
   const anna = page.getByRole("group", { name: "Person 1" });
   await anna.getByLabel("Full name").fill("Anna Jansen");
   await anna.getByLabel("Allergies").fill("Penicillin");
   await expect(panel(page)).toContainText("The Jansen household");
   await expect(panel(page)).toContainText("Anna: Penicillin");
-  await expect(panel(page)).toContainText("4 of 8 pages with your answers");
+  await expect(panel(page)).toContainText("4 of 8 sections with your answers");
   await page.getByRole("button", { name: "Next section" }).click();
   await expect(page.getByRole("main").getByText("Stored only on this device · none of it is sent")).toBeVisible();
   await page.getByRole("group", { name: "Out-of-area contact" }).getByLabel("Phone").fill("+31 6 1234 5678");
@@ -58,9 +58,9 @@ test("/folder: the live panel shows what is typed, and the badge says it stays o
 test("/folder on a phone: one live line with the pages ready", async ({ page }) => {
   await page.addInitScript((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify(CHECK));
   await page.goto("/folder");
-  await expect(page.getByText("Live: 3/8 pages · Saved locally")).toBeVisible();
+  await expect(page.getByText("Live: 3/8 sections · Saved locally")).toBeVisible();
   await page.getByRole("group", { name: "Person 1" }).getByLabel("Full name").fill("Anna Jansen");
-  await expect(page.getByText("Live: 4/8 pages · Saved locally")).toBeVisible();
+  await expect(page.getByText("Live: 4/8 sections · Saved locally")).toBeVisible();
 });
 
 async function recordEvents(page: Page) {
@@ -97,7 +97,7 @@ test("?angle=blackout on /uk and ?angle=kit on /us change the hero; anything els
 
   await page.goto("/us?angle=kit");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your family's complete emergency kit, printed in 10 minutes.");
-  const sheet = page.getByRole("figure", { name: /The 8 printable pages/ }).locator("visible=true");
+  const sheet = page.getByRole("figure", { name: /The printable sections/ }).locator("visible=true");
   await expect(sheet.getByRole("img")).toHaveCount(8);
 
   await page.goto("/us?angle=<script>");

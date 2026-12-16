@@ -127,7 +127,7 @@ export function folderStatus(folder: Folder): PageStatus[] {
 
 export function folderBarParts(folder: Folder, saved = true): string[] {
   const ready = folderStatus(folder).filter((s) => s !== "open").length;
-  return [LIVE.bar(ready), saved ? LIVE.savedLocally : LIVE.notSaved];
+  return [LIVE.bar(ready, RED_FOLDER_CONTENTS.length), saved ? LIVE.savedLocally : LIVE.notSaved];
 }
 
 function familyName(folder: Folder): string {
@@ -192,10 +192,10 @@ export function FolderLivePanel({ folder }: { folder: Folder }) {
       </div>
       <div>
         <div className="flex items-baseline justify-between">
-          <p className="text-sm text-ink">{LIVE.pagesReady(ready)}</p>
+          <p className="text-sm text-ink">{LIVE.pagesReady(ready, status.length)}</p>
         </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-rule" aria-hidden>
-          <div className="h-full bg-ink transition-[width] duration-200" style={{ width: `${(ready / 8) * 100}%` }} />
+          <div className="h-full bg-ink transition-[width] duration-200" style={{ width: `${(ready / status.length) * 100}%` }} />
         </div>
       </div>
       <PageList status={status} />

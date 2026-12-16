@@ -57,8 +57,11 @@ export default function Terms() {
           <section className={section}>
             <h2 className={h2}>2. What you buy</h2>
             <p className={p}>
-              The Red Folder is a printable PDF of 8 pages (A4, or US Letter in the United States): the 6-page household
-              folder, a fridge sheet, and a cut-out page with 3 ICE wallet cards, an EVACUATED door sign and a spine label.
+              The Red Folder is a printable PDF (A4, or US Letter in the United States) whose length depends on your
+              household: a cover and a start page, the household folder in six sections, a section for children, pets or
+              support needs when they apply, a fridge sheet, and a cut-out kit with an ICE wallet card for each person (at
+              least 3), an EVACUATED door sign and a spine label. The preview shows the number of pages of your PDF before
+              you pay.
             </p>
             <ul className={ul}>
               <li>You fill it in and preview it for free, in your browser. No account is needed.</li>

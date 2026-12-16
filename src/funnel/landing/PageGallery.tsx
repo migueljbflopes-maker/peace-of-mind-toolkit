@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { PAPER_SHADOW, RedCover } from "./MockupStack";
 
 /**
- * "Inside the 8-page kit" (C15f): the red folder, then each printed page as
+ * "Inside the kit" (C15f): the red folder, then each printed page as
  * a filed sheet showing its top part, tagged INCLUDED · PAGE 01 to 06 and
  * BONUS for the two extra sheets. The public images are cut below their top
  * (C15c), so each card frames only that part. Desktop: cover beside a 4×2
@@ -20,7 +20,7 @@ export function PageGallery() {
         <RedCover family={set.family} />
       </div>
       <ol
-        aria-label="The 8 printed pages"
+        aria-label="The printed sections"
         className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10 lg:overflow-visible lg:px-0"
       >
         {set.pages.map((src, i) => {

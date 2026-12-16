@@ -26,7 +26,7 @@ describe("landing copy by market", () => {
     expect(landingFaq(MARKETS.us)).toHaveLength(7);
   });
 
-  it("lists the 8 printed pages", () => {
+  it("lists the 8 printed sections (the page count depends on the household)", () => {
     expect(LANDING.contents).toHaveLength(8);
     expect(LANDING.pageCaptions).toHaveLength(8);
   });

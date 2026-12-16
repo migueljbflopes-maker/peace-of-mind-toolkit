@@ -96,3 +96,25 @@ test("the landing page does not load the PDF code or its fonts", async ({ page }
   const loaded = await page.evaluate((urls) => Promise.all(urls.map((url) => fetch(url).then((r) => r.text()))), scripts);
   for (const source of loaded) expect(source).not.toContain("FolderSans");
 });
+
+test("Red Folder v2: making the PDF asks the network for nothing but this site's own code", async ({ page, baseURL }) => {
+  await withAnswers(page);
+  await page.route(VERIFY_FN, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, purchaseId: "p-2", market: "nl", unlockToken: TOKEN, receiptSent: true }) }),
+  );
+  await page.route("**/rest/v1/**", (route) => route.fulfill({ status: 201, body: "" }));
+  let verified = false;
+  const during: string[] = [];
+  page.on("requestfinished", (r) => {
+    if (r.url().includes("verify-purchase")) verified = true;
+  });
+  page.on("request", (r) => {
+    if (verified) during.push(r.url());
+  });
+  await page.goto("/success?session_id=cs_test_e2e1234567891&m=nl");
+  await expect(page.getByRole("link", { name: "Download my Red Folder (PDF)" })).toBeVisible();
+  // After the purchase is confirmed, the PDF is built here: only static files of this origin may load (the PDF code chunk).
+  const origin = new URL(baseURL!).origin;
+  const foreign = during.filter((u) => !u.startsWith("blob:") && !u.startsWith("data:") && !(u.startsWith(origin) && /\/assets\/[^?]+\.(js|css|woff2?)$/.test(u)));
+  expect(foreign).toEqual([]);
+});

@@ -61,8 +61,8 @@ export const uk: Market = {
     eyebrow: "Be Ready tells you what to prepare. This is the part you fill in.",
     h1: "Your household's emergency plan, on paper, in 10 minutes.",
     sub:
-      "Answer a few questions. Get an 8-page printable pack: your Red Folder with contacts, medication, meeting points and a 72-hour supply list in litres, plus a fridge sheet, 3 ICE wallet cards and an EVACUATED door sign. Works offline. Your answers stay on this device.",
-    subShort: "8 printable pages: contacts, medication, meeting points and a 72-hour list in litres. Works offline.",
+      "Answer a few questions. Get a printable pack: your Red Folder with contacts, medication, meeting points and a 72-hour supply list in litres, plus a fridge sheet, an ICE wallet card for each person and an EVACUATED door sign. Works offline. Your answers stay on this device.",
+    subShort: "Printable: contacts, medication, meeting points and a 72-hour list in litres. Works offline.",
     proof:
       "Built on the UK Government's Be Ready guidance (beready.campaign.gov.uk): 3 litres of drinking water per person per day.",
     problemTitle: "The government says be ready for emergencies. It doesn't write down your family's details.",

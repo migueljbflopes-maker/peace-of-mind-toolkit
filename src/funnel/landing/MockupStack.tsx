@@ -16,10 +16,10 @@ function heroPages(set: MockupSet, angle: Angle | null) {
   return { front: set.pages[0], alt: PAGE_ONE_ALT, behind: [set.pages[6], set.pages[1]] };
 }
 
-/** ?angle=kit: the 8 pages as a numbered contact sheet. */
+/** ?angle=kit: the sections as a numbered contact sheet. */
 function KitSheet({ set, className }: { set: MockupSet; className?: string }) {
   return (
-    <figure className={cn("mx-auto", className)} aria-label={`The 8 printable pages, example for the fictional ${set.family} family`}>
+    <figure className={cn("mx-auto", className)} aria-label={`The printable sections, example for the fictional ${set.family} family`}>
       <ol className="grid grid-cols-4 gap-2 md:gap-3">
         {set.pages.map((src, i) => (
           <li key={src} className="relative">

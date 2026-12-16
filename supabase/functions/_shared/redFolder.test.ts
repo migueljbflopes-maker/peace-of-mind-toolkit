@@ -65,7 +65,8 @@ describe("Red Folder purchase helpers (C10)", () => {
       expect(part).toContain("€29.00 · incl. €5.03 VAT");
       expect(part).toContain("16 December 2026");
       expect(part).toContain("Shire NL B.V., Netherlands");
-      expect(part).toContain("Stick page 07 on the fridge and cut out the 3 ICE wallet cards.");
+      expect(part).toContain("Stick the fridge sheet on the fridge and cut out the ICE wallet cards.");
+      expect(part).not.toMatch(/8 pages|8-page/);
       expect(part).toContain("welcome@am-i-ready.com");
       expect(part).toContain("and we'll fix it or refund you.");
       expect(part).toContain("14-day right of withdrawal ends once it is unlocked");

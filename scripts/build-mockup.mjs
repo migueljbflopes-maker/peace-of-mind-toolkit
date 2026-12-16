@@ -3,8 +3,12 @@
 //   NL  Jansen (A4)       -> public/mockup/page-1..8.webp
 //   UK  Hughes (A4)       -> public/mockup/uk/page-1..8.webp
 //   US  Smith (US Letter) -> public/mockup/us/page-1..8.webp
-// Web images: page 1 at 560 px with its lower half blurred, pages 2 to 8
-// cut (see pageOne and cutPage). With --hires <dir>, it also writes 2400 px
+// The PDF's length depends on the household (Red Folder v2: a cover, Start
+// here, continuation pages, a section 07). The images are by section, not by
+// physical page: page-1..6 are the first page of core sections 01 to 06,
+// page-7 the fridge sheet and page-8 the cut-out kit, found by their running
+// headers. Web images: page 1 at 560 px with its lower half blurred, the
+// others cut (see pageOne and cutPage). With --hires <dir>, it also writes 2400 px
 // wide WebPs to <dir>/{nl,uk,us}/ for banners and ads (not served by the app).
 // Needs pdftoppm (poppler) and ImageMagick.
 //
@@ -21,6 +25,9 @@ const hiresAt = args.indexOf("--hires");
 const hires = hiresAt >= 0 ? args[hiresAt + 1] : null;
 if (hiresAt >= 0 && !hires) throw new Error("--hires needs a directory");
 
+// The running header of the first page of each section, in mockup order.
+const SECTION_HEADERS = ["HOUSEHOLD", "CONTACTS", "PLANS", "SUPPLIES", "DOCUMENTS", "HOUSE", "FRIDGE SHEET", "CUT-OUT KIT"];
+
 const FAMILIES = [
   ["jansen", null, "public/mockup", "nl"],
   ["hughes", "--hughes", "public/mockup/uk", "uk"],
@@ -33,7 +40,7 @@ function webp(src, width, target, quality) {
 }
 
 // Public images (C15c): enough to see the structure, not a template to copy.
-// Page 1 is the hero; pages 2 to 8 keep only their top part and fade into
+// Section 01 is the hero; the others keep only their top part and fade into
 // blank paper. The full pages at 2400 px go to --hires (banners) only.
 const PAGE_ONE_WIDTH = 560;
 const PAGE_ONE_SHARP = 0.5; // page 1: top half sharp, then blurred
@@ -93,10 +100,16 @@ for (const [name, flag, dir, market] of FAMILIES) {
   execFileSync("npx", ["vite-node", join(root, "scripts/render-red-folder-sample.ts"), pdf, ...(flag ? [flag] : [])], { stdio: "inherit", cwd: root });
   // 120 dpi is enough for 900 px; 300 dpi for 2400 px.
   execFileSync("pdftoppm", ["-r", hires ? "300" : "120", "-png", pdf, join(work, "page")]);
-  const pages = readdirSync(work)
+  const files = readdirSync(work)
     .filter((f) => /^page-\d+\.png$/.test(f))
     .sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)));
-  if (pages.length !== 8) throw new Error(`${name}: expected 8 pages, got ${pages.length}`);
+  // The running header of each physical page, from the PDF's own text.
+  const headers = execFileSync("pdftotext", ["-layout", pdf, "-"]).toString().split("\f").map((t) => (t.match(/(?:PAGE \d+ \/ \d+|BONUS \d \/ \d) · ([A-Z &()-]+)/)?.[1] ?? "").trim());
+  const pages = SECTION_HEADERS.map((short) => {
+    const i = headers.indexOf(short);
+    if (i < 0) throw new Error(`${name}: no page with the header "${short}"`);
+    return files[i];
+  });
   const out = join(root, dir);
   mkdirSync(out, { recursive: true });
   const big = hires ? join(hires, market) : null;
