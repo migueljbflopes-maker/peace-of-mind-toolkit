@@ -89,10 +89,20 @@ export function RestoreBackup({ onRestore }: { onRestore: (folder: Folder, check
   };
   return (
     <div className="mb-4">
-      <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-muted underline underline-offset-4 hover:text-ink">
+      {/* A label, not a button: the file input stays out of the way of the builder's own buttons and fields. */}
+      <label
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            input.current?.click();
+          }
+        }}
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-muted underline underline-offset-4 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+      >
         <FileUp className="h-4 w-4" strokeWidth={1.75} aria-hidden />
         {EDIT.restore}
-        <input ref={input} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void read(e.target.files?.[0])} />
+        <input ref={input} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void read(e.target.files?.[0])} />
       </label>
       {result && (
         <p role={result === "bad" ? "alert" : "status"} className={result === "bad" ? "text-sm text-destructive" : "text-sm text-ink"}>
