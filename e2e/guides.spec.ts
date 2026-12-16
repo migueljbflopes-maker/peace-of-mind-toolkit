@@ -1,5 +1,6 @@
 import { test, expect } from "./fixtures";
 import { GUIDE_META as GUIDES } from "../src/funnel/copy/guides/meta";
+import { PRINTABLES } from "../src/funnel/copy/guides/paths";
 import { bannedIn } from "../src/funnel/copy/guides/banned";
 
 // SEO_MASTERPLAN Sprint 2 (S2.1 to S2.11): the 7 pillar guides as a reader
@@ -50,4 +51,21 @@ test("a cross-market guide follows the visitor's market: example family and /sta
   await page.goto(guide.path);
   await expect(page.getByRole("img", { name: /Smith family/ }).first()).toBeVisible();
   await expect(page.getByTestId("guide-cta").getByRole("link")).toHaveAttribute("href", /^\/start\?m=us&/);
+});
+
+test("the free printables download as PDFs, no email asked (D2)", async ({ page }) => {
+  await page.goto("/guides/fridge-emergency-sheet");
+  const box = page.getByTestId("printable-fridge-sheet");
+  await expect(box.getByRole("textbox")).toHaveCount(0);
+  await expect(box.getByRole("link", { name: "Download A4 (PDF)" })).toHaveAttribute("href", PRINTABLES["fridge-sheet"].a4);
+  for (const p of Object.values(PRINTABLES)) {
+    for (const file of [p.a4, p.letter]) {
+      const res = await page.evaluate(async (f) => {
+        const r = await fetch(f, { cache: "no-store" });
+        const head = new Uint8Array(await r.arrayBuffer()).slice(0, 5);
+        return { status: r.status, type: r.headers.get("content-type"), magic: String.fromCharCode(...head) };
+      }, file);
+      expect(res, file).toMatchObject({ status: 200, magic: "%PDF-" });
+    }
+  }
 });
