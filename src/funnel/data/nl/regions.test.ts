@@ -34,6 +34,26 @@ describe("V2-3 local data for the Netherlands", () => {
     }
   });
 
+  it("takes the PC4 table from CBS, with its source and date, and leaves out a PC4 split across two regions", () => {
+    const src = data.postcodesSource as { sourceUrl: string; regionSourceUrl: string; checkedOn: string; excluded: string[] };
+    expect(src.sourceUrl).toMatch(/^https:\/\/www\.cbs\.nl\//);
+    expect(src.regionSourceUrl).toMatch(/^https:\/\/opendata\.cbs\.nl\//);
+    expect(src.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const table = data.postcodes as Record<string, string>;
+    expect(Object.keys(table).length).toBeGreaterThan(4000);
+    expect(new Set(Object.values(table)).size).toBe(25);
+    for (const pc of src.excluded) expect(table[pc], pc).toBeUndefined();
+  });
+
+  it("finds the region for known postcodes from the bundled table, and nothing for 0000", () => {
+    expect(regionForPostcode("5616")?.name).toBe("Brabant-Zuidoost");
+    expect(regionForPostcode("1011")?.name).toBe("Amsterdam-Amstelland");
+    expect(regionForPostcode("3581")?.name).toBe("Utrecht");
+    expect(regionForPostcode("9711")?.name).toBe("Groningen");
+    expect(regionForPostcode("6211")?.name).toBe("Zuid-Limburg");
+    expect(regionForPostcode("0000")).toBeNull();
+  });
+
   it("looks a postcode up only when it is exactly 4 digits and known", () => {
     const table = { "3581": "utrecht" };
     expect(regionForPostcode("3581", table)?.name).toBe("Utrecht");

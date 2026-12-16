@@ -39,7 +39,10 @@ The optional 4-digit postcode (Red Folder v2, V2-3, Netherlands only) is
 kept with the rest of the folder in local storage. It is looked up on the
 device in `src/funnel/data/nl/regions.json`, which ships inside the PDF
 code, to print the safety region and its calamity broadcaster. It never
-appears in a URL, a `track()` event, a log or a request.
+appears in a URL, a `track()` event, a log or a request. The PC4 table in
+that file is built from CBS open data (postcode-huisnummer file of
+1 August 2025 and Gebieden in Nederland), bundled at build time; the app
+makes no network call to look a postcode up.
 
 After a verified purchase, this browser's local storage keeps
 `amiready.funnel.unlock.v1` (the unlock token, the purchase id and the
