@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+
+// The Supabase client (about 480 KB) is loaded after the page has rendered,
+// not with the landing's first download (SEO_MASTERPLAN S1.10). The signed-in
+// user, if any, is read from the stored session, so this hook no longer needs
+// the AuthProvider, which only wraps the account screens.
+const loadSupabase = () => import('@/integrations/supabase/client').then((m) => m.supabase);
 
 // Generate or retrieve session ID
 function getSessionId(): string {
@@ -15,7 +19,6 @@ function getSessionId(): string {
 
 export function usePageTracking() {
   const location = useLocation();
-  const { user } = useAuth();
   const lastPathRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -32,6 +35,9 @@ export function usePageTracking() {
 
     const trackPageView = async () => {
       try {
+        const supabase = await loadSupabase();
+        const { data } = await supabase.auth.getSession();
+        const user = data.session?.user ?? null;
         await supabase.from('page_views').insert({
           path: location.pathname,
           referrer: document.referrer || null,
@@ -46,5 +52,5 @@ export function usePageTracking() {
     };
 
     trackPageView();
-  }, [location.pathname, user?.id]);
+  }, [location.pathname]);
 }

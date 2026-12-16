@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback, createContext, useContext, ReactNode } from 'react';
 import { translations, Locale, TranslationKeys } from './translations';
-import { supabase } from '@/integrations/supabase/client';
+
+// Loaded only when the language can change (forceLocale unset), so the
+// Supabase client is not part of the landing's first download (SEO S1.10).
+const loadSupabase = () => import('@/integrations/supabase/client').then((m) => m.supabase);
 
 const LOCALE_STORAGE_KEY = 'resilient_locale';
 
@@ -32,6 +35,7 @@ export function LocaleProvider({ children, forceLocale }: { children: ReactNode;
     if (forceLocale) return;
     setLocaleState(newLocale);
     localStorage.setItem(LOCALE_STORAGE_KEY, newLocale);
+    const supabase = await loadSupabase();
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
       await supabase
@@ -46,7 +50,10 @@ export function LocaleProvider({ children, forceLocale }: { children: ReactNode;
     let active = true;
     const timers = new Set<ReturnType<typeof setTimeout>>();
 
+    let unsubscribe: (() => void) | null = null;
+
     const applyProfileLocale = async (userId: string) => {
+      const supabase = await loadSupabase();
       const { data } = await supabase
         .from('user_profiles')
         .select('locale')
@@ -64,22 +71,26 @@ export function LocaleProvider({ children, forceLocale }: { children: ReactNode;
     // lock, and every Supabase call first waits for that lock: a call awaited
     // in here never answers, and the sign-in that fired the event never
     // completes. The profile is read after the listener has returned.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      const userId = session?.user?.id;
-      if (!userId) return;
-      const timer = setTimeout(() => {
-        timers.delete(timer);
-        applyProfileLocale(userId).catch(() => {
-          // Offline or refused: the language of the device stays.
-        });
-      }, 0);
-      timers.add(timer);
+    loadSupabase().then((supabase) => {
+      if (!active) return;
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        const userId = session?.user?.id;
+        if (!userId) return;
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          applyProfileLocale(userId).catch(() => {
+            // Offline or refused: the language of the device stays.
+          });
+        }, 0);
+        timers.add(timer);
+      });
+      unsubscribe = () => subscription.unsubscribe();
     });
 
     return () => {
       active = false;
       timers.forEach(clearTimeout);
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [forceLocale]);
 
