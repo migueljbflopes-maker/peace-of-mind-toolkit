@@ -109,7 +109,7 @@ function BlockView({ block, market }: { block: Block; market: MarketId }) {
     case "table":
       return (
         <div className="max-w-full overflow-x-auto">
-          <table className="w-full min-w-[480px] border-collapse text-left text-[15px] leading-[1.5] tabular-nums md:text-base">
+          <table className={cn("w-full border-collapse text-left text-[15px] leading-[1.5] tabular-nums md:text-base", block.head.length > 3 && "min-w-[480px]")}>
             <caption className={cn(caption, "text-left")}>{block.caption}</caption>
             <thead>
               <tr className="border-y border-rule-strong">
