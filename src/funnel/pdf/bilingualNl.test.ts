@@ -11,18 +11,26 @@ const nlCases = FIXTURE_CASES.filter((c) => c.market === "nl");
 const otherCases = FIXTURE_CASES.filter((c) => c.market !== "nl");
 
 /** Dutch words that only the bilingual pieces print. */
-const DUTCH = /GEËVACUEERD|Iedereen|huisdieren|vertrokken|HULPVERLENERS|Naam|Geboortedatum|Allergieën|Medicatie|Contactpersoon/;
+const DUTCH = /GEËVACUEERD|Iedereen|huisdieren|vertrokken|HULPVERLENERS|Naam|Geboortedatum|Allergieën|Medicatie|Contactpersoon|NOODCONTACT|BEREIKBAAR/;
 
 describe("V2-2 bilingual NL/EN pieces", () => {
-  it("every Dutch string is in the translations file and has passed a native review", () => {
-    expect(NL_STRINGS.length).toBe(10);
+  it("every Dutch string is in the translations file; the ten reviewed ones keep their review, the two added later wait for one", () => {
+    expect(NL_STRINGS.length).toBe(12);
+    // Added from user feedback on 2026-12-16 (owner's wording), after the native review.
+    const awaiting: string[] = [NL.doorEmergencyContact.nl, NL.doorReachUs.nl];
     for (const entry of NL_STRINGS) {
       expect(entry.nl.trim()).not.toBe("");
       expect(entry.en.trim()).not.toBe("");
-      // Reviewed by a native speaker and approved by the owner on 2026-12-16.
-      expect(entry.needsNativeReview).toBe(false);
-      expect(entry.nativeReviewedOn).toBe(NATIVE_REVIEW_DATE);
+      if (awaiting.includes(entry.nl)) {
+        expect(entry.needsNativeReview).toBe(true);
+        expect(entry.nativeReviewedOn).toBeUndefined();
+      } else {
+        // Reviewed by a native speaker and approved by the owner on 2026-12-16.
+        expect(entry.needsNativeReview).toBe(false);
+        expect(entry.nativeReviewedOn).toBe(NATIVE_REVIEW_DATE);
+      }
     }
+    expect(NL_STRINGS.filter((e) => !e.needsNativeReview)).toHaveLength(10);
   });
 
   it.each(otherCases)("$name: no Dutch at all, the pieces stay English", ({ fixture, market }) => {

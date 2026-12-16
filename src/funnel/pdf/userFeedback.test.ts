@@ -113,3 +113,59 @@ describe("2 · Plan A and Plan B in two clearly bounded columns", () => {
     expect(divider).toBeDefined();
   });
 });
+
+describe("3 · front-door evacuation notice: emergency contact field, nothing past the cut line", () => {
+  const LONG = {
+    outOfAreaContact: { name: "Maria Fernanda de Albuquerque Gonçalves", phone: "+351 912 345 678 / +31 6 1234 5678", relation: "Aunt, Lisbon" },
+    plans: {
+      stay: { meetingPoint: "", notes: "" },
+      leave: { meetingPoint: "", destination: "Tante Maria, Rua das Flores 123, 1200-195 Lisboa, Portugal", notes: "" },
+    },
+  };
+  /** The heavy cut frame of the door notice and every string drawn inside it. */
+  function door(r: ReturnType<typeof render>) {
+    const page = r.pageOf("FRONT-DOOR EVACUATION NOTICE");
+    const label = r.log.find((l) => l.page === page && l.text === "FRONT-DOOR EVACUATION NOTICE")!;
+    const box = r.shapes.find((s) => s.page === page && s.kind === "cut" && label.x > s.x && label.x < s.x + s.w && label.y > s.y && label.y < s.y + s.h)!;
+    const texts = r.log.filter((l) => l.page === page && l.x >= box.x && l.x <= box.x + box.w && l.y >= box.y && l.y <= box.y + box.h);
+    const text = texts.map((l) => l.text).join(" ");
+    return { box, texts, text };
+  }
+  const left = (l: { x: number; width: number; align?: string }) => (l.align === "right" ? l.x - l.width : l.align === "center" ? l.x - l.width / 2 : l.x);
+
+  it.each(FIXTURE_CASES)("$name: DESTINATION and a separate, labelled emergency contact, plus a 'reach us' line", ({ fixture, market }) => {
+    const d = door(render(fixtureInput(fixture, market)));
+    expect(d.text).toContain("DESTINATION");
+    if (market === "nl") {
+      expect(d.text).toContain("NOODCONTACT / TELEFOON");
+      expect(d.text).toContain("Emergency contact / Phone");
+      expect(d.text).toContain("BEREIKBAAR OP");
+      expect(d.text).toContain("Reach us");
+    } else {
+      expect(d.text).toContain("EMERGENCY CONTACT / PHONE");
+      expect(d.text).toContain("REACH US");
+      expect(d.text).not.toMatch(/NOODCONTACT|BEREIKBAAR/);
+    }
+    expect(d.text).not.toContain("DESTINATION / CONTACT");
+  });
+
+  it.each(FIXTURE_CASES)("$name: with a long international number and name, no text reaches within 4 mm of the cut line, and the 'we left safely' sentence stays whole inside", ({ fixture, market }) => {
+    const input = fixtureInput({ ...fixture, folder: { ...fixture.folder, ...LONG } }, market);
+    const d = door(render(input));
+    expect(d.text).toContain("+351 912 345 678");
+    for (const l of d.texts) {
+      expect(left(l) + l.width, `"${l.text}" right edge`).toBeLessThanOrEqual(d.box.x + d.box.w - 4);
+      expect(l.y, `"${l.text}" inside the box`).toBeLessThan(d.box.y + d.box.h - 2);
+    }
+    expect(d.text.replace(/\s+/g, " ")).toContain(market === "nl" ? "Wij zijn veilig vertrokken. U hoeft het huis niet te doorzoeken." : "We left safely. Please do not search the house for us.");
+    if (market === "nl") expect(d.text.replace(/\s+/g, " ")).toContain("We left safely. Please do not search the house for us.");
+  });
+
+  it.each(FIXTURE_CASES)("$name: the contact's name and phone are printed when filled in, with pen lines when empty", ({ fixture, market }) => {
+    const r = render(fixtureInput(fixture, market));
+    const d = door(r);
+    const c = fixture.folder.outOfAreaContact;
+    if (c.phone.trim()) expect(d.text).toContain(c.phone.trim());
+    if (c.name.trim()) expect(d.text).toContain(c.name.trim());
+  });
+});

@@ -19,10 +19,12 @@ export interface BilingualString {
   readonly nativeReviewedOn?: string;
 }
 
-/** The date of the native review of the ten strings below. */
+/** The date of the native review of the ten strings marked reviewed below. */
 export const NATIVE_REVIEW_DATE = "2026-12-16";
 
 const s = (nl: string, en: string): BilingualString => ({ nl, en, needsNativeReview: false, nativeReviewedOn: NATIVE_REVIEW_DATE });
+/** A string added after the native review: printed, but waiting for a native speaker. */
+const pending = (nl: string, en: string): BilingualString => ({ nl, en, needsNativeReview: true });
 
 export const NL = {
   // Front-door notice.
@@ -30,6 +32,9 @@ export const NL = {
   doorPeopleOut: s("Iedereen is het huis uit", "All people out"),
   doorPetsOut: s("Alle huisdieren zijn mee", "All pets out"),
   doorLeftSafely: s("Wij zijn veilig vertrokken. U hoeft het huis niet te doorzoeken.", "We left safely. Please do not search the house for us."),
+  // User feedback 2026-12-16 (owner's wording): the contact gets its own field.
+  doorEmergencyContact: pending("NOODCONTACT / TELEFOON", "Emergency contact / Phone"),
+  doorReachUs: pending("Bereikbaar op", "Reach us"),
   // Fridge sheet.
   fridgeHeader: s("VOOR HULPVERLENERS", "FOR RESPONDERS"),
   // Fridge sheet and ICE card columns.

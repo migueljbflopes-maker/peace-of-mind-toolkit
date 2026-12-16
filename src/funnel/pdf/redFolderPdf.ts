@@ -1812,71 +1812,159 @@ function iceCard(c: Ctx, x: number, y: number, person: Person | null, index: num
   });
 }
 
-function doorSign(c: Ctx, x: number, y: number, w: number, h: number) {
+/** What the front-door notice prints under its title, measured for a sign `w` mm wide. */
+function doorContent(c: Ctx, w: number) {
   const { doc, input } = c;
-  dashedBox(doc, x, y, w, h, true);
-  const ix = x + 7;
   const iw = w - 14;
+  const title = nl(c, "doorTitle");
+  const out = [{ key: "doorPeopleOut" as const, en: "All people out" }, ...(c.cap.hasPets ? [{ key: "doorPetsOut" as const, en: "All pets out" }] : [])];
+  const away = input.folder.outOfAreaContact;
+  const dest = input.folder.plans.leave.destination.trim();
+  const destLines = dest ? wrap(doc, dest, iw, "sansSemi", 10).slice(0, 2) : [];
+  // A short destination goes on the label's own line.
+  setType(doc, "sansSemi", 10);
+  const destInline = !!dest && doc.getTextWidth(dest) <= iw - 26;
+  const contactName = away.name.trim() ? wrap(doc, away.name.trim(), iw, "sansSemi", 10).slice(0, 1) : [];
+  const phoneLines = away.phone.trim() ? wrap(doc, away.phone.trim(), iw, "monoBold", 11).slice(0, 2) : [];
+  const contactLabel = nl(c, "doorEmergencyContact");
+  const reachLabel = nl(c, "doorReachUs");
+  const left = nl(c, "doorLeftSafely");
+  const leftLines = wrap(doc, left?.nl ?? "We left safely. Please do not search the house for us.", iw, "sansSemi", 10);
+  const enLines = left ? wrap(doc, left.en, iw, "sans", 9) : [];
+  const heights = {
+    out: out.reduce((sum, o) => sum + (nl(c, o.key) ? 12.6 : 9), 0) + 1,
+    date: 9.5,
+    // An empty or short destination sits on the label's own line.
+    dest: destLines.length && !destInline ? 5.6 + destLines.length * lh(10) + 4 : 7.5,
+    contact: 5.6 + (contactName.length || phoneLines.length ? contactName.length * lh(10) + phoneLines.length * lh(11) + 1 : PEN - 2) + 2,
+    // "Reach us": a pen line on the label's own line.
+    reach: 7.5,
+    left: 1 + leftLines.length * lh(10) + enLines.length * lh(9) + 3,
+  };
+  const below = Object.values(heights).reduce((a, b) => a + b, 0);
+  const titleBlock = (size: number) => size * 0.36 + (title ? 12 + 7.5 : 12);
+  return { iw, title, out, dest, destLines, destInline, contactName, phoneLines, contactLabel, reachLabel, leftLines, enLines, heights, below, titleBlock };
+}
+
+const DOOR_TITLE_TOP = 15.6;
+const DOOR_MIN_TITLE = 24;
+
+/** The height the notice needs with its title at the smallest size and no lines for notes. */
+function doorMinHeight(c: Ctx, w: number): number {
+  const m = doorContent(c, w);
+  return DOOR_TITLE_TOP + m.titleBlock(DOOR_MIN_TITLE) + m.below + 4;
+}
+
+function doorSign(c: Ctx, x: number, y: number, w: number, h: number) {
+  const { doc } = c;
+  dashedBox(doc, x, y, w, h, true);
+  // Feedback 2026-12-16: 7 mm of paper inside the cut line on both sides; nothing is right-aligned
+  // to the edge, long values wrap instead (a +351 or +31 number never reaches the dashed line).
+  const ix = x + 7;
+  const bottom = y + h - 4;
+  const m = doorContent(c, w);
+  const { iw, title } = m;
   // At 8 pt the label and the hint no longer share a line: the hint goes under it.
   caps(doc, "Front-door evacuation notice", ix, y + 8, { color: COLOR.ink });
   text(doc, "Tape to the door or a front window", ix, y + 11.6, { size: 8, color: COLOR.ink2 });
-  y += 3.6;
-  h -= 3.6;
-  // NL (P2): the notice is read by neighbours and rescuers, so Dutch first and larger, English under it.
-  const title = nl(c, "doorTitle");
+
+  // The big title: as large as fits the width (44 pt down to 24) and the height left,
+  // so the title gives way before the "we left safely" sentence does.
   const big = title?.nl ?? "EVACUATED";
+  const titleTop = y + DOOR_TITLE_TOP;
   let size = 44;
   doc.setFont("FolderSans", "bold");
-  while (size > 24 && (doc.setFontSize(size), doc.getTextWidth(big)) > iw) size -= 1;
-  text(doc, big, ix, y + 13 + size * 0.36, { face: "sansBold", size, color: COLOR.red });
-  let cy = y + 13 + size * 0.36 + 12;
+  while (size > DOOR_MIN_TITLE && ((doc.setFontSize(size), doc.getTextWidth(big)) > iw || titleTop + m.titleBlock(size) + m.below > bottom)) size -= 1;
+  text(doc, big, ix, titleTop + size * 0.36, { face: "sansBold", size, color: COLOR.red });
+  let cy = titleTop + size * 0.36 + 12;
   if (title) {
     text(doc, title.en, ix, cy - 3, { face: "sansBold", size: 16, color: COLOR.red });
-    cy += 9;
+    cy += 7.5;
   }
-  const out = [{ key: "doorPeopleOut" as const, en: "All people out" }, ...(c.cap.hasPets ? [{ key: "doorPetsOut" as const, en: "All pets out" }] : [])];
-  for (const { key, en } of out) {
+  for (const { key, en } of m.out) {
     const d = nl(c, key);
     checkbox(doc, ix, cy, 5);
     text(doc, d?.nl ?? en, ix + 8, cy, { face: "sansSemi", size: 13 });
     if (d) {
-      text(doc, d.en, ix + 8, cy + 4.6, { size: 9, color: COLOR.ink2 });
-      cy += 4.6;
+      text(doc, d.en, ix + 8, cy + 4.2, { size: 9, color: COLOR.ink2 });
+      cy += 3.6;
     }
-    cy += 9.5;
+    cy += 9;
   }
   cy += 1;
   caps(doc, "Date / time", ix, cy);
   text(doc, "____-__-__  at  __:__", ix + 26, cy, { face: "mono", size: 10 });
-  cy += 9.5;
-  caps(doc, "Destination / contact", ix, cy);
-  const away = input.folder.outOfAreaContact;
-  const dest = input.folder.plans.leave.destination.trim();
-  cy += 5.6;
-  if (dest) {
-    text(doc, wrap(doc, dest, iw, "sansSemi", 10)[0], ix, cy, { face: "sansSemi", size: 10 });
+  cy += m.heights.date;
+
+  /**
+   * A label (Dutch first in the Netherlands, its English after it on the same line).
+   * Returns where the label ends, for a value or a pen line on the same line.
+   */
+  const label = (bilingual: BilingualString | null, en: string): number => {
+    caps(doc, bilingual?.nl ?? en, ix, cy, { color: COLOR.ink });
+    let end = ix + textLog(doc)[textLog(doc).length - 1].width;
+    if (bilingual) {
+      text(doc, bilingual.en, end + 2, cy, { size: 8, color: COLOR.ink2 });
+      end += 2 + textLog(doc)[textLog(doc).length - 1].width;
+    }
+    return end + 3;
+  };
+  const penAfter = (from: number, kind: FillableKind) => {
+    penLine(doc, from, cy + 0.4, ix + iw - from);
+    formField(c, kind, from, cy + 0.4, ix + iw - from);
+  };
+
+  // Where we went.
+  if (m.destInline) {
+    text(doc, m.dest, Math.max(label(null, "Destination"), ix + 24), cy, { face: "sansSemi", size: 10 });
+    cy += 7.5;
+  } else if (m.destLines.length) {
+    label(null, "Destination");
     cy += 5.6;
+    text(doc, m.destLines, ix, cy, { face: "sansSemi", size: 10 });
+    cy += m.destLines.length * lh(10) + 4;
+  } else {
+    penAfter(label(null, "Destination"), "destination");
+    cy += 7.5;
   }
-  if (away.name.trim() || away.phone.trim()) {
-    text(doc, wrap(doc, away.name.trim(), iw - 44, "sansSemi", 10)[0] ?? "", ix, cy, { face: "sansSemi", size: 10 });
-    text(doc, away.phone.trim(), ix + iw, cy, { face: "monoBold", size: 10, align: "right" });
-  } else penLine(doc, ix, cy + 0.4, iw);
-  cy += 10;
-  const left = nl(c, "doorLeftSafely");
-  const leftLines = left ? wrap(doc, left.nl, iw, "sansSemi", 10) : [];
-  const enLines = left ? wrap(doc, left.en, iw, "sans", 9) : [];
-  const leftH = left ? leftLines.length * lh(10) + enLines.length * lh(9) : 0;
-  if (cy + 20 + leftH < y + h) {
-    if (left) {
-      text(doc, leftLines, ix, cy, { face: "sansSemi", size: 10 });
-      text(doc, enLines, ix, cy + leftLines.length * lh(10), { size: 9, color: COLOR.ink2 });
-      cy += leftH;
-    } else text(doc, "We left safely. Please do not search the house for us.", ix, cy, { face: "sansSemi", size: 10 });
-    cy += 9;
+
+  // Who to call: its own field, the name, then the phone on a line of its own.
+  label(m.contactLabel, "Emergency contact / Phone");
+  cy += 5.6;
+  if (m.contactName.length || m.phoneLines.length) {
+    if (m.contactName.length) {
+      text(doc, m.contactName, ix, cy, { face: "sansSemi", size: 10 });
+      cy += lh(10);
+    }
+    if (m.phoneLines.length) {
+      text(doc, m.phoneLines, ix, cy + 0.6, { face: "monoBold", size: 11 });
+      cy += m.phoneLines.length * lh(11);
+    }
+    cy += 1;
+  } else {
+    penLine(doc, ix, cy + 0.4, iw);
+    formField(c, "contact", ix, cy + 0.4, iw);
+    cy += PEN - 2;
+  }
+  cy += 2;
+
+  // Optional: a direct number for the family, by hand.
+  penAfter(label(m.reachLabel, "Reach us"), "phone");
+  cy += 7.5;
+
+  // Always printed: the sentence that stops rescuers searching the house.
+  cy += 1;
+  text(doc, m.leftLines, ix, cy, { face: "sansSemi", size: 10 });
+  if (m.enLines.length) text(doc, m.enLines, ix, cy + m.leftLines.length * lh(10), { size: 9, color: COLOR.ink2 });
+  cy += m.leftLines.length * lh(10) + m.enLines.length * lh(9) + 3;
+
+  // Notes for rescuers, with as many lines as the frame still holds.
+  cy += 6;
+  if (cy + 10.8 + 0.4 < bottom) {
     caps(doc, "Notes for rescuers", ix, cy);
     text(doc, c.cap.hasPets ? "People or animals still inside, hazards" : "Anyone still inside, hazards", ix, cy + 3.8, { size: 8, color: COLOR.ink2 });
     cy += 10.8;
-    for (; cy + 4 < y + h; cy += PEN) penLine(doc, ix, cy, iw);
+    for (; cy + 0.4 < bottom; cy += PEN) penLine(doc, ix, cy, iw);
   }
 }
 
@@ -1884,7 +1972,7 @@ function binderLabels(c: Ctx, x: number, y: number, w: number, h: number) {
   const { doc } = c;
   caps(doc, "Binder spine & cover label", x, y - 2.4, { color: COLOR.ink });
   // Spine: a red strip, text running up.
-  const sw = 20;
+  const sw = 16;
   dashedBox(doc, x, y, sw, h);
   fill(doc, COLOR.red);
   doc.rect(x + 1.5, y + 1.5, sw - 3, h - 3, "F");
@@ -1906,7 +1994,14 @@ function binderLabels(c: Ctx, x: number, y: number, w: number, h: number) {
   text(doc, ["THE RED", "FOLDER"], lx + lw / 2, y + 18.4, { face: "sansBold", size: 12, align: "center" });
   text(doc, wrap(doc, c.household, lw - 6, "sans", 8).slice(0, 2), lx + lw / 2, y + 31, { size: 8, color: COLOR.ink2, align: "center" });
   rule(doc, lx + 4, lx + lw - 4, y + 39);
-  caps(doc, "Grab this first", lx + lw / 2 - doc.getTextWidth("GRAB THIS FIRST") / 2, y + 44.4, { color: COLOR.ink });
+  // Centred, and on two lines when the label is too narrow for one.
+  setType(doc, "sansSemi", 8);
+  const grabW = (t: string) => doc.getTextWidth(t) + (t.length - 1) * 0.22;
+  if (grabW("GRAB THIS FIRST") <= lw - 4) caps(doc, "Grab this first", lx + lw / 2 - grabW("GRAB THIS FIRST") / 2, y + 44.4, { color: COLOR.ink });
+  else {
+    caps(doc, "Grab this", lx + lw / 2 - grabW("GRAB THIS") / 2, y + 42.6, { color: COLOR.ink });
+    caps(doc, "first", lx + lw / 2 - grabW("FIRST") / 2, y + 46.2, { color: COLOR.ink });
+  }
   text(doc, c.emergency, lx + lw / 2, y + 54, { face: "monoBold", size: 14, color: COLOR.red, align: "center" });
   if (h - lh2 > 20) {
     text(doc, wrap(doc, "Slide the strip into the binder spine and stick the label on the cover. Any ring binder will do.", lw, "sans", 8), lx, y + lh2 + 6, {
@@ -1954,13 +2049,16 @@ function pageEight(c: Ctx) {
     first = false;
   }
 
-  if (count > 3) {
+  // Wide enough that the Dutch "we left safely" sentence stays on one line at 10 pt.
+  const signW = W(c) * 0.66;
+  // The notice moves to a page of its own when the cards leave too little room for all of it
+  // (feedback 2026-12-16: the "we left safely" sentence must never be dropped).
+  if (count > 3 || f.bottom - c.y - 2 < doorMinHeight(c, signW)) {
     doc.addPage();
     runningHeader(c, true);
     c.y = 25;
   }
   const h = Math.min(f.bottom - c.y - 2, 175);
-  const signW = W(c) * 0.6;
   doorSign(c, X(c), c.y, signW, h);
   binderLabels(c, X(c) + signW + 8, c.y + 3, W(c) - signW - 8, h - 3);
   c.y = f.bottom;
