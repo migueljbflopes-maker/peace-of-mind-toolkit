@@ -22,6 +22,7 @@ import {
   registerFonts,
   rule,
   text,
+  vrule,
   textLog,
   wrap,
   type Frame,
@@ -237,11 +238,7 @@ function footers(c: Ctx) {
 
 const MARGIN_BOTTOM = 13;
 
-function vline(doc: jsPDF, x: number, y1: number, y2: number) {
-  draw(doc, COLOR.hair);
-  doc.setLineWidth(0.22);
-  doc.line(x, y1, x, y2);
-}
+const vline = (doc: jsPDF, x: number, y1: number, y2: number) => vrule(doc, x, y1, y2);
 const pad = (n: number) => String(n).padStart(2, "0");
 
 // ---- small blocks -------------------------------------------------------------
@@ -920,17 +917,24 @@ function pageThree(c: Ctx) {
       ],
     },
   ];
-  const heights = plans.map((p) => 12 + p.fields.reduce((s, fd) => s + labelledHeight(c, fd.value, colW, { lines: fd.lines }), 0));
+  // Feedback 2026-12-16: each plan in its own thin-bordered box with a shaded header,
+  // both boxes the height of the longer one, so the shorter one never looks loose.
+  const padX = 3.5;
+  const headH = 8.4;
+  const innerW = colW - 2 * padX;
+  const heights = plans.map((p) => headH + 4.6 + p.fields.reduce((s, fd) => s + labelledHeight(c, fd.value, innerW, { lines: fd.lines }), 0) - 1.4);
   const h = Math.max(...heights);
   plans.forEach((p, i) => {
     const x = X(c) + i * (colW + gap);
-    rule(doc, x, x + colW, c.y, "strong");
-    text(doc, p.title.toUpperCase(), x, c.y + 5.6, { face: "sansBold", size: 9.5, charSpace: 0.25 });
-    text(doc, p.sub, x + colW, c.y + 5.6, { size: 8, color: COLOR.ink2, align: "right" });
-    let y = c.y + 11.4;
-    for (const fd of p.fields) y = labelled(c, fd.label, fd.value, x, y, colW, { lines: fd.lines, field: fd.field });
+    band(doc, x, c.y, colW, headH);
+    rule(doc, x, x + colW, c.y + headH);
+    frameBox(doc, x, c.y, colW, h, "strong");
+    text(doc, p.title.toUpperCase(), x + padX, c.y + 5.8, { face: "sansBold", size: 9.5, charSpace: 0.25 });
+    text(doc, p.sub, x + colW - padX, c.y + 5.8, { size: 8, color: COLOR.ink2, align: "right" });
+    let y = c.y + headH + 4.6;
+    for (const fd of p.fields) y = labelled(c, fd.label, fd.value, x + padX, y, innerW, { lines: fd.lines, field: fd.field });
   });
-  c.y += h + 2;
+  c.y += h + 4;
 
   const when = `Stay (Plan A) unless officials tell you to leave or your home is unsafe. Leave (Plan B) when ${market.alertSystem}, the police or the fire service tell you to.`;
   const whenLines = wrap(doc, when, W(c) - 8, "sans", INSTRUCTION_PT);
@@ -948,6 +952,7 @@ function pageThree(c: Ctx) {
   text(doc, "If told to leave", left + colW, c.y + 5.6, { size: 8, color: COLOR.ink2, align: "right" });
   text(doc, word(market, "neighbours").toUpperCase(), right, c.y + 5.6, { face: "sansBold", size: 9.5, charSpace: 0.25 });
   text(doc, "Name & phone", right + colW, c.y + 5.6, { size: 8, color: COLOR.ink2, align: "right" });
+  const fiveTop = c.y;
   let ly = c.y + 12.4;
   firstFiveMinutes(c.cap.hasPets, petNames(petsOf(c))).forEach((step, i) => {
     text(doc, String(i + 1), left, ly, { face: "monoBold", size: 11 });
@@ -972,6 +977,8 @@ function pageThree(c: Ctx) {
     ry += 2;
   }
   c.y = Math.max(ly - 2, ry) + 2;
+  // Feedback 2026-12-16: a discreet full-height divider between the two columns.
+  vrule(doc, right - gap / 2, fiveTop, c.y - 2);
 
   // Who does what, by hand: before the scenario cards, so a page that cannot hold both
   // carries the cards over whole instead of a lone table.

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildRedFolderPdf, textLog, type RedFolderInput } from "./redFolderPdf";
+import { shapeLog } from "./layout";
+import { FIXTURE_CASES, fixtureInput } from "./fixtures/render";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "./jansenFixture";
 import { MARKETS } from "../markets/registry";
 import { composition } from "./content";
@@ -23,6 +25,8 @@ function render(input: RedFolderInput) {
   return {
     doc,
     log,
+    shapes: shapeLog(doc),
+    pageOf: find,
     physical,
     all: log.map((l) => l.text).join(" "),
     fridge: () => physical(find("STICK THIS SHEET ON YOUR FRIDGE")),
@@ -72,5 +76,40 @@ describe("1 · animals' names on every page that lists them", () => {
     expect(composition({ ...JANSEN_CHECK, adults: 1, children: 0, pets: ["dog", "cat"] }, [{ name: "Bram", species: "Dog" }, { name: "", species: "Cat" }])).toBe(
       "1 Adult · Dog (Bram) · Cat",
     );
+  });
+});
+
+describe("2 · Plan A and Plan B in two clearly bounded columns", () => {
+  const inside = (t: { x: number; y: number; width: number }, b: { x: number; y: number; w: number; h: number }) =>
+    t.x >= b.x && t.x + t.width <= b.x + b.w && t.y > b.y && t.y < b.y + b.h;
+
+  it.each(FIXTURE_CASES)("$name: each plan sits in its own framed box, side by side, of the same height", ({ fixture, market }) => {
+    const r = render(fixtureInput(fixture, market));
+    const page = r.pageOf("03 PLAN A, PLAN B & CRISIS PROTOCOLS");
+    const titleA = r.log.find((l) => l.page === page && l.text === "PLAN A · STAY HOME")!;
+    const titleB = r.log.find((l) => l.page === page && l.text === "PLAN B · LEAVE")!;
+    const boxes = r.shapes.filter((s) => s.page === page && s.kind === "box");
+    const boxA = boxes.find((b) => inside(titleA, b))!;
+    const boxB = boxes.find((b) => inside(titleB, b))!;
+    expect(boxA, "box around Plan A").toBeDefined();
+    expect(boxB, "box around Plan B").toBeDefined();
+    expect(boxA).not.toBe(boxB);
+    // Side by side, a clear gap between them, the same top and the same height.
+    expect(boxB.x).toBeGreaterThanOrEqual(boxA.x + boxA.w + 4);
+    expect(boxB.y).toBeCloseTo(boxA.y, 3);
+    expect(boxB.h).toBeCloseTo(boxA.h, 3);
+    // Every field label of each plan is inside its own box.
+    for (const label of ["MEETING POINT IF WE ARE APART"]) expect(inside(r.log.find((l) => l.page === page && l.text === label)!, boxA), label).toBe(true);
+    for (const label of ["MEETING POINT OUTSIDE THE AREA", "DESTINATION", "ROUTE OUT OF THE AREA"])
+      expect(inside(r.log.find((l) => l.page === page && l.text === label)!, boxB), label).toBe(true);
+  });
+
+  it.each(FIXTURE_CASES)("$name: a vertical divider runs between FIRST 5 MINUTES and the neighbours", ({ fixture, market }) => {
+    const r = render(fixtureInput(fixture, market));
+    const page = r.pageOf("03 PLAN A, PLAN B & CRISIS PROTOCOLS");
+    const first = r.log.find((l) => l.page === page && l.text === "FIRST 5 MINUTES")!;
+    const nb = r.log.find((l) => l.page === page && /^NEIGHBOU?RS$/.test(l.text))!;
+    const divider = r.shapes.find((s) => s.page === page && s.kind === "vline" && s.x > first.x + first.width && s.x < nb.x && s.y <= first.y && s.y + s.h > first.y + 30);
+    expect(divider).toBeDefined();
   });
 });

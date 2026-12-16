@@ -79,9 +79,20 @@ export const lh = (size: number) => size * 0.3528 * 1.32;
 
 // Every string drawn, by page, so tests can read the text back (the
 // embedded fonts write glyph ids, not plain strings, into the PDF).
-const LOG = new WeakMap<jsPDF, { page: number; text: string; size: number }[]>();
+export interface LoggedText {
+  page: number;
+  text: string;
+  size: number;
+  /** Where it was drawn (mm): the anchor x as given (see `align`) and the baseline. */
+  x: number;
+  y: number;
+  align?: "left" | "right" | "center";
+  /** The drawn width in mm, for tests that check text stays inside a frame. */
+  width: number;
+}
+const LOG = new WeakMap<jsPDF, LoggedText[]>();
 
-export function textLog(doc: jsPDF): { page: number; text: string; size: number }[] {
+export function textLog(doc: jsPDF): LoggedText[] {
   return LOG.get(doc) ?? [];
 }
 
@@ -100,7 +111,11 @@ export function text(doc: jsPDF, value: string | string[], x: number, y: number,
   doc.text(value, x, y, { align: o.align, charSpace: o.charSpace, lineHeightFactor: 1.32, angle: o.angle });
   const log = LOG.get(doc) ?? [];
   const page = doc.getCurrentPageInfo().pageNumber;
-  for (const line of Array.isArray(value) ? value : [value]) log.push({ page, text: line, size: o.size ?? 9 });
+  const lines = Array.isArray(value) ? value : [value];
+  lines.forEach((line, i) => {
+    const width = o.angle ? 0 : doc.getTextWidth(line) + Math.max(0, line.length - 1) * (o.charSpace ?? 0);
+    log.push({ page, text: line, size: o.size ?? 9, x, y: y + i * lh(o.size ?? 9), align: o.align, width });
+  });
   LOG.set(doc, log);
 }
 
@@ -154,7 +169,30 @@ export function band(doc: jsPDF, x: number, y: number, w: number, h: number) {
   doc.rect(x, y, w, h, "F");
 }
 
+// Frames, dividers and cut lines, by page, so tests can check the layout (feedback 2026-12-16).
+export type Shape = { page: number; kind: "box" | "vline" | "cut"; x: number; y: number; w: number; h: number };
+const SHAPE_LOG = new WeakMap<jsPDF, Shape[]>();
+
+export function shapeLog(doc: jsPDF): Shape[] {
+  return SHAPE_LOG.get(doc) ?? [];
+}
+
+function logShape(doc: jsPDF, shape: Omit<Shape, "page">) {
+  const shapes = SHAPE_LOG.get(doc) ?? [];
+  shapes.push({ page: doc.getCurrentPageInfo().pageNumber, ...shape });
+  SHAPE_LOG.set(doc, shapes);
+}
+
+/** A vertical divider between two columns. */
+export function vrule(doc: jsPDF, x: number, y1: number, y2: number, kind: "strong" | "hair" = "hair") {
+  logShape(doc, { kind: "vline", x, y: y1, w: 0, h: y2 - y1 });
+  draw(doc, kind === "strong" ? COLOR.ink : COLOR.hair);
+  doc.setLineWidth(kind === "strong" ? STROKE.strong : STROKE.hair);
+  doc.line(x, y1, x, y2);
+}
+
 export function frameBox(doc: jsPDF, x: number, y: number, w: number, h: number, kind: "strong" | "hair" = "hair") {
+  logShape(doc, { kind: "box", x, y, w, h });
   draw(doc, kind === "strong" ? COLOR.ink : COLOR.hair);
   doc.setLineWidth(kind === "strong" ? STROKE.strong : STROKE.hair);
   doc.rect(x, y, w, h, "S");
@@ -169,6 +207,7 @@ export function checkbox(doc: jsPDF, x: number, baseline: number, size = 3) {
 
 /** A cut line; `heavy` is the thick frame of the door sign. */
 export function dashedBox(doc: jsPDF, x: number, y: number, w: number, h: number, heavy = false) {
+  logShape(doc, { kind: "cut", x, y, w, h });
   draw(doc, heavy ? COLOR.ink : COLOR.ink2);
   doc.setLineWidth(heavy ? 0.9 : 0.2);
   doc.setLineDashPattern(heavy ? [3.2, 2] : [1.6, 1.2], 0);
