@@ -80,7 +80,7 @@ export const fridgeSheet: Guide = {
         {
           kind: "example",
           pages: [7],
-          caption: "Page 7 of a filled-in Red Folder: the fridge sheet, printed twice so one copy can go with whoever leaves with the children.",
+          caption: "The fridge sheet of a filled-in Red Folder: the fridge sheet, printed twice so one copy can go with whoever leaves with the children.",
         },
         {
           kind: "p",
@@ -145,8 +145,8 @@ export const fridgeSheet: Guide = {
     },
   ],
   cta: {
-    title: "Or fill it in once and get all 8 pages",
-    text: "Type your household's details once and print the fridge sheet, 3 ICE cards and the 6-page Red Folder, all filled in. Your answers stay on this device.",
+    title: "Or fill it in once for the whole household",
+    text: "Type your household's details once and print the fridge sheet, an ICE card for each person and the rest of the Red Folder, all filled in. Your answers stay on this device.",
     label: "Fill in my fridge sheet",
   },
 };

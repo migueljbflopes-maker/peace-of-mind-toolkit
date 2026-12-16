@@ -125,7 +125,7 @@ export const kitNetherlands: Guide = {
         {
           kind: "example",
           pages: [4],
-          caption: "Page 4 of a filled-in Red Folder: the supply list for the Jansens, a family of four in Eindhoven, in litres.",
+          caption: "The supply list of a filled-in Red Folder: the supply list for the Jansens, a family of four in Eindhoven, in litres.",
         },
         {
           kind: "p",
@@ -136,7 +136,7 @@ export const kitNetherlands: Guide = {
   ],
   cta: {
     title: "This list, sized for your household",
-    text: "Answer six questions and get the water and supplies for your household in litres, then fill in the plan, contacts and medication on 8 printable pages.",
+    text: "Answer eight questions and get the water and supplies for your household in litres, then fill in the plan, contacts and medication in a printable folder sized to your household.",
     label: "Size the list for my household",
   },
 };

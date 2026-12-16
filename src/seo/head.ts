@@ -38,7 +38,7 @@ export interface Head {
 
 export const DEFAULT_TITLE = "The Red Folder: your household's emergency plan, on paper | am-i-ready.com";
 export const DEFAULT_DESCRIPTION =
-  "Answer a few questions and print an 8-page emergency pack for your household: contacts, medication, meeting points and a 72-hour supply list. Works offline. Your answers stay on this device.";
+  "Answer a few questions and print an emergency folder sized to your household: contacts, medication, meeting points and a 72-hour supply list. Works offline. Your answers stay on this device.";
 
 const OG_IMAGE = { width: "1200", height: "628" };
 

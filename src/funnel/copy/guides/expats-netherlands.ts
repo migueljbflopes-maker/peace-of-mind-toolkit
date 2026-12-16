@@ -167,14 +167,14 @@ export const expatsNetherlands: Guide = {
         {
           kind: "example",
           pages: [2],
-          caption: "Page 2 of a filled-in Red Folder: contacts, the out-of-area contact and the national numbers, for the Jansens in Eindhoven.",
+          caption: "The contacts section of a filled-in Red Folder: contacts, the out-of-area contact and the national numbers, for the Jansens in Eindhoven.",
         },
       ],
     },
   ],
   cta: {
     title: "Write it down once, for your household",
-    text: "Answer six questions, then fill in your contacts, meeting points, medication and documents on 8 printable pages in English. Your answers stay on this device.",
+    text: "Answer eight questions, then fill in your contacts, meeting points, medication and documents in a printable folder in English, sized to your household. Your answers stay on this device.",
     label: "Start my household's plan",
   },
 };

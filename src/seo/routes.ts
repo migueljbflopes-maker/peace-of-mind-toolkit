@@ -65,7 +65,7 @@ export const SEO_ROUTES: SeoRoute[] = [
     market: "nl",
     title: "Household emergency plan for the Netherlands, on paper",
     description:
-      "Answer six questions, then fill in an 8-page printable emergency pack: contacts, medication, meeting points and a 72-hour supply list in litres. Works offline. Your answers stay on this device.",
+      "Answer eight questions, then fill in a printable emergency folder sized to your household: contacts, medication, meeting points and a 72-hour supply list in litres. Works offline.",
     hreflangGroup: "landing",
     schema: ["website", "faq"],
     sitemap: { priority: 1, changefreq: "weekly" },

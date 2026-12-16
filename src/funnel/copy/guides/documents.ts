@@ -128,7 +128,7 @@ export const documents: Guide = {
         {
           kind: "example",
           pages: [5],
-          caption: "Page 5 of a filled-in Red Folder: where the originals are, which copies are in the folder, and what is listed instead.",
+          caption: "The documents section of a filled-in Red Folder: where the originals are, which copies are in the folder, and what is listed instead.",
         },
         {
           kind: "p",

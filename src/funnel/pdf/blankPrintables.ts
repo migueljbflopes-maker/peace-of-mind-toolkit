@@ -151,7 +151,7 @@ export function buildBlankFridgeSheet(o: BlankOptions): jsPDF {
   y = blockHead(doc, f, y + 2, "For whoever is stepping in", "Routines, bedtimes, medication times");
   for (let ny = y + 6; ny <= f.bottom - 2; ny += 7) penLine(doc, f.x, ny, w);
 
-  footer(doc, f, o, "Free blank sheet, filled in on ______________. Check it once a year and whenever a dose or a number changes. To fill it in on screen for the whole household and print an 8-page folder, start at:");
+  footer(doc, f, o, "Free blank sheet, filled in on ______________. Check it once a year and whenever a dose or a number changes. To fill it in on screen for the whole household and print a folder sized to it, start at:");
   return doc;
 }
 
@@ -219,6 +219,6 @@ export function buildBlankIceCards(o: BlankOptions): jsPDF {
     if (y > f.bottom) break;
   }
 
-  footer(doc, f, o, "Free blank cards. A phone's lock-screen medical ID helps too, but paper still works when the phone is flat or broken. To fill in cards for the whole household on screen and print an 8-page folder, start at:");
+  footer(doc, f, o, "Free blank cards. A phone's lock-screen medical ID helps too, but paper still works when the phone is flat or broken. To fill in a card for each person on screen and print a folder sized to your household, start at:");
   return doc;
 }
