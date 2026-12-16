@@ -183,6 +183,8 @@ test.describe("signing in", () => {
       const attempts = await watchForOtherSite(page);
 
       await page.goto(`/login?return_url=${address}`);
+      // The sign-in screen loads as its own chunk: check its links once it is there.
+      await expect(page.getByRole("tab", { name: "Password" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Back to where I was" })).toHaveCount(0);
       await expectStillOnSite(page, appOrigin);
 
@@ -231,6 +233,7 @@ test.describe("signing in", () => {
   }) => {
     const user = await createUser();
     await page.goto(`/login?return_url=${encodeURIComponent("/login?return_url=/login?return_url=/premium/vault")}`);
+    await expect(page.getByRole("tab", { name: "Password" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Back to where I was" })).toHaveCount(0);
 
     await signInWithPasswordHere(page, user);

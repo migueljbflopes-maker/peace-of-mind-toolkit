@@ -32,6 +32,10 @@ vi.mock("@/components/Navbar", () => ({ default: () => null }));
 import SuccessPage, { UnlockPage } from "./SuccessPage";
 
 function renderAt(url: string) {
+  // As in a browser, the address bar shows the page: code outside React
+  // (analytics, getMarket) reads window.location, and "/" is always the
+  // Netherlands since SEO_MASTERPLAN S1.2.
+  window.history.replaceState(null, "", url);
   return render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>

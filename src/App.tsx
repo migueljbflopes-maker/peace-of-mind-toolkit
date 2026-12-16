@@ -1,19 +1,20 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LocaleProvider } from "@/i18n";
-import { AuthProvider } from "@/contexts/AuthContext";
-import { EntitlementsProvider } from "@/contexts/EntitlementsContext";
-import { VaultKeyProvider } from "@/contexts/VaultKeyContext";
-import { MasterKeyGate } from "@/components/security/MasterKeyGate";
 import { lazy, Suspense } from "react";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import { ConsentBanner } from "@/analytics/ConsentBanner";
 import { DossierTheme } from "@/funnel/DossierTheme";
 import ScrollToTop from "./components/ScrollToTop";
 import { FLAGS, FORCED_LOCALE } from "@/config/flags";
+import { SeoHead } from "@/seo/SeoHead";
+
+// The account screens' providers and gate load with the first account screen,
+// not with the landing (SEO_MASTERPLAN S1.10).
+const AccountLayout = lazy(() => import("./AccountLayout"));
+const MasterKeyGate = lazy(() => import("@/components/security/MasterKeyGate").then((m) => ({ default: m.MasterKeyGate })));
 
 // Eagerly loaded: the landing pages. Everything else loads on demand, so
 // the landing's first download stays small (C15, Lighthouse mobile >= 80).
@@ -63,10 +64,6 @@ const AdminFeatures = lazy(() => import("./pages/admin/Features"));
 const AdminEmails = lazy(() => import("./pages/admin/Emails"));
 const AdminPrompts = lazy(() => import("./pages/admin/Prompts"));
 
-// DEV-only: Lazy load AuthDebugPanel
-const AuthDebugPanel = import.meta.env.DEV 
-  ? lazy(() => import("./components/AuthDebugPanel"))
-  : null;
 
 /**
  * A route of a module switched off in src/config/flags.ts answers with the
@@ -82,15 +79,6 @@ function PageTracker({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000,
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
 
 // Suspense fallback for lazy routes
 function LazyFallback() {
@@ -102,36 +90,39 @@ function LazyFallback() {
 }
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <LocaleProvider forceLocale={FORCED_LOCALE}>
-      <AuthProvider>
-        <EntitlementsProvider>
-          <VaultKeyProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <ConsentBanner />
-              <BrowserRouter>
-                <PageTracker>
-                <DossierTheme />
-                <ScrollToTop />
-                <Suspense fallback={<LazyFallback />}>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/uk" element={<Index />} />
-                <Route path="/us" element={<Index />} />
+  <LocaleProvider forceLocale={FORCED_LOCALE}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <ConsentBanner />
+      <BrowserRouter>
+        <PageTracker>
+          <SeoHead />
+          <DossierTheme />
+          <ScrollToTop />
+          <Suspense fallback={<LazyFallback />}>
+            <Routes>
+              {/* Public pages and the funnel: no account code. */}
+              <Route path="/" element={<Index />} />
+              <Route path="/uk" element={<Index />} />
+              <Route path="/us" element={<Index />} />
+              <Route path={START_PATH} element={<StartPage />} />
+              <Route path={RESULT_PATH} element={<ResultPage />} />
+              <Route path={FOLDER_PATH} element={<FolderPage />} />
+              <Route path={PREVIEW_PATH} element={<PreviewPage />} />
+              <Route path={SUCCESS_PATH} element={<SuccessPage />} />
+              <Route path={UNLOCK_PATH} element={<UnlockPage />} />
+              <Route path={CONTINUITY_PATH} element={<ContinuityPage />} />
+              <Route path={WAITLIST_PATH} element={<WaitlistPage />} />
+              <Route path={KIT_NL_PATH} element={<KitNlPage />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+
+              {/* Account screens and legacy tools, inside the auth providers. */}
+              <Route element={<AccountLayout />}>
                 <Route path="/pricing" element={<Pricing />} />
                 <Route path="/library" element={<Library />} />
                 <Route path="/tips" element={<Tips />} />
-                <Route path={START_PATH} element={<StartPage />} />
-                <Route path={RESULT_PATH} element={<ResultPage />} />
-                <Route path={FOLDER_PATH} element={<FolderPage />} />
-                <Route path={PREVIEW_PATH} element={<PreviewPage />} />
-                <Route path={SUCCESS_PATH} element={<SuccessPage />} />
-                <Route path={UNLOCK_PATH} element={<UnlockPage />} />
-                <Route path={CONTINUITY_PATH} element={<ContinuityPage />} />
-                <Route path={WAITLIST_PATH} element={<WaitlistPage />} />
-                <Route path={KIT_NL_PATH} element={<KitNlPage />} />
                 <Route path="/tools/risk" element={<RiskCalculator />} />
                 <Route path="/tools/supplies" element={<SuppliesPlanner />} />
                 <Route path="/login" element={<Auth />} />
@@ -152,31 +143,20 @@ const App = () => (
                 <Route path="/riskfunnel" element={<RiskFunnel />} />
                 <Route path="/purchase-success" element={<PurchaseSuccess />} />
                 <Route path="/claim" element={<Claim />} />
-                <Route path="/privacy" element={<Privacy />} />
-                <Route path="/terms" element={<Terms />} />
                 <Route path="/admin" element={<AdminIndex />} />
                 <Route path="/admin/users" element={<AdminUsers />} />
                 <Route path="/admin/analytics" element={<AdminAnalytics />} />
                 <Route path="/admin/features" element={<AdminFeatures />} />
                 <Route path="/admin/emails" element={<AdminEmails />} />
                 <Route path="/admin/prompts" element={<AdminPrompts />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-              </Suspense>
-              {/* DEV-only: Auth debug panel */}
-              {import.meta.env.DEV && AuthDebugPanel && (
-                <Suspense fallback={null}>
-                  <AuthDebugPanel />
-                </Suspense>
-              )}
-                </PageTracker>
-              </BrowserRouter>
-            </TooltipProvider>
-          </VaultKeyProvider>
-        </EntitlementsProvider>
-      </AuthProvider>
-    </LocaleProvider>
-  </QueryClientProvider>
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </PageTracker>
+      </BrowserRouter>
+    </TooltipProvider>
+  </LocaleProvider>
 );
 
 export default App;
