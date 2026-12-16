@@ -2,7 +2,7 @@
  * The decisions of verify-purchase, without Deno, Stripe or Supabase, so
  * Vitest tests them (docs/BOARD_DECISIONS.md 3.5).
  */
-import { CHECKOUT_SESSION_ID, FUNNEL, UNLOCK_TOKEN, isEmail, marketOf, type MarketId } from "../_shared/redFolder.ts";
+import { CHECKOUT_SESSION_ID, UNLOCK_TOKEN } from "../_shared/redFolder.ts";
 
 export type VerifyRequest = { kind: "session"; sessionId: string } | { kind: "token"; token: string } | { kind: "invalid" };
 
@@ -14,40 +14,5 @@ export function parseVerifyRequest(body: unknown): VerifyRequest {
   return { kind: "invalid" };
 }
 
-export interface PaidSession {
-  email: string;
-  market: MarketId;
-  paidAt: Date;
-  amount: number;
-  currency: string;
-}
-
-/**
- * A Checkout Session that unlocks the Red Folder: ours (funnel metadata),
- * paid, with an email. Anything else unlocks nothing.
- */
-export function paidRedFolderSession(session: {
-  metadata?: Record<string, string> | null;
-  payment_status?: string;
-  status?: string | null;
-  customer_details?: { email?: string | null } | null;
-  amount_total?: number | null;
-  currency?: string | null;
-  created?: number;
-}): PaidSession | null {
-  if (session.metadata?.funnel !== FUNNEL) return null;
-  if (session.payment_status !== "paid" || session.status !== "complete") return null;
-  const email = session.customer_details?.email?.trim() ?? "";
-  if (!isEmail(email)) return null;
-  return {
-    email,
-    market: marketOf(session.metadata?.market),
-    paidAt: new Date((session.created ?? Math.floor(Date.now() / 1000)) * 1000),
-    amount: session.amount_total ?? 0,
-    currency: session.currency ?? "eur",
-  };
-}
-
-export function unlockUrl(appUrl: string, token: string, market: MarketId): string {
-  return `${appUrl.replace(/\/+$/, "")}/unlock?token=${token}&m=${market}`;
-}
+// Shared with red-folder-webhook since the receipt can also go out from there.
+export { paidRedFolderSession, unlockUrl, type PaidSession } from "../_shared/fulfillRedFolder.ts";

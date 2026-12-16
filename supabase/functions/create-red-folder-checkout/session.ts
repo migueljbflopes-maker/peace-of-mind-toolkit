@@ -25,6 +25,11 @@ export function checkoutSessionParams({ priceId, appUrl, market }: SessionConfig
     success_url: `${base}/success?session_id={CHECKOUT_SESSION_ID}&m=${market}`,
     cancel_url: `${base}/preview?checkout=cancelled&m=${market}`,
     locale: "en" as const,
+    // Stripe Tax (owner decision 2026-12-16). The three Prices are
+    // tax-inclusive, so the total charged stays the price shown and
+    // priceMatches() still holds; Stripe works out the VAT inside it. It is
+    // collected only where the account has an active tax registration.
+    automatic_tax: { enabled: true },
     // The legacy stripe-webhook ignores sessions carrying this (owner rule, 3.5).
     metadata,
     payment_intent_data: { metadata },

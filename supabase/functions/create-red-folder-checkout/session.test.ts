@@ -20,6 +20,10 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
     expect(params.payment_intent_data.metadata).toEqual({ funnel: FUNNEL, market: "uk" });
   });
 
+  it("lets Stripe Tax work out the VAT inside the tax-inclusive price", () => {
+    expect(params.automatic_tax).toEqual({ enabled: true });
+  });
+
   it("sends Stripe no customer data", () => {
     expect(params).not.toHaveProperty("customer_email");
     expect(params).not.toHaveProperty("customer");

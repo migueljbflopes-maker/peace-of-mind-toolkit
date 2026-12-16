@@ -14,7 +14,7 @@
  * Welcome emails are deduplicated via the emails_sent table.
  *
  * Red Folder purchases (metadata.funnel = "red_folder_v1_1") are answered
- * 200 and left alone: verify-purchase handles them (BOARD_DECISIONS 3.5).
+ * 200 and left alone: verify-purchase and red-folder-webhook handle them (BOARD_DECISIONS 3.5).
  */
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
@@ -92,7 +92,7 @@ serve(async (req) => {
 
     // ============= Red Folder isolation (BOARD_DECISIONS 3.5) =============
     // A Red Folder purchase (metadata.funnel = "red_folder_v1_1") is handled
-    // only by verify-purchase: no account, no entitlement, no email here.
+    // only by verify-purchase and red-folder-webhook: no account, no entitlement, no email here.
     if (await isRedFolderEvent(event, async (id) => (await stripe.paymentIntents.retrieve(id)).metadata ?? null)) {
       logStep("Red Folder event, ignored by the legacy webhook", { type: event.type, id: event.id });
       return new Response(

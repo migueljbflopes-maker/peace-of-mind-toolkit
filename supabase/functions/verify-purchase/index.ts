@@ -14,11 +14,15 @@
  * never the email. `receiptSent` is true only once Resend accepted the
  * receipt, so /success claims an email only then.
  * The unlock is decided here, never from a query parameter alone.
+ * red-folder-webhook delivers the same purchase when the buyer never reaches
+ * /success; both go through _shared/fulfillRedFolder.ts, so one row and one
+ * receipt per session whichever runs first.
  */
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
-import { DEFAULT_FROM, newUnlockToken, purchaseEmail, sendWithResend } from "../_shared/redFolder.ts";
-import { paidRedFolderSession, parseVerifyRequest, unlockUrl } from "./purchase.ts";
+import { DEFAULT_FROM, newUnlockToken, sendWithResend } from "../_shared/redFolder.ts";
+import { fulfillRedFolder, supabasePurchaseStore } from "../_shared/fulfillRedFolder.ts";
+import { paidRedFolderSession, parseVerifyRequest } from "./purchase.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -57,49 +61,16 @@ Deno.serve(async (req) => {
     const paid = paidRedFolderSession(await stripe.checkout.sessions.retrieve(request.sessionId));
     if (!paid) return json(NOT_UNLOCKED, 402);
 
-    // One row per session, whoever gets here first.
-    await db.from("purchases").upsert(
-      {
-        email: paid.email,
-        stripe_session_id: request.sessionId,
-        paid_at: paid.paidAt.toISOString(),
-        unlock_token: newUnlockToken(),
-        market: paid.market,
-      },
-      { onConflict: "stripe_session_id", ignoreDuplicates: true },
-    );
-    const { data: row, error } = await db
-      .from("purchases")
-      .select("id, unlock_token, market, receipt_sent_at")
-      .eq("stripe_session_id", request.sessionId)
-      .single();
-    if (error || !row) throw new Error("purchase not stored");
+    const resendKey = Deno.env.get("RESEND_API_KEY");
+    const from = Deno.env.get("RESEND_FROM") ?? DEFAULT_FROM;
+    const delivery = await fulfillRedFolder(supabasePurchaseStore(db), request.sessionId, paid, {
+      appUrl,
+      newUnlockToken,
+      sendEmail: resendKey ? (to, email) => sendWithResend(fetch, resendKey, { from, to, email }) : null,
+      log: (message) => console.error(`[verify-purchase] ${message}`),
+    });
 
-    let receiptSent = !!row.receipt_sent_at;
-    if (!row.receipt_sent_at) {
-      // Claim the send first, so two tabs never send two receipts.
-      const { data: claimed } = await db
-        .from("purchases")
-        .update({ receipt_sent_at: new Date().toISOString() })
-        .eq("id", row.id)
-        .is("receipt_sent_at", null)
-        .select("id");
-      const resendKey = Deno.env.get("RESEND_API_KEY");
-      if (claimed?.length && resendKey) {
-        const email = purchaseEmail({ ...paid, unlockUrl: unlockUrl(appUrl, row.unlock_token, row.market) });
-        const sent = await sendWithResend(fetch, resendKey, { from: Deno.env.get("RESEND_FROM") ?? DEFAULT_FROM, to: paid.email, email });
-        receiptSent = sent;
-        if (!sent) {
-          console.error("[verify-purchase] receipt not accepted by Resend");
-          await db.from("purchases").update({ receipt_sent_at: null }).eq("id", row.id);
-        }
-      } else if (claimed?.length) {
-        console.error("[verify-purchase] RESEND_API_KEY missing: receipt not sent");
-        await db.from("purchases").update({ receipt_sent_at: null }).eq("id", row.id);
-      }
-    }
-
-    return json({ ok: true, purchaseId: row.id, market: row.market, unlockToken: row.unlock_token, receiptSent }, 200);
+    return json({ ok: true, ...delivery }, 200);
   } catch (error) {
     if ((error as { code?: string } | null)?.code === "resource_missing") return json(NOT_UNLOCKED, 404);
     console.error("[verify-purchase] error", error instanceof Error ? error.message : "unknown");

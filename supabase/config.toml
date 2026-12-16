@@ -66,5 +66,11 @@ verify_jwt = false
 
 # Public: emails the generic supply list, one per address a day. See the
 # header of supabase/functions/send-supply-list/index.ts.
+# Public: Stripe calls it; every request must carry a valid Stripe signature
+# (STRIPE_RED_FOLDER_WEBHOOK_SECRET). See the header of
+# supabase/functions/red-folder-webhook/index.ts.
+[functions.red-folder-webhook]
+verify_jwt = false
+
 [functions.send-supply-list]
 verify_jwt = false
