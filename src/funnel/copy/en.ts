@@ -127,7 +127,7 @@ export const PREVIEW = {
     "I want my Red Folder PDF delivered immediately, and I understand that I lose my 14-day right of withdrawal once it is unlocked for download.",
   consentRequired: "Tick the box above to continue to payment.",
   support:
-    "If the PDF won't download or print properly, email welcome@am-i-ready.com and we fix it or refund you.",
+    "If the PDF won't download or print properly, email welcome@am-i-ready.com and we'll fix it or refund you.",
   termsLink: "Terms",
   paymentNote: "Payment by Stripe. The PDF is made on this device after payment; your answers are never sent to us.",
   closed: "Payment is not open yet. Your folder stays saved on this device until it is.",
@@ -343,7 +343,7 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
     },
     {
       q: "What if the PDF doesn't work or won't print?",
-      a: "Email welcome@am-i-ready.com. We fix it, or refund you.",
+      a: "Email welcome@am-i-ready.com and we'll fix it or refund you.",
     },
     ...(market.prioritySupport
       ? [

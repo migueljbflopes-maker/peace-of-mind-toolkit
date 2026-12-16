@@ -88,7 +88,7 @@ test("EU digital content: the payment page opens only after the immediate-delive
   const box = page.getByRole("checkbox", { name: /delivered immediately/ });
   await expect(box).not.toBeChecked();
   await expect(page.getByText(/lose my 14-day right of withdrawal once it is unlocked for download/)).toBeVisible();
-  await expect(page.getByText("email welcome@am-i-ready.com and we fix it or refund you", { exact: false })).toBeVisible();
+  await expect(page.getByText("email welcome@am-i-ready.com and we'll fix it or refund you", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
   await expect(box).toBeFocused();
@@ -107,4 +107,25 @@ test("without a folder, /preview sends the visitor to the builder", async ({ pag
   await withAnswers(page, null);
   await page.goto("/preview");
   await expect(page).toHaveURL(/\/folder$/);
+});
+
+test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-content clause and the not-advice note", async ({ page }) => {
+  await page.goto("/terms#digital-content");
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Terms of sale");
+  await expect(page.locator("#digital-content")).toBeInViewport();
+  const text = await main.innerText();
+  for (const line of [
+    "operated by Shire NL B.V., a company registered in the Netherlands",
+    "printable PDF of 8 pages",
+    "They are never uploaded to us",
+    "you lose your 14-day right of withdrawal once the PDF is unlocked for download",
+    "We will fix it or refund you.",
+    "It is not medical, legal or financial advice, and it is not an official emergency service",
+  ]) {
+    expect(text, line).toContain(line);
+  }
+  expect(text).toContain("welcome@am-i-ready.com");
+  expect(text).not.toMatch(/premium|vault|panic|subscription plan|dead man|cloud backup|your account|sign in|support@|no questions/i);
+  expect(text).not.toMatch(/[€£$]\s?\d/);
 });

@@ -129,7 +129,7 @@ export function purchaseEmail(p: { amount: number; currency: string; paidAt: Dat
   ];
   const privacy =
     "For your privacy, your answers stay on the device where you filled them in. Open this link on that device to download your PDF; on a new device you fill the folder in again.";
-  const support = `Problem downloading or printing? Email ${SUPPORT_EMAIL} and we fix it, or refund you.`;
+  const support = `Problem downloading or printing? Email ${SUPPORT_EMAIL} and we'll fix it or refund you.`;
 
   const text = [
     "AM-I-READY.COM · THE RED FOLDER",
@@ -198,7 +198,7 @@ export function purchaseEmail(p: { amount: number; currency: string; paidAt: Dat
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1px solid ${rule};">${steps}</table>
 </td></tr>
 <tr><td style="padding:32px 32px 28px 32px;">
-<p style="margin:0;${font}font-size:13px;line-height:20px;color:${ink};">Problem downloading or printing? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:${ink};">${SUPPORT_EMAIL}</a> and we fix it, or refund you.</p>
+<p style="margin:0;${font}font-size:13px;line-height:20px;color:${ink};">Problem downloading or printing? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:${ink};">${SUPPORT_EMAIL}</a> and we'll fix it or refund you.</p>
 <p style="margin:12px 0 0 0;${font}font-size:11px;line-height:17px;color:${muted};">${escape(CONSENT_CONFIRMATION)}</p>
 <p style="margin:12px 0 0 0;${mono}font-size:11px;line-height:17px;color:${muted};">${escape(SELLER)} · am-i-ready.com</p>
 </td></tr>

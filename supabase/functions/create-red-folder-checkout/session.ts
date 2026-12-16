@@ -23,7 +23,7 @@ export interface SessionConfig {
  * 14-day withdrawal right (Consumer Rights Directive art. 16(m)).
  */
 export const CONSENT_NOTICE =
-  "You asked for your Red Folder PDF to be delivered immediately, and acknowledged that the 14-day right of withdrawal ends once it is unlocked for download. If the PDF won't download or print, email welcome@am-i-ready.com and we fix it or refund you.";
+  "You asked for your Red Folder PDF to be delivered immediately, and acknowledged that the 14-day right of withdrawal ends once it is unlocked for download. If the PDF won't download or print, email welcome@am-i-ready.com and we'll fix it or refund you.";
 
 /** Whether the request body carries the ticked consent box. */
 export function consentOf(body: unknown): boolean {
