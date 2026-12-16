@@ -121,3 +121,27 @@ test("with no network after a first visit, the builder opens, saves and survives
   await expect(offline.getByRole("group", { name: "Person 1" }).getByLabel("Full name")).toHaveValue("Anna Jansen");
   expect(errors).toEqual([]);
 });
+
+test("Red Folder v2 optional blocks: support needs, pets and neighbours, kept on this device only", async ({ page }) => {
+  await page.addInitScript((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify({ ...CHECK, pets: ["dog"] }));
+  const traffic = recordTraffic(page);
+  await page.goto("/folder");
+
+  const person = page.getByRole("group", { name: "Person 1" });
+  await person.getByRole("checkbox", { name: "Mobility" }).click();
+  await expect(person.getByRole("checkbox", { name: "Mobility" })).toHaveAttribute("aria-checked", "true");
+  const pets = page.getByRole("group", { name: "Your pets (optional)" });
+  await expect(pets.getByText("Optional. Stays on this device.", { exact: false })).toBeVisible();
+  await expect(pets.getByLabel("Animal 1")).toHaveValue("Dog");
+  await pets.getByLabel("Name 1").fill("Bram");
+  await nextSection(page).click();
+
+  const neighbours = page.getByRole("group", { name: "Neighbours (optional)" });
+  await neighbours.getByLabel("Who we check on 1: name").fill("Ingrid de Vries");
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("amiready.funnel.folder.v1") ?? "null"));
+  expect(stored.people[0].needs).toEqual(["mobility"]);
+  expect(stored.pets).toEqual([{ name: "Bram", species: "Dog" }]);
+  expect(stored.neighbours.weCheckOn[0].name).toBe("Ingrid de Vries");
+  for (const t of traffic) expect(t).not.toMatch(/Bram|Ingrid|mobility/);
+});

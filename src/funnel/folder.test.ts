@@ -25,6 +25,22 @@ describe("Red Folder model (BOARD_DECISIONS 3.3)", () => {
     expect(parseFolder(JSON.parse(JSON.stringify(folder)))).toEqual(folder);
   });
 
+  it("Red Folder v2: keeps the optional support needs, pets and neighbours, and cleans them", () => {
+    const folder = emptyFolder(1);
+    folder.people[0].needs = ["mobility", "vision"];
+    folder.pets = [{ name: "Bram", species: "Dog" }];
+    folder.neighbours.weCheckOn[0] = { name: "Ingrid", phone: "06 1234 5601", relation: "" };
+    expect(parseFolder(JSON.parse(JSON.stringify(folder)))).toEqual(folder);
+    const dirty = parseFolder({ people: [{ needs: ["mobility", "telepathy", 3] }], pets: "dog", neighbours: { weCheckOn: "x" } })!;
+    expect(dirty.people[0].needs).toEqual(["mobility"]);
+    expect(dirty.pets).toEqual([]);
+    expect(dirty.neighbours.weCheckOn).toEqual([{ name: "", phone: "", relation: "" }, { name: "", phone: "", relation: "" }]);
+    // A folder saved before v2 reads back with the new fields empty.
+    const old = parseFolder({ people: [{ name: "Anna" }] })!;
+    expect(old.people[0].needs).toEqual([]);
+    expect(old.pets).toEqual([]);
+  });
+
   it("cleans stored data: unknown keys dropped, bad values emptied, text capped", () => {
     const parsed = parseFolder({
       people: [{ name: "x".repeat(MAX_TEXT + 50), dateOfBirth: "yesterday", bloodType: "Z", ssn: "123" }],

@@ -1,4 +1,4 @@
-import { emptyFolder, type Folder } from "../../folder";
+import { emptyFolder, emptyNeighbours, type Folder } from "../../folder";
 import type { HouseholdCheck } from "../../householdCheck";
 
 /**
@@ -43,6 +43,7 @@ const B: V2Fixture = {
       stay: { meetingPoint: "Home. If the street is closed: the playground on the Parkweg", notes: "" },
       leave: { meetingPoint: "Car park of the Jaarbeurs, P3", destination: "Anke, Tuinstraat 3, Leeuwarden", notes: "" },
     },
+    pets: [{ name: "Moos", species: "Dog" }],
   },
 };
 
@@ -53,6 +54,7 @@ const C: V2Fixture = {
     ...emptyFolder(1),
     people: [{ name: "Ruth Meijer", dateOfBirth: "1949-02-20", allergies: "Penicillin", medication: "Apixaban 5 mg, morning and evening", bloodType: "A-", needs: ["mobility"] }],
     outOfAreaContact: { name: "Peter Meijer", phone: "06 1234 5621", relation: "Son, lives in Maastricht" },
+    pets: [{ name: "Pluis", species: "Cat" }],
   },
 };
 
@@ -91,6 +93,17 @@ const D: V2Fixture = {
       gas: "Next to the meter in the hall cupboard. Lever across the pipe = closed",
       fuseBox: "Meter cupboard by the front door. Main switch top left",
       notes: "Spare key with Kees at number 110",
+    },
+    pets: [],
+    neighbours: {
+      weCheckOn: [
+        { name: "Mevrouw Bos", phone: "06 1234 5633", relation: "" },
+        { name: "Familie Peters", phone: "06 1234 5634", relation: "" },
+      ],
+      checkOnUs: [
+        { name: "Kees Smit", phone: "06 1234 5631", relation: "" },
+        { name: "Anouk Smit", phone: "06 1234 5635", relation: "" },
+      ],
     },
   },
 };

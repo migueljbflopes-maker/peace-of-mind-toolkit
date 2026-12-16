@@ -50,4 +50,9 @@ export const JANSEN_FOLDER: Folder = {
     fuseBox: "Meter cupboard by the front door. Main switch on the left",
     notes: "Spare key with Ingrid at number 12. Dog Bram: food in the garage, vet 040 765 4321",
   },
+  pets: [{ name: "Bram", species: "Dog" }],
+  neighbours: {
+    weCheckOn: [{ name: "Ingrid de Vries", phone: "06 1234 5601", relation: "" }, { name: "", phone: "", relation: "" }],
+    checkOnUs: [{ name: "Ingrid de Vries", phone: "06 1234 5601", relation: "" }, { name: "", phone: "", relation: "" }],
+  },
 };

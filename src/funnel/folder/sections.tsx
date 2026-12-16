@@ -3,23 +3,38 @@ import { Button } from "@/components/ui/button";
 import {
   BLOOD_TYPES,
   MAX_PEOPLE,
+  MAX_PETS,
+  NEEDS,
   emptyPerson,
   type BloodType,
   type Contact,
   type Folder,
+  type Need,
+  type PetEntry,
 } from "../folder";
+import type { HouseholdCheck } from "../householdCheck";
 import { Field } from "./Field";
 import { FOLDER } from "../copy/en";
 import { useMarket } from "../markets";
-import { ChoiceCard, LocalOnlyBadge } from "../check/controls";
+import { ChoiceCard, ChoiceGroup, LocalOnlyBadge } from "../check/controls";
 
 export interface SectionProps {
   folder: Folder;
   onChange: (folder: Folder) => void;
+  /** The household check, for the optional blocks that only apply to some households (pets). */
+  check: HouseholdCheck;
+}
+
+const SPECIES: Record<string, string> = { dog: "Dog", cat: "Cat", other: "" };
+
+/** One row per animal: the stored ones, or one empty row per species named on /start. */
+function petRows(folder: Folder, check: HouseholdCheck): PetEntry[] {
+  if (folder.pets.length) return folder.pets;
+  return check.pets.filter((p) => p !== "none").map((p) => ({ name: "", species: SPECIES[p] ?? "" }));
 }
 
 /** Section 1: the people in the household. */
-export function PeopleSection({ folder, onChange }: SectionProps) {
+export function PeopleSection({ folder, onChange, check }: SectionProps) {
   const market = useMarket();
   const setPerson = (index: number, patch: Partial<Folder["people"][number]>) =>
     onChange({ ...folder, people: folder.people.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
@@ -64,6 +79,22 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
             placeholder="e.g. Metformin 500 mg, twice a day"
           />
           <BloodTypeSelect value={person.bloodType} onChange={(bloodType) => setPerson(i, { bloodType })} />
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium text-ink">{FOLDER.needsLabel}</p>
+            <ChoiceGroup
+              label={`${FOLDER.needsLabel}, person ${i + 1}`}
+              multi
+              columns={3}
+              options={FOLDER.needsOptions}
+              selected={person.needs}
+              onToggle={(value) => {
+                const need = value as Need;
+                if (!NEEDS.includes(need)) return;
+                setPerson(i, { needs: person.needs.includes(need) ? person.needs.filter((n) => n !== need) : [...person.needs, need] });
+              }}
+            />
+            <p className="text-xs text-ink-muted">Printed for responders on page 1 and the fridge sheet.</p>
+          </div>
         </fieldset>
       ))}
       {folder.people.length < MAX_PEOPLE && (
@@ -72,7 +103,31 @@ export function PeopleSection({ folder, onChange }: SectionProps) {
           Add a person
         </Button>
       )}
+      {check.pets.some((p) => p !== "none") && <PetsBlock folder={folder} onChange={onChange} check={check} />}
     </div>
+  );
+}
+
+function PetsBlock({ folder, onChange, check }: SectionProps) {
+  const rows = petRows(folder, check);
+  const setRow = (index: number, patch: Partial<PetEntry>) => onChange({ ...folder, pets: rows.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
+  return (
+    <fieldset className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={FOLDER.petsTitle}>
+      <legend className="px-1 font-semibold text-ink">{FOLDER.petsTitle}</legend>
+      <p className="text-xs text-ink-muted">{FOLDER.optionalNote}</p>
+      {rows.map((pet, i) => (
+        <div key={i} className="grid grid-cols-2 gap-3">
+          <Field label={`${FOLDER.petName} ${i + 1}`} value={pet.name} onChange={(name) => setRow(i, { name })} />
+          <Field label={`${FOLDER.petSpecies} ${i + 1}`} value={pet.species} onChange={(species) => setRow(i, { species })} placeholder="e.g. dog, cat, rabbit" />
+        </div>
+      ))}
+      {rows.length < MAX_PETS && (
+        <Button type="button" variant="outline" className="h-11" onClick={() => onChange({ ...folder, pets: [...rows, { name: "", species: "" }] })}>
+          <Plus className="h-4 w-4 mr-1" />
+          {FOLDER.addPet}
+        </Button>
+      )}
+    </fieldset>
   );
 }
 
@@ -126,7 +181,30 @@ export function ContactsSection({ folder, onChange }: SectionProps) {
       <p className="text-xs text-ink-muted">
         Someone outside your region. When local lines are busy, everyone calls this person to pass messages.
       </p>
+      <NeighboursBlock folder={folder} onChange={onChange} />
     </div>
+  );
+}
+
+function NeighboursBlock({ folder, onChange }: Pick<SectionProps, "folder" | "onChange">) {
+  const set = (key: "weCheckOn" | "checkOnUs", index: number, patch: Partial<Contact>) => {
+    const pair = [...folder.neighbours[key]] as [Contact, Contact];
+    pair[index] = { ...pair[index], ...patch };
+    onChange({ ...folder, neighbours: { ...folder.neighbours, [key]: pair } });
+  };
+  return (
+    <fieldset className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={FOLDER.neighboursTitle}>
+      <legend className="px-1 font-semibold text-ink">{FOLDER.neighboursTitle}</legend>
+      <p className="text-xs text-ink-muted">{FOLDER.optionalNote}</p>
+      {(["weCheckOn", "checkOnUs"] as const).map((key) =>
+        folder.neighbours[key].map((n, i) => (
+          <div key={`${key}-${i}`} className="grid grid-cols-2 gap-3">
+            <Field label={`${key === "weCheckOn" ? FOLDER.weCheckOn(i + 1) : FOLDER.checkOnUs(i + 1)}: name`} value={n.name} onChange={(name) => set(key, i, { name })} />
+            <Field label="Phone" type="tel" value={n.phone} onChange={(phone) => set(key, i, { phone })} />
+          </div>
+        )),
+      )}
+    </fieldset>
   );
 }
 

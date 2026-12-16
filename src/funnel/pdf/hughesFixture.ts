@@ -1,4 +1,4 @@
-import type { Folder } from "../folder";
+import { emptyNeighbours, type Folder } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 
 /**
@@ -49,4 +49,6 @@ export const HUGHES_FOLDER: Folder = {
     fuseBox: "Consumer unit in the under-stairs cupboard. Main switch on the left",
     notes: "Dog Biscuit: food in the utility room, vet 0113 496 0855. Boiler reset button under the front panel",
   },
+  pets: [],
+  neighbours: emptyNeighbours(),
 };

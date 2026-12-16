@@ -108,7 +108,22 @@ export const FOLDER = {
   notSaved: "This browser would not save your answers. Keep this page open until you download the PDF.",
   addressLabel: "Home address (optional)",
   addressHint: (market: Market) =>
-    `Printed on page 1, for whoever calls ${market.emergencyNumber} for you. Leave it empty to write it in by hand. Saved on this device only.`,
+    `Printed on the cover and the fridge sheet, for whoever calls ${market.emergencyNumber} for you. Leave it empty to write it in by hand. Saved on this device only.`,
+  /** Red Folder v2: the promise repeated on every optional block (spec, P1 rules). */
+  optionalNote: "Optional. Stays on this device. Leave anything blank and write it by hand after printing.",
+  needsLabel: "Needs help in an emergency (optional)",
+  needsOptions: [
+    { value: "mobility", label: "Mobility" },
+    { value: "hearing", label: "Hearing" },
+    { value: "vision", label: "Sight" },
+  ],
+  petsTitle: "Your pets (optional)",
+  petName: "Name",
+  petSpecies: "Animal",
+  addPet: "Add a pet",
+  neighboursTitle: "Neighbours (optional)",
+  weCheckOn: (n: number) => `Who we check on ${n}`,
+  checkOnUs: (n: number) => `Who checks on us ${n}`,
 };
 
 export const PREVIEW = {

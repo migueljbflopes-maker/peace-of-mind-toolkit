@@ -50,6 +50,7 @@ export default function FolderPage() {
   const navigate = useNavigate();
   const [folder, setFolder] = useState<Folder>(initialFolder);
   const [index, setIndex] = useState(initialSection);
+  const [check] = useState(() => loadCheck());
   const [saved, setSaved] = useState<boolean | null>(null);
 
   useEffect(() => setSaved(saveFolder(folder)), [folder]);
@@ -86,7 +87,7 @@ export default function FolderPage() {
         </div>
 
         <section className="mb-3">
-          <View folder={folder} onChange={setFolder} />
+          <View folder={folder} onChange={setFolder} check={check} />
         </section>
 
         <button
