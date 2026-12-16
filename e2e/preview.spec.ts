@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import { JANSEN_CHECK, JANSEN_FOLDER } from "../src/funnel/pdf/jansenFixture";
 
 // Conversion sprint C9 (docs/BOARD_DECISIONS.md 3.4), value showcase of
 // 2026-12-16: every page of the visitor's own PDF, painted on this device with
@@ -151,4 +152,25 @@ test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-conte
   expect(text).toContain("welcome@am-i-ready.com");
   expect(text).not.toMatch(/premium|vault|panic|subscription plan|dead man|cloud backup|your account|sign in|support@|no questions/i);
   expect(text).not.toMatch(/[€£$]\s?\d/);
+});
+
+test.describe("on a 375 px phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("the page viewer fits the screen: no sideways scroll", async ({ page }) => {
+  // A full household: the longest page titles and buy-box lines.
+  await page.addInitScript(
+    ([check, folder]) => {
+      localStorage.setItem("amiready.funnel.check.v1", check);
+      localStorage.setItem("amiready.funnel.folder.v1", folder);
+    },
+    [JSON.stringify(JANSEN_CHECK), JSON.stringify(JANSEN_FOLDER)] as const,
+  );
+  await page.goto("/preview");
+  await expect(page.getByTestId("showcase-page").locator("canvas")).toBeVisible();
+  await expect(page.getByRole("list", { name: "What your PDF includes" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Every page of your Red Folder" })).toBeVisible();
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])).toEqual([375, 375]);
+  await expect(page.getByTestId("showcase-page")).toBeInViewport();
+});
 });

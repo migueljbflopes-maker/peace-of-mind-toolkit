@@ -130,7 +130,7 @@ export default function PreviewPage({
           <Heading market={market} />
         </div>
 
-        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left: every real page of their folder, watermarked. */}
           <div className="min-w-0 lg:col-span-7">
             {showcaseFailed ? (
