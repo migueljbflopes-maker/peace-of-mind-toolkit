@@ -24,17 +24,34 @@ test("/start on a desktop: the live panel recalculates water and meals as the st
   await expect(panel(page)).toContainText("Household4 people");
   await expect(panel(page)).toContainText("Drinking water, 3 days36 L");
   await expect(panel(page)).toContainText("Meals, 3 days36");
-  await expect(panel(page).getByRole("listitem")).toHaveCount(8);
+  // Value showcase: what the answers have added, each line printed by the PDF (unlocks.test.ts).
+  await expect(panel(page).getByRole("list", { name: "Built from your answers" }).getByRole("listitem")).toHaveText([
+    "Calculated: 36 L water · 36 meals · €200 cash",
+    "Dutch & English responder sheet and door sign",
+    "Children: school pick-up & school-bag ICE cards",
+  ]);
 });
 
-test("/start on a phone: one live line instead of the panel", async ({ page }) => {
+test("/start on a phone: one live line naming the latest unlock; a tap shows them all, and Continue stays on screen", async ({ page }) => {
   await page.goto("/start");
   await next(page).click();
+  await expect(page.getByText("Live: 18 L · 18 meals · Saved locally")).toBeVisible();
   await next(page).click();
+  const bar = page.getByTestId("live-bar");
+  const height = (await bar.boundingBox())!.height;
   await page.getByRole("button", { name: "More children" }).click();
-  await page.getByRole("button", { name: "More children" }).click();
-  await expect(page.getByText("Live: 36 L · Red Folder · Saved locally")).toBeVisible();
+  await expect(page.getByText("Live: + Children section · Saved locally")).toBeVisible();
+  // The line changes its words, never its size.
+  expect((await bar.boundingBox())!.height).toBe(height);
   await expect(panel(page)).toBeHidden();
+
+  await bar.locator("summary").click();
+  await expect(bar.getByRole("list", { name: "Built from your answers" }).getByRole("listitem")).toHaveText([
+    "Calculated: 27 L water · 27 meals · €170 cash",
+    "Dutch & English responder sheet and door sign",
+    "Children: school pick-up & school-bag ICE cards",
+  ]);
+  await expect(next(page)).toBeInViewport();
 });
 
 test("/folder: the live panel shows what is typed, and the badge says it stays on the device", async ({ page }) => {
@@ -43,6 +60,9 @@ test("/folder: the live panel shows what is typed, and the badge says it stays o
   await page.goto("/folder");
   await expect(page.getByRole("main").getByText("Stored only on this device · none of it is sent")).toBeVisible();
   await expect(panel(page)).toContainText("3 of 8 sections with your answers");
+  // The real page total, counted on this device by the PDF code once the page is idle.
+  await expect(panel(page).getByTestId("live-pages")).toHaveText(/^1\d tailored pages ready$/);
+  await expect(panel(page).getByRole("list", { name: "Built from your answers" })).toContainText("Gas leak & shut-off steps");
   const anna = page.getByRole("group", { name: "Person 1" });
   await anna.getByLabel("Full name").fill("Anna Jansen");
   await anna.getByLabel("Allergies").fill("Penicillin");
@@ -55,12 +75,12 @@ test("/folder: the live panel shows what is typed, and the badge says it stays o
   await expect(panel(page)).toContainText("+31 6 1234 5678");
 });
 
-test("/folder on a phone: one live line with the pages ready", async ({ page }) => {
+test("/folder on a phone: one live line with the real page total and the sections ready", async ({ page }) => {
   await page.addInitScript((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify(CHECK));
   await page.goto("/folder");
-  await expect(page.getByText("Live: 3/8 sections · Saved locally")).toBeVisible();
+  await expect(page.getByText(/^Live: 1\d pages · 3\/8 sections · Saved locally$/)).toBeVisible();
   await page.getByRole("group", { name: "Person 1" }).getByLabel("Full name").fill("Anna Jansen");
-  await expect(page.getByText("Live: 4/8 sections · Saved locally")).toBeVisible();
+  await expect(page.getByText(/^Live: 1\d pages · 4\/8 sections · Saved locally$/)).toBeVisible();
 });
 
 async function recordEvents(page: Page) {

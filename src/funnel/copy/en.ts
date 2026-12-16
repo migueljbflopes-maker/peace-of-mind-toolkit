@@ -52,6 +52,21 @@ export const LIVE = {
   notSaved: "Not saved",
 };
 
+/** What the answers have added to the Red Folder so far (src/funnel/live/unlocks.ts). */
+export const UNLOCKS = {
+  title: "Built from your answers",
+  calculated: (water: string, meals: number, cash: number | null) => `Calculated: ${water} water · ${meals} meals${cash === null ? "" : ` · €${cash} cash`}`,
+  calculatedShort: (water: string, meals: number) => `${water} · ${meals} meals`,
+  bilingual: { text: "+ Dutch & English responder sheet and door sign", short: "+ Dutch & English sheets" },
+  children: { text: "+ Children: school pick-up & school-bag ICE cards", short: "+ Children section" },
+  pets: { text: "+ Pet section & fridge quick card", short: "+ Pet section" },
+  apartment: { text: "+ Apartment steps: stay high, skip the lift", short: "+ Apartment steps" },
+  gas: { text: "+ Gas leak & shut-off steps", short: "+ Gas shut-off steps" },
+  pages: (n: number) => `${n} tailored pages ready`,
+  pagesShort: (n: number) => `${n} pages`,
+  more: "See everything added so far",
+};
+
 /** Accessible names of the /start controls. */
 export const CHECK_CONTROLS = {
   fewer: (what: string) => `Fewer ${what}`,

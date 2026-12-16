@@ -1,14 +1,14 @@
-import type { ReactNode } from "react";
-import { Check, Circle, Lock } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown, Lock, Plus } from "lucide-react";
 import { householdCapabilities } from "../capabilities";
-import { cn } from "@/lib/utils";
 import { RED_FOLDER_CONTENTS } from "@/config/redFolder";
 import type { Market } from "../markets";
 import type { HouseholdCheck } from "../householdCheck";
 import type { Folder } from "../folder";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, waterTotal } from "../supplyList";
 import { filledPages } from "../preview/IceCard";
-import { LIVE } from "../copy/en";
+import { LIVE, UNLOCKS } from "../copy/en";
+import { unlocks, type Unlock } from "./unlocks";
 
 /**
  * "Your Red Folder — Live" (C15e): beside /start and /folder on wide
@@ -43,41 +43,70 @@ function Row({ label, value }: { label: string; value: string }) {
 
 type PageStatus = "filled" | "auto" | "open";
 
-function PageList({ status }: { status: PageStatus[] }) {
+/** What the answers have added so far, each line something the PDF prints (unlocks.ts). */
+function UnlockList({ items, pages }: { items: Unlock[]; pages?: number | null }) {
   return (
     <div>
-      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{LIVE.pagesTitle}</p>
-      <ol className="mt-2">
-        {RED_FOLDER_CONTENTS.map((page, i) => {
-          const s = status[i];
-          const label = s === "filled" ? LIVE.statusFilled : s === "auto" ? LIVE.statusAuto : LIVE.statusOpen;
-          return (
-            <li key={page} className="flex items-center gap-3 py-1.5 text-sm">
-              <span className="w-5 font-mono text-[12px] tabular-nums text-ink-muted">{String(i + 1).padStart(2, "0")}</span>
-              <span className={cn("flex-1", s === "open" ? "text-ink-muted" : "text-ink")}>{page}</span>
-              <span className="sr-only">{label}</span>
-              {s === "open" ? (
-                <Circle aria-hidden className="h-3.5 w-3.5 text-ink-muted/50" strokeWidth={1.75} />
+      <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">{UNLOCKS.title}</p>
+      {pages ? <p className="mt-2 text-sm font-semibold text-ink" data-testid="live-pages">{UNLOCKS.pages(pages)}</p> : null}
+      <ul className="mt-2" aria-label={UNLOCKS.title}>
+        {items.length ? (
+          items.map((u) => (
+            <li key={u.id} className="flex items-start gap-2.5 border-b border-rule py-2 text-sm leading-5 text-ink last:border-b-0">
+              {u.id === "calculated" ? (
+                <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
               ) : (
-                <Check aria-hidden className="h-4 w-4 text-ink" strokeWidth={1.75} />
+                <Plus aria-hidden className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
               )}
+              <span>{u.text.replace(/^\+ /, "")}</span>
             </li>
-          );
-        })}
-      </ol>
+          ))
+        ) : (
+          <li className="py-2 text-sm text-ink-muted">{LIVE.notYet}</li>
+        )}
+      </ul>
     </div>
   );
 }
 
-/** Phones: one quiet line, so the keyboard keeps the screen. */
-export function LiveBar({ parts }: { parts: string[] }) {
+/** The unlock that appeared last, so the phone's bar can name it. Before any change: the last in the list. */
+function useLatest(items: Unlock[]): Unlock | undefined {
+  const seen = useRef<Set<string> | null>(null);
+  const [latest, setLatest] = useState<string | undefined>(() => items[items.length - 1]?.id);
+  const key = items.map((u) => u.id).join(",");
+  useEffect(() => {
+    const ids = items.map((u) => u.id);
+    if (seen.current) {
+      const added = ids.find((id) => !seen.current!.has(id));
+      if (added) setLatest(added);
+    }
+    seen.current = new Set(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return items.find((u) => u.id === latest) ?? items[items.length - 1];
+}
+
+/**
+ * Phones: one quiet line of fixed height, so the keyboard keeps the screen
+ * and the layout never jumps. A tap opens everything added so far.
+ */
+export function LiveBar({ parts, items, pages, latestFirst = false }: { parts: string[]; items: Unlock[]; pages?: number | null; latestFirst?: boolean }) {
+  const latest = useLatest(items);
+  const line = latestFirst ? [latest?.short ?? LIVE.notYet, ...parts] : parts;
   return (
-    <p className="mb-4 flex items-center gap-2 overflow-hidden whitespace-nowrap rounded-[4px] border border-rule bg-paper-raised px-3 py-2 font-mono text-[12px] tabular-nums text-ink-muted lg:hidden">
-      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
-      <span className="min-w-0 truncate">
-        {LIVE.barLabel}: {parts.join(" · ")}
-      </span>
-    </p>
+    <details className="group mb-4 rounded-[4px] border border-rule bg-paper-raised lg:hidden" data-testid="live-bar">
+      <summary className="flex h-9 cursor-pointer list-none items-center gap-2 px-3 font-mono text-[12px] tabular-nums text-ink-muted [&::-webkit-details-marker]:hidden">
+        <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
+        <span className="min-w-0 flex-1 truncate whitespace-nowrap">
+          {LIVE.barLabel}: {line.join(" · ")}
+        </span>
+        <ChevronDown aria-hidden className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180" strokeWidth={1.75} />
+        <span className="sr-only">{UNLOCKS.more}</span>
+      </summary>
+      <div className="border-t border-rule px-3 pb-3 pt-2">
+        <UnlockList items={items} pages={pages} />
+      </div>
+    </details>
   );
 }
 
@@ -92,9 +121,9 @@ export function checkFigures(check: HouseholdCheck, market: Market) {
   };
 }
 
-export function checkBarParts(check: HouseholdCheck, market: Market, saved = true): string[] {
-  const f = checkFigures(check, market);
-  return [f.people > 0 ? f.water : LIVE.notYet, LIVE.kit, saved ? LIVE.savedLocally : LIVE.notSaved];
+/** After the latest unlock, on the phone's bar. */
+export function checkBarParts(saved = true): string[] {
+  return [saved ? LIVE.savedLocally : LIVE.notSaved];
 }
 
 export function CheckLivePanel({ check, market }: { check: HouseholdCheck; market: Market }) {
@@ -112,7 +141,7 @@ export function CheckLivePanel({ check, market }: { check: HouseholdCheck; marke
         </dl>
         <p className="mt-2 text-xs text-ink-muted">{LIVE.fromAnswers}</p>
       </div>
-      <PageList status={RED_FOLDER_CONTENTS.map(() => "auto" as const)} />
+      <UnlockList items={unlocks(check, market)} />
     </Panel>
   );
 }
@@ -125,9 +154,9 @@ export function folderStatus(folder: Folder): PageStatus[] {
   return filledPages(folder).map((filled, i) => (AUTO_PAGES.has(i) ? "auto" : filled ? "filled" : "open"));
 }
 
-export function folderBarParts(folder: Folder, saved = true): string[] {
+export function folderBarParts(folder: Folder, saved = true, pages: number | null = null): string[] {
   const ready = folderStatus(folder).filter((s) => s !== "open").length;
-  return [LIVE.bar(ready, RED_FOLDER_CONTENTS.length), saved ? LIVE.savedLocally : LIVE.notSaved];
+  return [...(pages ? [UNLOCKS.pagesShort(pages)] : []), LIVE.bar(ready, RED_FOLDER_CONTENTS.length), saved ? LIVE.savedLocally : LIVE.notSaved];
 }
 
 function familyName(folder: Folder): string {
@@ -138,7 +167,7 @@ function familyName(folder: Folder): string {
   return surname && surnames.every((s) => s === surname) ? `The ${surname} household` : names.join(", ");
 }
 
-export function FolderLivePanel({ folder }: { folder: Folder }) {
+export function FolderLivePanel({ folder, check, market, pages = null }: { folder: Folder; check: HouseholdCheck; market: Market; pages?: number | null }) {
   const status = folderStatus(folder);
   const ready = status.filter((s) => s !== "open").length;
   const alerts = folder.people
@@ -198,7 +227,7 @@ export function FolderLivePanel({ folder }: { folder: Folder }) {
           <div className="h-full bg-ink transition-[width] duration-200" style={{ width: `${(ready / status.length) * 100}%` }} />
         </div>
       </div>
-      <PageList status={status} />
+      <UnlockList items={unlocks(check, market)} pages={pages} />
     </Panel>
   );
 }
