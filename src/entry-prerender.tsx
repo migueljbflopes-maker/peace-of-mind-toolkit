@@ -6,11 +6,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { FORCED_LOCALE } from "@/config/flags";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
-import KitNlPage from "./funnel/organic/KitNlPage";
+import GuidePage from "./funnel/organic/GuideLayout";
+import { GUIDES } from "./funnel/copy/guides";
 import ContinuityPage from "./funnel/organic/ContinuityPage";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
-import { CONTINUITY_PATH, KIT_NL_PATH } from "./funnel/paths";
+import { CONTINUITY_PATH } from "./funnel/paths";
 
 /**
  * Server-side render of the public pages, used only at build time by
@@ -34,7 +35,9 @@ export function render(path: string): string {
             <Route path="/" element={<Index />} />
             <Route path="/uk" element={<Index />} />
             <Route path="/us" element={<Index />} />
-            <Route path={KIT_NL_PATH} element={<KitNlPage />} />
+            {GUIDES.map((g) => (
+              <Route key={g.path} path={g.path} element={<GuidePage />} />
+            ))}
             <Route path={CONTINUITY_PATH} element={<ContinuityPage />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />

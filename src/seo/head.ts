@@ -1,5 +1,6 @@
 import { MARKETS } from "@/funnel/markets/registry";
-import { landingFaq, KIT_NL } from "@/funnel/copy/en";
+import { landingFaq } from "@/funnel/copy/en";
+import { guideMetaByPath } from "@/funnel/copy/guides/meta";
 import {
   ORIGIN,
   SEO_ROUTES,
@@ -61,6 +62,7 @@ function organization() {
 function jsonLdFor(route: SeoRoute): object {
   const graph: object[] = [organization()];
   const url = absoluteUrl(route.path);
+  const guide = route.guide ? guideMetaByPath(route.guide) : undefined;
   if (route.schema.includes("website")) {
     graph.push({
       "@type": "WebSite",
@@ -76,7 +78,7 @@ function jsonLdFor(route: SeoRoute): object {
       "@type": "FAQPage",
       "@id": `${url}#faq`,
       url,
-      mainEntity: landingFaq(MARKETS[route.market]).map(({ q, a }) => ({
+      mainEntity: (guide?.faq ?? landingFaq(MARKETS[route.market])).map(({ q, a }) => ({
         "@type": "Question",
         name: q,
         acceptedAnswer: { "@type": "Answer", text: a },
@@ -87,7 +89,7 @@ function jsonLdFor(route: SeoRoute): object {
     graph.push({
       "@type": "Article",
       "@id": `${url}#article`,
-      headline: route.path === "/72-hour-kit-netherlands-english" ? KIT_NL.h1 : route.title,
+      headline: guide?.h1 ?? route.title,
       description: route.description,
       url,
       mainEntityOfPage: url,
@@ -95,12 +97,12 @@ function jsonLdFor(route: SeoRoute): object {
       image: ogImageFor(route),
       author: { "@id": `${ORIGIN}/#organization` },
       publisher: { "@id": `${ORIGIN}/#organization` },
-      citation: MARKETS[route.market].sources.map((s) => s.href),
+      citation: (guide?.sources ?? MARKETS[route.market].sources).map((s) => s.href),
     });
     graph.push({
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: `${ORIGIN}/` },
+        { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl(MARKETS[route.market].landingPath) },
         { "@type": "ListItem", position: 2, name: route.breadcrumb ?? route.title, item: url },
       ],
     });

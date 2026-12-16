@@ -33,6 +33,18 @@ export const FUNNEL_EVENTS: readonly FunnelEvent[] = [
   "waitlist_join",
 ];
 
+/**
+ * Events outside the paid funnel (SEO_MASTERPLAN S2.11): the organic guides.
+ * Same rules as the funnel events: `market` is added, nothing else is
+ * personal. `slug` names the guide, never anything the reader typed.
+ */
+export interface OrganicEvents {
+  guide_cta_click: { slug: string };
+}
+
+export type TrackedEvents = FunnelEvents & OrganicEvents;
+export type TrackedEvent = keyof TrackedEvents;
+
 /** UTM parameters kept from the landing URL for the rest of the visit. */
 export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
 

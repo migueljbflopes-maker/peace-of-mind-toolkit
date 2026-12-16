@@ -311,7 +311,6 @@ export const LANDING = {
   ],
   sourceLabel: "Source",
   footerGuides: "Guides",
-  footerKitPage: "72-hour kit in the Netherlands (in English)",
   footerContinuity: "Keeping your folder current",
 };
 
@@ -384,21 +383,18 @@ export const CONTINUITY = {
   back: "Back",
 };
 
-/** /72-hour-kit-netherlands-english (BOARD_DECISIONS 3.7): one CTA, no affiliate links. */
-export const KIT_NL = {
-  eyebrow: "The Dutch 72-hour emergency kit, in English",
-  h1: "What goes in a 72-hour emergency kit in the Netherlands",
-  intro:
-    "The Dutch government asks every household to be able to manage on its own for 72 hours in an emergency: a long power cut, no mobile network, no tap water. This is its checklist, summarised in English.",
-  waterTitle: "Water",
-  waterText: (rule: string) => `The official advice: ${rule}, for 3 days.`,
-  foodTitle: "Food",
-  foodText: "Food that keeps and needs no cooking or fridge, enough for 3 days.",
-  kitTitle: "In the kit",
-  paperTitle: "The part you can't buy",
-  paperText:
-    "The list asks for copies of documents and a list of important phone numbers. Which numbers, which doses, where everyone meets: that part only you can write down.",
+/** The pillar guides' fixed words (S2.1); each guide's content is in copy/guides/. */
+export const GUIDE_UI = {
+  breadcrumb: "Breadcrumb",
+  home: "Home",
+  contents: "On this page",
+  faqTitle: "Questions",
   sourcesTitle: "Sources",
-  cta: "Get this list sized for your household",
-  ctaNote: "Free. Six questions, and your answers stay on this device.",
+  exampleLabel: (family: string) => `Example · the fictional ${family} family`,
+  examplePageAlt: (family: string, n: number) => `Page ${n} of the example Red Folder for the fictional ${family} family`,
+  printableA4: "Download A4 (PDF)",
+  printableLetter: "Download US Letter (PDF)",
+  checklistBox: "Have it?",
+  ctaNote: "Free to start. Your answers stay in your browser.",
+  guidesLine: "Guides",
 };
