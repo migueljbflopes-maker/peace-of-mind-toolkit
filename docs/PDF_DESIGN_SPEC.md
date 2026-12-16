@@ -55,17 +55,21 @@ market's `spelling`.
 |---|---|
 | Main ink | `#18181B` |
 | Secondary ink | `#52525B` |
-| "None" entries | `#71717A` |
+| "None" entries | `#52525B` (secondary ink) |
 | Structural rule | `#18181B`, 0.45 mm |
 | Hairline divider | `#D4D4D8`, 0.22 mm |
 | Header and band fill | `#F4F4F5` |
-| Signal red | `#B91C1C` |
+| Signal red | `#991B1B` (8.3:1 on white) |
 
 Signal red is surgical: the top bar (2.5 mm on page 1, 1 mm on pages 2–6),
 the section badges `01`–`06`, the emergency number, the left bar of a real
 allergy or medication alert, the top edge of the wallet cards. An allergy
-or medication of "None" / "None known" prints in `#71717A`, so a
-paramedic's eye goes straight to the entries that matter.
+or medication of "None" / "None known" prints in secondary ink without a
+bar, so a paramedic's eye goes straight to the entries that matter.
+
+Every text colour reaches 7:1 contrast on white (V2-1), white on the red
+bar too. Red never carries meaning alone: each alert bar has a printed
+"!" beside it, so a black-and-white print keeps the alerts.
 
 ## 4. Type
 
@@ -77,7 +81,24 @@ Name under the SIL OFL 1.1, so the subsets are renamed "Folder Sans" and
 
 Mono is used for every phone number, date, dose amount, litre or gallon
 figure and emergency number. Dates are ISO (`2026-12-15`), read the same
-in every market. Labels are spaced capitals, 6.4 pt SemiBold.
+in every market. Labels are spaced capitals, 8 pt SemiBold.
+
+### Print rules (V2-1)
+
+- Nothing is printed below 8 pt (`MIN_PT`), wallet cards and footer included.
+- Instructions (Start here, first 5 minutes, the scenario cards, the
+  "when to stay or leave" band, gas warning, siren and alert set-up) are
+  10 pt (`INSTRUCTION_PT`).
+- Lines to write on are at least 8 mm apart (`PEN_GAP`); the 54 × 85.6 mm
+  wallet cards are the only exception.
+- Left margin 20 mm, which leaves room for a 15 mm hole punch.
+- Wallet cards: exactly 54 × 85.6 mm, upright, with 3 mm crop marks 1 mm
+  outside each corner.
+- Form fields (AcroForm text fields) only over empty non-sensitive lines:
+  names, phones, contacts, meeting points, destination, routes, shut-off
+  locations, neighbours, plan notes (`FILLABLE_KINDS`). Never on
+  allergies, medication, conditions, documents, insurance or accounts.
+  `buildRedFolderPdf(input, { fillable: false })` turns them off.
 
 ## 5. Header and footer
 
@@ -118,6 +139,9 @@ in every market. Labels are spaced capitals, 6.4 pt SemiBold.
    up and switch off ventilation (WTW / extractor fans / HVAC by market) and
    follow NL-Alert / Emergency Alerts / Wireless Emergency Alerts; phone
    battery routine. Who does what, ways out of the area, notes (by hand).
+   Since V2-1 the section takes two pages: plans, when to use which, first
+   5 minutes and neighbours, who does what; then the scenario cards ("If
+   this happens") whole on the second page, with notes.
 4. **72-hour supply list.** Summary band: total water (litres or gallons,
    with the formula, "official rule"), total meals ("our estimate"),
    household and last kit check. Two-column checklist in five groups
@@ -135,8 +159,9 @@ in every market. Labels are spaced capitals, 6.4 pt SemiBold.
    three equal columns; the gas warning "Only shut off if you smell gas or
    are told to. Never turn it back on yourself." Ventilation and solar
    switch-off (by hand), house and pet notes. Phone emergency SOS for
-   iPhone and Android with tick boxes. Utility accounts (by hand). A
-   semi-annual review log with two slots.
+   iPhone and Android with tick boxes. Utility accounts (by hand). The
+   semi-annual review log (six rows, three years) closes Start here since
+   V2-1.
 7. **Bonus 1 · Fridge & babysitter 1-pager (EMT-ready).** Banner `PRINT
    TWICE — STICK THIS SHEET ON YOUR FRIDGE`, "For paramedics, babysitters,
    neighbours or family stepping in". Home address large (top left),
@@ -147,8 +172,8 @@ in every market. Labels are spaced capitals, 6.4 pt SemiBold.
    care, who picks up the kids, alarm code location (never the code).
    Pets & house quick card: animals, vet, food; water, gas, fuse box
    locations. Notes for whoever is stepping in.
-8. **Bonus 2 · Cut-out kit & evacuation sign.** Three upright 54 × 85.6 mm
-   ICE cards (out-of-area contact, meeting point, critical alerts,
+8. **Bonus 2 · Cut-out kit & evacuation sign.** Upright 54 × 85.6 mm
+   ICE cards with crop marks, one per person and at least three, (out-of-area contact, meeting point, critical alerts,
    emergency number, "Paramedic tip: tuck this directly behind your ID or
    driving licence"). Front-door evacuation notice in a heavy dashed frame:
    EVACUATED, all people out, all pets out, date / time, destination and

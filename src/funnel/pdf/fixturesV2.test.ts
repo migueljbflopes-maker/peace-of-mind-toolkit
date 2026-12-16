@@ -86,9 +86,16 @@ describe("P0 fixes (V1-2)", () => {
     expect(r.flat).toContain(market === "nl" ? "NL-Alert still arrives" : market === "uk" ? "Emergency Alerts still arrive" : "Wireless Emergency Alerts still arrive");
   });
 
-  it.each(FIXTURE_CASES.filter((c) => c.fixture.id !== "D"))("N-1 $name: no core section spills onto a continuation page", ({ fixture, market }) => {
+  // V2-1: with 10 pt instructions and 8 mm writing lines, 03 Plans takes two pages. Its second page is
+  // planned: it starts with the whole "If this happens" cards. No other core section continues.
+  it.each(FIXTURE_CASES.filter((c) => c.fixture.id !== "D"))("N-1 $name: no core section spills onto a continuation page, except 03's planned second page", ({ fixture, market }) => {
     const r = renderFixture(fixtureInput(fixture, market));
-    for (const n of bonusPages(r).core) expect(r.page(n), `page ${n}`).not.toContain("(CONTINUED)");
+    const continued = bonusPages(r).core.filter((n) => r.page(n).includes("(CONTINUED)"));
+    expect(continued).toHaveLength(1);
+    const page = r.log.filter((l) => l.page === continued[0]).map((l) => l.text);
+    expect(page.join(" ")).toContain("PLANS (CONTINUED)");
+    // First thing under the running header and its page label: the cards' title.
+    expect(page.find((t) => !t.startsWith("THE RED FOLDER") && !t.startsWith("PAGE "))).toBe("IF THIS HAPPENS");
   });
 
   it("the cut-out kit says school-bag cards only when there are children", () => {
@@ -100,11 +107,12 @@ describe("P0 fixes (V1-2)", () => {
 
 describe("v2 structure: cover, Start here, core, modules, bonus (V1-5)", () => {
   const EXPECTED: Record<string, { pages: number; modules: string | null }> = {
-    A: { pages: 10, modules: null },
-    B: { pages: 12, modules: "07 CHILDREN & PETS" },
-    C: { pages: 11, modules: "07 PETS & SUPPORT NEEDS" },
+    // V2-1: one page more each, 03 Plans' planned second page (larger type, 8 mm writing lines).
+    A: { pages: 11, modules: null },
+    B: { pages: 13, modules: "07 CHILDREN & PETS" },
+    C: { pages: 12, modules: "07 PETS & SUPPORT NEEDS" },
     // V1-6: five person cards with a medication table need three rows, so 01 continues.
-    D: { pages: 13, modules: "07 SUPPORT NEEDS" },
+    D: { pages: 14, modules: "07 SUPPORT NEEDS" },
   };
 
   it.each(FIXTURE_CASES)("$name: cover, then Start here, then only the modules that apply", ({ fixture, market }) => {
