@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import WizardProgress from "@/components/riskWizard/WizardProgress";
 import { HOUSEHOLD_STEPS, applyAnswer, isStepAnswered, type HouseholdCheck } from "../householdCheck";
 import { CheckStep, withShownDefault } from "../check/CheckStep";
-import { CheckLivePanel, LiveBar, checkBarParts } from "../live/LivePanel";
+import { CheckLivePanel, LiveBar } from "../live/LivePanel";
 import { unlocks } from "../live/unlocks";
 import { hasStoredCheck, loadCheck, saveCheck } from "../storage";
 import { RESULT_PATH } from "../paths";
@@ -64,7 +64,7 @@ export default function StartPage() {
       <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 px-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
       <main className="flex w-full max-w-2xl flex-1 flex-col pt-5 md:pt-8 lg:max-w-none">
         <InAppNotice />
-        <LiveBar parts={checkBarParts(saved)} items={unlocks(shown, market)} latestFirst />
+        <LiveBar parts={[]} saved={saved} items={unlocks(shown, market)} latestFirst />
         <div className="mb-6">
           <h1 className="font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink-muted">{START.title}</h1>
           <p className="mb-4 mt-1 text-sm text-ink-muted">{START.intro}</p>

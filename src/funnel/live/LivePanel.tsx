@@ -88,18 +88,33 @@ function useLatest(items: Unlock[]): Unlock | undefined {
 
 /**
  * Phones: one quiet line of fixed height, so the keyboard keeps the screen
- * and the layout never jumps. A tap opens everything added so far.
+ * and the layout never jumps. A tap opens everything added so far. Below
+ * 400 px the line drops its "Live:" label and says "Saved", so the page total
+ * and the saved state always fit whole on a 375 px screen.
  */
-export function LiveBar({ parts, items, pages, latestFirst = false }: { parts: string[]; items: Unlock[]; pages?: number | null; latestFirst?: boolean }) {
+export function LiveBar({
+  parts,
+  saved = true,
+  items,
+  pages,
+  latestFirst = false,
+}: {
+  parts: string[];
+  saved?: boolean;
+  items: Unlock[];
+  pages?: number | null;
+  latestFirst?: boolean;
+}) {
   const latest = useLatest(items);
   const line = latestFirst ? [latest?.short ?? LIVE.notYet, ...parts] : parts;
+  const full = `${LIVE.barLabel}: ${[...line, saved ? LIVE.savedLocally : LIVE.notSaved].join(" · ")}`;
+  const compact = [...line, saved ? LIVE.savedShort : LIVE.notSaved].join(" · ");
   return (
     <details className="group mb-4 rounded-[4px] border border-rule bg-paper-raised lg:hidden" data-testid="live-bar">
       <summary className="flex h-9 cursor-pointer list-none items-center gap-2 px-3 font-mono text-[12px] tabular-nums text-ink-muted [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-ink" />
-        <span className="min-w-0 flex-1 truncate whitespace-nowrap">
-          {LIVE.barLabel}: {line.join(" · ")}
-        </span>
+        <span className="hidden min-w-0 flex-1 truncate whitespace-nowrap min-[400px]:block">{full}</span>
+        <span className="min-w-0 flex-1 truncate whitespace-nowrap min-[400px]:hidden">{compact}</span>
         <ChevronDown aria-hidden className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180" strokeWidth={1.75} />
         <span className="sr-only">{UNLOCKS.more}</span>
       </summary>
@@ -119,11 +134,6 @@ export function checkFigures(check: HouseholdCheck, market: Market) {
     water: people > 0 ? `${waterTotal(people, market)} ${market.water.unit}` : LIVE.notYet,
     meals: people > 0 ? String(people * MEALS_PER_PERSON_PER_DAY * DAYS) : LIVE.notYet,
   };
-}
-
-/** After the latest unlock, on the phone's bar. */
-export function checkBarParts(saved = true): string[] {
-  return [saved ? LIVE.savedLocally : LIVE.notSaved];
 }
 
 export function CheckLivePanel({ check, market }: { check: HouseholdCheck; market: Market }) {
@@ -154,9 +164,9 @@ export function folderStatus(folder: Folder): PageStatus[] {
   return filledPages(folder).map((filled, i) => (AUTO_PAGES.has(i) ? "auto" : filled ? "filled" : "open"));
 }
 
-export function folderBarParts(folder: Folder, saved = true, pages: number | null = null): string[] {
+export function folderBarParts(folder: Folder, pages: number | null = null): string[] {
   const ready = folderStatus(folder).filter((s) => s !== "open").length;
-  return [...(pages ? [UNLOCKS.pagesShort(pages)] : []), LIVE.bar(ready, RED_FOLDER_CONTENTS.length), saved ? LIVE.savedLocally : LIVE.notSaved];
+  return [...(pages ? [UNLOCKS.pagesShort(pages)] : []), LIVE.bar(ready, RED_FOLDER_CONTENTS.length)];
 }
 
 function familyName(folder: Folder): string {

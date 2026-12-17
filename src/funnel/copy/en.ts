@@ -25,6 +25,8 @@ export const LIVE = {
   barLabel: "Live",
   kit: "Red Folder",
   savedLocally: "Saved locally",
+  /** The phone bar below 400 px. */
+  savedShort: "Saved",
   fromAnswers: "Calculated from your answers so far.",
   household: "Household",
   water: "Drinking water, 3 days",

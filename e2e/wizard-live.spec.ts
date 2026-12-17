@@ -125,3 +125,35 @@ test("?angle=blackout on /uk and ?angle=kit on /us change the hero; anything els
   await page.goto("/us?angle=gov");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your family's emergency plan, on paper, in 10 minutes.");
 });
+
+test.describe("the live bar on a 375 px phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  /** The bar's visible line is shown whole: nothing cut off, no sideways scroll. */
+  async function expectWhole(page: Page) {
+    const bar = page.getByTestId("live-bar");
+    const cut = await bar.locator("summary span:not(.sr-only)").evaluateAll((spans) =>
+      spans.filter((s) => s.getClientRects().length > 0 && s.scrollWidth > s.clientWidth + 0.5).map((s) => s.textContent),
+    );
+    expect(cut).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  }
+
+  test("/folder: the page total, the sections and the saved state fit on one line", async ({ page }) => {
+    await page.addInitScript((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify(CHECK));
+    await page.goto("/folder");
+    await expect(page.getByText(/^1\d pages · 3\/8 sections · Saved$/)).toBeVisible();
+    await expectWhole(page);
+  });
+
+  test("/start: the longest unlock and the saved state fit on one line", async ({ page }) => {
+    await page.goto("/start");
+    await next(page).click();
+    await expect(page.getByText("+ Dutch & English sheets · Saved", { exact: true }).or(page.getByText("18 L · 18 meals · Saved", { exact: true }))).toBeVisible();
+    await expectWhole(page);
+    await next(page).click();
+    await page.getByRole("button", { name: "More children" }).click();
+    await expect(page.getByText("+ Children section · Saved", { exact: true })).toBeVisible();
+    await expectWhole(page);
+  });
+});

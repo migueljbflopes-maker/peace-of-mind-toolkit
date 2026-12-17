@@ -87,7 +87,7 @@ export default function FolderPage() {
       <Navbar />
       <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 px-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
       <main className="flex w-full max-w-2xl flex-1 flex-col pt-5 md:pt-8 lg:max-w-none">
-        <LiveBar parts={folderBarParts(folder, saved !== false, pages)} items={unlocks(check, market)} pages={pages} />
+        <LiveBar parts={folderBarParts(folder, pages)} saved={saved !== false} items={unlocks(check, market)} pages={pages} />
         {paid && (
           <div className="mb-4">
             <PaidBanner editableUntil={paid.editableUntil} withButton />
