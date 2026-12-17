@@ -50,6 +50,13 @@ describe("Privacy policy v1.1", () => {
     expect(text).not.toMatch(/am-i-ready\.com is the data controller/);
   });
 
+  it("links Meta's own privacy policy where Meta is named as joint controller", () => {
+    page();
+    const link = screen.getByRole("link", { name: "Meta Privacy Policy" });
+    expect(link.getAttribute("href")).toBe("https://www.facebook.com/privacy/policy/");
+    expect(link.getAttribute("rel")).toContain("noopener");
+  });
+
   it("offers to withdraw ad-measurement consent only to a visitor who gave it", () => {
     page();
     expect(screen.queryByRole("button", { name: "Withdraw consent" })).toBeNull();

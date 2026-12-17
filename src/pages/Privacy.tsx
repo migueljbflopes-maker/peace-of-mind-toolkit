@@ -9,6 +9,8 @@ import { adsConsent, setAdsConsent } from "@/analytics/googleAds";
  * privacy and offline matches what the code does").
  */
 const CONTACT = "welcome@am-i-ready.com";
+/** Meta's own policy, linked where Meta is named as joint controller (Meta Business Tools Terms). */
+export const META_PRIVACY_POLICY = "https://www.facebook.com/privacy/policy/";
 
 const h2 = "text-xl font-semibold text-ink md:text-2xl";
 const section = "border-t border-rule-strong pt-6";
@@ -189,7 +191,16 @@ export default function Privacy() {
               your email and country, each turned into a SHA-256 code before it leaves our server. Such a code cannot be
               turned back into your email, but Meta can match it to an account that has the same email, which is its purpose. Meta uses this to tell us which ads lead to sales; for that
               collection and transfer Meta and Shire NL B.V. are joint controllers, and Meta&apos;s own use is described in
-              its privacy policy. Your answers, your folder, its photos and your PDF are never part of it, and nothing is
+              the{" "}
+              <a
+                href={META_PRIVACY_POLICY}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-ink underline underline-offset-4"
+              >
+                Meta Privacy Policy
+              </a>
+              . Your answers, your folder, its photos and your PDF are never part of it, and nothing is
               sent to Meta from the household check or the builder pages.
             </p>
             <p className={p}>
