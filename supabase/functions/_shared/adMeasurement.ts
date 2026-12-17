@@ -142,7 +142,8 @@ function isIp(value: string): boolean {
 export function maskIp(ip: string | null | undefined): string | null {
   const value = ip?.trim() ?? "";
   if (isIpv4(value)) return value.split(".").slice(0, 3).concat("0").join(".");
-  if (!isIpv6(value) || value.startsWith("::")) return null;
+  // 6to4 (2002::/16) carries a whole IPv4 address in bits 16 to 48: dropped.
+  if (!isIpv6(value) || value.startsWith("::") || /^2002:/i.test(value)) return null;
   const [head] = value.split("::");
   const first = head.split(":").slice(0, 3);
   while (first.length < 3) first.push("0");

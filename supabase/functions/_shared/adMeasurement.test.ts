@@ -126,6 +126,7 @@ describe("request facts", () => {
     expect(maskIp("fe80::1%eth0")).toBeNull();
     expect(maskIp("1:2:3:4:5:6:7:8:9")).toBeNull();
     expect(maskIp("::1")).toBeNull();
+    expect(maskIp("2002:cb00:7105::1")).toBeNull();
     expect(maskIp(undefined)).toBeNull();
   });
 });
