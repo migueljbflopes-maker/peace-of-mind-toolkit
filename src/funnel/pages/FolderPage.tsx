@@ -15,6 +15,9 @@ import { FOLDER } from "../copy/en";
 import { activeEditAccess } from "../edit/editAccess";
 import { PaidBanner, RestoreBackup } from "../edit/EditControls";
 import { FolderLivePanel, LiveBar, folderBarParts } from "../live/LivePanel";
+import { unlocks } from "../live/unlocks";
+import { usePageCount } from "../live/usePageCount";
+import { useMarket } from "../markets";
 import {
   ContactsSection,
   DocumentsSection,
@@ -55,6 +58,9 @@ export default function FolderPage() {
   // ?edit=1 (from /success): back to the first section to correct anything.
   const [index, setIndex] = useState(() => (params.get("edit") === "1" ? 0 : initialSection()));
   const [check, setCheck] = useState(() => loadCheck());
+  const market = useMarket();
+  // The real page total, counted on this device once the first screen is up (value showcase).
+  const pages = usePageCount(folder, isCheckComplete(check) ? check : null, market);
   // Feedback 2026-12-16: inside the 30 days after payment, edits download free.
   const [paid] = useState(() => activeEditAccess());
   const [saved, setSaved] = useState<boolean | null>(null);
@@ -81,7 +87,7 @@ export default function FolderPage() {
       <Navbar />
       <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 px-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
       <main className="flex w-full max-w-2xl flex-1 flex-col pt-5 md:pt-8 lg:max-w-none">
-        <LiveBar parts={folderBarParts(folder, saved !== false)} />
+        <LiveBar parts={folderBarParts(folder, pages)} saved={saved !== false} items={unlocks(check, market)} pages={pages} />
         {paid && (
           <div className="mb-4">
             <PaidBanner editableUntil={paid.editableUntil} withButton />
@@ -133,7 +139,7 @@ export default function FolderPage() {
         </div>
       </main>
       <div className="hidden pt-5 md:pt-8 lg:block">
-        <FolderLivePanel folder={folder} />
+        <FolderLivePanel folder={folder} check={check} market={market} pages={pages} />
       </div>
       </div>
     </div>

@@ -1,29 +1,28 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { Check, Lock, Minus, ShieldCheck } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { FLAGS } from "@/config/flags";
-import { mockupFor } from "@/components/RedFolderMockup";
 import { loadFolder } from "../folderStorage";
 import { loadCheck } from "../storage";
 import { isCheckComplete } from "../householdCheck";
 import { startCheckout, verifyPurchase } from "../leads";
 import { loadUnlock } from "../unlockStorage";
 import { DownloadPanel } from "../success/DownloadPanel";
-import { ALL_PAGE_TITLES } from "../pdf/content";
 import { PageOne } from "../preview/PageOne";
-import { IceCard, filledPages } from "../preview/IceCard";
+import { IceCard } from "../preview/IceCard";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { useMarket, type Market } from "../markets";
 import { PAPER_SHADOW } from "../landing/MockupStack";
-import { ALREADY_BOUGHT, EDIT, PREVIEW } from "../copy/en";
+import type { PagePlan } from "../pdf/redFolderPdf";
+import { ALREADY_BOUGHT, EDIT, INCLUDES, PREVIEW, SHOWCASE } from "../copy/en";
 import { activeEditAccess, saveEditAccess } from "../edit/editAccess";
 import { PaidBanner } from "../edit/EditControls";
 import { track } from "@/analytics/track";
-import { countRedFolderPages } from "../pdf/lazy";
 
-export const GUARANTEE = PREVIEW.guarantee;
+// The page viewer and the PDF code it shares: loaded only on /preview, never on the landing pages.
+const Showcase = lazy(() => import("../preview/Showcase"));
 
 type State = "idle" | "opening" | "failed";
 
@@ -65,24 +64,15 @@ export default function PreviewPage({
   // Bought already on this device: the server re-checks the stored token. Since the
   // feedback of 2026-12-16 only inside the 30-day window; `editableUntil` dates the banner.
   const [owned, setOwned] = useState<{ editableUntil?: string } | null>(null);
-  const mockup = mockupFor(market);
 
   const ready = isCheckComplete(check) && !!folder;
   useEffect(() => {
     if (ready) track("preview_viewed");
   }, [ready]);
-  // The real total for this household, counted by building the PDF here (V1-7).
-  const [pageCount, setPageCount] = useState<number | null>(null);
-  useEffect(() => {
-    if (!ready || !folder) return;
-    let live = true;
-    countRedFolderPages({ folder, check, updatedAt, market })
-      .then((n) => live && setPageCount(n))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [ready, folder, check, updatedAt, market]);
+  // This household's real pages, from the same layout as the PDF (V1-7; value showcase 2026-12-16).
+  const [plan, setPlan] = useState<PagePlan | null>(null);
+  // If the pages cannot be laid out in this browser, page 1 and an ICE card are drawn in HTML instead.
+  const [showcaseFailed, setShowcaseFailed] = useState(false);
 
   useEffect(() => {
     const unlock = loadUnlock();
@@ -126,8 +116,6 @@ export default function PreviewPage({
     } else setState("failed");
   };
 
-  const filled = filledPages(folder);
-
   return (
     <div className="min-h-screen bg-paper text-ink">
       <Navbar />
@@ -142,52 +130,28 @@ export default function PreviewPage({
           <Heading market={market} />
         </div>
 
-        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left: what is already theirs, sharp. */}
-          <div className="lg:col-span-7">
-            <div className="grid items-start gap-8 sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] sm:gap-6">
-              <figure className="mx-auto w-full max-w-[380px] sm:max-w-none">
-                <div style={{ boxShadow: PAPER_SHADOW }}>
-                  <PageOne folder={folder} check={check} updatedAt={updatedAt} market={market} />
-                </div>
-                <figcaption className={`${label} mt-4`}>{PREVIEW.pageOneCaption}</figcaption>
-              </figure>
-              <div className="mx-auto w-full max-w-[300px] sm:mt-16 sm:max-w-none">
-                <div className="-rotate-1" style={{ boxShadow: PAPER_SHADOW }}>
-                  <IceCard folder={folder} check={check} />
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left: every real page of their folder, watermarked. */}
+          <div className="min-w-0 lg:col-span-7">
+            {showcaseFailed ? (
+              <div className="grid items-start gap-8 sm:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] sm:gap-6">
+                <figure className="mx-auto w-full max-w-[380px] sm:max-w-none">
+                  <div style={{ boxShadow: PAPER_SHADOW }}>
+                    <PageOne folder={folder} check={check} updatedAt={updatedAt} market={market} />
+                  </div>
+                  <figcaption className={`${label} mt-4`}>{PREVIEW.pageOneCaption}</figcaption>
+                </figure>
+                <div className="mx-auto w-full max-w-[300px] sm:mt-16 sm:max-w-none">
+                  <div className="-rotate-1" style={{ boxShadow: PAPER_SHADOW }}>
+                    <IceCard folder={folder} check={check} />
+                  </div>
                 </div>
               </div>
-            </div>
-
-            {/* Pages 2 to 8: the example's tops, blurred and locked. */}
-            <h2 className={`${label} mt-14`}>{PREVIEW.alsoInFolder}</h2>
-            <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-muted">{PREVIEW.valueStack}</p>
-            <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4" aria-label={PREVIEW.blurredLabel}>
-              {ALL_PAGE_TITLES.slice(1).map((title, i) => (
-                <li key={title}>
-                  <p className={`${label} mb-2 flex items-center gap-1.5 text-[10px]`}>
-                    <Lock className="h-3 w-3" strokeWidth={1.75} aria-hidden />
-                    {PREVIEW.lockedTag(i + 2)}
-                  </p>
-                  <div className="relative aspect-[4/3] overflow-hidden bg-white" style={{ boxShadow: PAPER_SHADOW }}>
-                    <img
-                      src={mockup.pages[i + 1]}
-                      alt=""
-                      width={mockup.width}
-                      height={mockup.height}
-                      loading="lazy"
-                      className="absolute inset-x-0 top-0 w-full scale-105 select-none blur-[2.5px]"
-                      draggable={false}
-                    />
-                    <span aria-hidden className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-medium tracking-[0.3em] text-ink/55 select-none">
-                      {PREVIEW.watermark}
-                    </span>
-                  </div>
-                  <span className="mt-2 block text-[13px] leading-5 text-ink">{title}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-xs text-ink-muted">{PREVIEW.blurredNote}</p>
+            ) : (
+              <Suspense fallback={<p role="status" className="text-sm text-ink-muted">{SHOWCASE.building}</p>}>
+                <Showcase folder={folder} check={check} market={market} updatedAt={updatedAt} onPlan={setPlan} onFail={() => setShowcaseFailed(true)} />
+              </Suspense>
+            )}
           </div>
 
           {/* Right: the checkout, as a ruled form. */}
@@ -273,36 +237,37 @@ export default function PreviewPage({
                 )}
               </div>
 
-              <ul className="grid grid-cols-1 border-t border-rule text-sm text-ink sm:grid-cols-2">
-                <li className="flex items-center gap-2 border-b border-rule px-5 py-3 sm:border-r">
-                  <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
-                  {GUARANTEE}
-                </li>
-                <li className="flex items-center gap-2 border-b border-rule px-5 py-3 font-mono text-[11px] uppercase tracking-[0.1em]">
-                  <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
-                  {PREVIEW.neverUploaded}
-                </li>
+              {/* The three things that take the risk out of paying, next to the button. */}
+              <ul aria-label={PREVIEW.assurancesLabel} className="border-t border-rule text-sm text-ink">
+                {INCLUDES.assurances.map((line) => (
+                  <li key={line} className="flex items-center gap-2 border-b border-rule px-5 py-3">
+                    <Check className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                    {line}
+                  </li>
+                ))}
               </ul>
 
               <div className="px-5 pb-5 pt-4">
-                <p className="text-sm text-ink" data-testid="page-count">{PREVIEW.pageCount(pageCount)}</p>
-                <h2 className={`${label} mt-3`}>{PREVIEW.pagesTitle}</h2>
-                <ol className="mt-2 border-t border-rule font-mono text-[13px]" aria-label={PREVIEW.pagesTitle}>
-                  {ALL_PAGE_TITLES.map((title, i) => (
-                    <li key={title} className="flex items-start gap-3 border-b border-rule py-2">
-                      <span className="tabular-nums text-ink-muted">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="flex-1 text-ink">{title}</span>
-                      {filled[i] ? (
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} aria-label={PREVIEW.filled} />
-                      ) : (
-                        <span className="flex items-center gap-1 text-xs text-ink-muted">
-                          <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                          <span className="sr-only">{PREVIEW.blankLines}</span>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ol>
+                <h2 className="text-sm font-semibold text-ink" data-testid="page-count">
+                  {plan ? INCLUDES.title(plan.pages.length) : INCLUDES.counting}
+                </h2>
+                {plan && (
+                  <ul className="mt-2 border-t border-rule text-[13px] text-ink" aria-label={PREVIEW.includesLabel}>
+                    {[
+                      INCLUDES.cover,
+                      INCLUDES.core(plan.corePages),
+                      ...(plan.modules ? [INCLUDES.modules(plan.modules)] : []),
+                      INCLUDES.fridge(market.id === "nl"),
+                      INCLUDES.ice(plan.iceCards),
+                      INCLUDES.door,
+                    ].map((line) => (
+                      <li key={line} className="flex items-start gap-3 border-b border-rule py-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
 

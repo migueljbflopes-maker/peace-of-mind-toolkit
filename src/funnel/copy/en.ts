@@ -1,6 +1,6 @@
 import type { Market } from "../markets";
 import { MEALS_PER_PERSON_PER_DAY } from "../supplyList";
-import { RED_FOLDER_CONTENTS, RED_FOLDER_VALUE_STACK } from "@/config/redFolder";
+import { RED_FOLDER_CONTENTS } from "@/config/redFolder";
 
 /**
  * Every line of funnel copy on /start, /result, /folder and /preview, in
@@ -25,6 +25,8 @@ export const LIVE = {
   barLabel: "Live",
   kit: "Red Folder",
   savedLocally: "Saved locally",
+  /** The phone bar below 400 px. */
+  savedShort: "Saved",
   fromAnswers: "Calculated from your answers so far.",
   household: "Household",
   water: "Drinking water, 3 days",
@@ -50,6 +52,21 @@ export const LIVE = {
   /** /start: true, except the country and household size if the visitor asks for the list by email. */
   checkFooter: "Saved on this device. Sent only if you ask us to email your list.",
   notSaved: "Not saved",
+};
+
+/** What the answers have added to the Red Folder so far (src/funnel/live/unlocks.ts). */
+export const UNLOCKS = {
+  title: "Built from your answers",
+  calculated: (water: string, meals: number, cash: number | null) => `Calculated: ${water} water · ${meals} meals${cash === null ? "" : ` · €${cash} cash`}`,
+  calculatedShort: (water: string, meals: number) => `${water} · ${meals} meals`,
+  bilingual: { text: "+ Dutch & English responder sheet and door sign", short: "+ Dutch & English sheets" },
+  children: { text: "+ Children: school pick-up & school-bag ICE cards", short: "+ Children section" },
+  pets: { text: "+ Pet section & fridge quick card", short: "+ Pet section" },
+  apartment: { text: "+ Apartment steps: stay high, skip the lift", short: "+ Apartment steps" },
+  gas: { text: "+ Gas leak & shut-off steps", short: "+ Gas shut-off steps" },
+  pages: (n: number) => `${n} tailored pages ready`,
+  pagesShort: (n: number) => `${n} pages`,
+  more: "See everything added so far",
 };
 
 /** Accessible names of the /start controls. */
@@ -138,7 +155,6 @@ export const PREVIEW = {
   checkout: (market: Market) => `Download my Red Folder — ${market.price.label}`,
   opening: "Opening secure payment…",
   failed: "The payment page did not open. Check your connection and try again.",
-  guarantee: "One payment. No subscription.",
   /**
    * EU digital content (Consumer Rights Directive art. 16(m)): the buyer asks
    * for immediate delivery and acknowledges the 14-day withdrawal right ends
@@ -154,24 +170,44 @@ export const PREVIEW = {
   closed: "Payment is not open yet. Your folder stays saved on this device until it is.",
   cancelled: "You left the payment page. Nothing was charged, and your folder is still saved on this device.",
   pageOneCaption: "Page 1, with your answers.",
-  alsoInFolder: "Also in your folder",
-  blurredLabel: "The other sections, blurred until you download",
-  watermark: "PREVIEW",
-  blurredNote: "The other sections are shown blurred, with example data. Yours hold your own answers.",
-  valueStack: RED_FOLDER_VALUE_STACK,
+  assurancesLabel: "Before you pay",
+  includesLabel: "What your PDF includes",
   backToEdit: "Back to edit your folder",
   iceLabel: "Your ICE card, from your answers",
   iceCaption: "One of your ICE cards (one per person), with your answers.",
-  pagesTitle: "What's inside",
-  /** The real length of this household's PDF, counted by building it on this device. */
-  pageCount: (n: number | null) => (n ? `Your Red Folder: ${n} printable pages` : "Counting your pages on this device…"),
   /** C15f: the checkout panel. True: the folder and the PDF never leave the browser. */
   checkoutLabel: "Checkout",
   once: "once",
-  neverUploaded: "Your folder is never uploaded",
-  lockedTag: (n: number) => `Locked · ${String(n).padStart(2, "0")}`,
-  filled: "filled in",
-  blankLines: "prints with blank lines to fill in by hand",
+};
+
+/** /preview's page viewer (value showcase, 2026-12-16): the household's real pages, watermarked. */
+export const SHOWCASE = {
+  label: "Your Red Folder, page by page",
+  tabsLabel: "Open at",
+  tabs: { fridge: "Fridge sheet", cutout: "ICE cards & door sign", plans: "Plans & 72-hour kit" },
+  building: "Laying out your pages on this device…",
+  cover: "Cover",
+  continued: " (continued)",
+  previous: "Previous page",
+  next: "Next page",
+  pageOf: (n: number, total: number) => `Page ${n} of ${total}`,
+  allPages: (total: number) => `All ${total} pages`,
+  allPagesLabel: "Every page of your Red Folder",
+  thumbLabel: (n: number, title: string) => `Page ${n}: ${title}`,
+  note: "Your own answers, laid out exactly as they print. The clean PDF has no PREVIEW mark and prints sharp on A4 or US Letter.",
+};
+
+/** /preview's buy box: what this household's PDF holds, from its real page plan. */
+export const INCLUDES = {
+  title: (pages: number) => `Your ${pages}-page print-ready PDF includes:`,
+  counting: "Counting your pages on this device…",
+  cover: "Cover + 20-minute start guide",
+  core: (n: number) => `${n} household pages: medical, contacts, plans, 72-hour kit, documents, house`,
+  modules: (title: string) => `${title} section`,
+  fridge: (bilingual: boolean) => (bilingual ? "Fridge responder sheet, Dutch & English" : "Fridge responder sheet"),
+  ice: (n: number) => `${n} cut-out ICE wallet cards`,
+  door: "Front-door evacuation sign + binder spine label",
+  assurances: ["One-time payment · No subscription", "Free edits & re-downloads for 30 days", "Built on this device · Your folder is never uploaded"],
 };
 
 export const DOWNLOAD = {
