@@ -14,6 +14,11 @@
  * the old purchase flow are acknowledged and left to the legacy
  * stripe-webhook. Answers 500 when the purchase could not be stored or the
  * receipt was not accepted, so Stripe retries; delivery is idempotent.
+ *
+ * After delivery it reports the purchase once per session (conversion.ts):
+ * to Plausible always (PLAUSIBLE_DOMAIN), and to the Meta Conversions API
+ * only when the buyer allowed ad measurement (META_PIXEL_ID,
+ * META_CAPI_TOKEN). That never changes the answer Stripe gets.
  * Nothing about the buyer is logged.
  */
 import Stripe from "stripe";
@@ -21,6 +26,7 @@ import { createClient } from "@supabase/supabase-js";
 import { DEFAULT_FROM, newUnlockToken, sendWithResend } from "../_shared/redFolder.ts";
 import { fulfillRedFolder, supabasePurchaseStore } from "../_shared/fulfillRedFolder.ts";
 import { webhookAction } from "./event.ts";
+import { claimConversion, reportConversion } from "./conversion.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -70,6 +76,13 @@ Deno.serve(async (req) => {
       appUrl,
       newUnlockToken,
       sendEmail: resendKey ? (to, email) => sendWithResend(fetch, resendKey, { from, to, email }) : null,
+      log: (message) => console.error(`[red-folder-webhook] ${message}`),
+    });
+    await reportConversion(action.session, action.paid.market, {
+      claim: claimConversion(db, action.sessionId),
+      env: (name) => Deno.env.get(name),
+      fetch: (input, init) => fetch(input, init),
+      now: () => Date.now(),
       log: (message) => console.error(`[red-folder-webhook] ${message}`),
     });
     if (!delivery.receiptSent) return json({ error: "receipt not sent" }, 500);

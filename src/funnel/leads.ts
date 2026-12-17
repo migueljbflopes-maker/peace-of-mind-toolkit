@@ -2,13 +2,15 @@ import { supabase } from "@/integrations/supabase/client";
 
 import type { MarketId } from "@/config/pricing";
 import { MARKET_PRICES } from "@/config/pricing";
+import { attributionForCheckout } from "@/analytics/attribution";
 
 /**
  * The one funnel module allowed to reach the server (CLAUDE.md, conversion
  * sprint privacy rule). It sends exactly what docs/data-inventory.md lists:
  * for the supply list email, email, country, household size and market; to
- * open the checkout, the market and the price shown. Nothing else from the
- * funnel leaves the browser.
+ * open the checkout, the market, the price shown and the visit's attribution
+ * (ad_consent, the UTM parameters, and fbc and fbp only after "Allow ad
+ * measurement"). Nothing else from the funnel leaves the browser.
  */
 export interface LeadInput {
   email: string;
@@ -59,7 +61,9 @@ export async function startCheckout(
   try {
     // `consent`: the buyer ticked the immediate-delivery box on /preview (EU digital content).
     const { data, error } = await supabase.functions.invoke("create-red-folder-checkout", {
-      body: { market, amount: price.amount, currency: price.currency, consent },
+      // `attribution`: where the visit came from, for purchase measurement
+      // (src/analytics/attribution.ts). Never anything from the check or the folder.
+      body: { market, amount: price.amount, currency: price.currency, consent, attribution: attributionForCheckout() },
     });
     const url = (data as { url?: unknown } | null)?.url;
     if (error || typeof url !== "string" || !url.startsWith("https://")) return { ok: false };

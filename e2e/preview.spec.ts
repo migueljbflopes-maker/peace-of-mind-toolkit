@@ -88,7 +88,8 @@ test("the payment button asks for a checkout in the visitor's market, with the p
   await page.getByRole("checkbox", { name: /delivered immediately/ }).check();
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("heading", { name: "Stripe test page" })).toBeVisible();
-  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR", consent: true }]);
+  // No campaign link and no ad-measurement answer: the attribution says only that.
+  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR", consent: true, attribution: { ad_consent: false } }]);
   expect(JSON.stringify(bodies)).not.toContain("Anna");
 });
 

@@ -4,6 +4,7 @@
  */
 import { CHECKOUT_SESSION_ID, isRedFolder } from "../_shared/redFolder.ts";
 import { paidRedFolderSession, type PaidSession } from "../_shared/fulfillRedFolder.ts";
+import type { PurchaseSession } from "../_shared/adMeasurement.ts";
 
 /** The only events the Stripe endpoint is subscribed to. */
 export const RED_FOLDER_EVENTS = [
@@ -13,7 +14,7 @@ export const RED_FOLDER_EVENTS = [
 ] as const;
 
 export type WebhookAction =
-  | { kind: "deliver"; sessionId: string; paid: PaidSession }
+  | { kind: "deliver"; sessionId: string; paid: PaidSession; session: PurchaseSession }
   | { kind: "payment_failed"; sessionId: string }
   | { kind: "ignore"; reason: "other_event" | "other_funnel" | "not_paid" };
 
@@ -28,5 +29,5 @@ export function webhookAction(event: { type: string; data: { object: unknown } }
   // checkout.session.completed arrives unpaid for a delayed payment method;
   // that purchase is delivered on checkout.session.async_payment_succeeded.
   const paid = paidRedFolderSession(session);
-  return paid ? { kind: "deliver", sessionId: session.id, paid } : { kind: "ignore", reason: "not_paid" };
+  return paid ? { kind: "deliver", sessionId: session.id, paid, session: session as PurchaseSession } : { kind: "ignore", reason: "not_paid" };
 }
