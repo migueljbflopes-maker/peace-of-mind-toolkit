@@ -20,6 +20,7 @@ import { ALREADY_BOUGHT, EDIT, INCLUDES, PREVIEW, SHOWCASE } from "../copy/en";
 import { activeEditAccess, saveEditAccess } from "../edit/editAccess";
 import { PaidBanner } from "../edit/EditControls";
 import { track } from "@/analytics/track";
+import { sendAdEvent, viewContentOnPreview } from "@/analytics/adEvent";
 
 // The page viewer and the PDF code it shares: loaded only on /preview, never on the landing pages.
 const Showcase = lazy(() => import("../preview/Showcase"));
@@ -69,6 +70,8 @@ export default function PreviewPage({
   useEffect(() => {
     if (ready) track("preview_viewed");
   }, [ready]);
+  // Meta ViewContent, only after "Allow ad measurement" (also when it is given on this page).
+  useEffect(() => (ready ? viewContentOnPreview() : undefined), [ready]);
   // This household's real pages, from the same layout as the PDF (V1-7; value showcase 2026-12-16).
   const [plan, setPlan] = useState<PagePlan | null>(null);
   // If the pages cannot be laid out in this browser, page 1 and an ICE card are drawn in HTML instead.
@@ -108,6 +111,8 @@ export default function PreviewPage({
       return;
     }
     setState("opening");
+    // Meta InitiateCheckout, only after "Allow ad measurement"; never waited for.
+    sendAdEvent("InitiateCheckout", market.id);
     const result = await startCheckout(market.id, { consent: true });
     if (result.ok) {
       track("checkout_started");

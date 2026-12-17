@@ -6,7 +6,7 @@ server to be listed here with its justification. A change that sends anything
 not listed here is wrong until this file is updated in the same commit and
 the privacy-reviewer has passed it.
 
-Last reviewed: 2026-12-16 (C15e: banner angle). First written in the Phase A audit (`docs/PHASE_A_AUDIT.md` section 2).
+Last reviewed: 2026-12-17 (privacy-first ad measurement: Plausible purchase from the server, Meta Conversions API with consent). Earlier: 2026-12-16 (C15e: banner angle). First written in the Phase A audit (`docs/PHASE_A_AUDIT.md` section 2).
 
 ## 1. Red Folder funnel (v1.1, conversion sprint)
 
@@ -18,16 +18,22 @@ live in the browser's local storage on the device where they were typed.
 |---|---|---|---|
 | Email, country, household size (number), created_at, emailed_at | `leads` table, written by `send-supply-list` | Optional "Email me this supply list" on `/result`; the user types the email. Kept up to 12 months, deleted straight away on request to welcome@am-i-ready.com (purged by hand; no automatic job yet) | Email only |
 | Email, household size, market (no other answer) | `send-supply-list` → Resend | The generic list for that household size, in the market's units; at most one email per address a day | Email only |
-| Email, Stripe Checkout Session id, paid_at, unlock token, market, receipt_sent_at | `purchases` table, written by `verify-purchase` or `red-folder-webhook` (same row, same data) | Server-verified unlock, the re-download link, and sending the receipt once. Kept as long as tax law requires sales records (7 years in NL) and for support | Email only |
+| Email, Stripe Checkout Session id, paid_at, unlock token, market, receipt_sent_at, conversion_reported_at (a time only) | `purchases` table, written by `verify-purchase` or `red-folder-webhook` (same row, same data) | Server-verified unlock, the re-download link, and sending the receipt once. Kept as long as tax law requires sales records (7 years in NL) and for support | Email only |
 | Market, price shown (amount, currency) | `create-red-folder-checkout`; market also in the Checkout Session metadata | Charge the market's Stripe Price, and refuse if it differs from the price shown | No |
+| `ad_consent` ("true"/"false"), `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` (no email, at most 200 characters each) | `create-red-folder-checkout` → Checkout Session metadata (not the PaymentIntent) | Count each sale for the campaign that brought it (Plausible), and know whether Meta may be told | No |
+| `pl_ip`: the buyer's IP address with its last part removed (IPv4 last block 0, IPv6 first 48 bits), `pl_ua`: the browser's user agent, both from the checkout request | `create-red-folder-checkout` → Checkout Session metadata, every purchase | Plausible drops server-sent events that carry a server address or a bot user agent; these make the server-sent `purchase` count (owner decision 2026-12-17). Kept at Stripe with the payment | Masked IP: low |
+| `fbc` (`fb.1.<ms>.<fbclid>`), `fbp` (`fb.1.<ms>.<10 random digits>`), `ua` (user agent) | `create-red-folder-checkout` → Checkout Session metadata, **only when `ad_consent` is true** | Meta `Purchase` attribution (below) | Advertising ids |
 | Immediate-delivery consent (a yes, no personal data) | `create-red-folder-checkout`; kept as `digital_consent` in the Checkout Session metadata | Proof that the buyer asked for immediate delivery and acknowledged the end of the 14-day withdrawal right (EU Consumer Rights Directive art. 16(m)) | No |
 | Purchase id, question key, yes/no | `survey_answers` table | Two one-click questions on `/success`. Linked to the buyer's email through `purchase_id`; kept with the purchase (cascade delete) | No |
 | Email, source, created_at | `waitlist` table | `/continuity/waitlist` (Offer B fake door). No client can read or delete it; kept up to 12 months; the owner deletes an address straight away on request to welcome@am-i-ready.com (no automatic deletion job yet: the owner purges rows older than 12 months by hand) | Email only |
 | Page path, referrer (raw `document.referrer`), user agent, random tab session id, user_id for signed-in legacy accounts | `page_views` table, written by `hooks/usePageTracking.ts` on every route for every visitor | Page usage (legitimate interest). Kept up to 12 months, purged by hand (no automatic job yet) | No answers, no email |
 | Email, card and billing details | Stripe | Payment; we never see the card | Held by Stripe |
 | Email address, receipt, unlock link (no PDF, no answers) | Resend | Purchase email | Email only |
-| Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, banner angle when the visit came with `?angle=` (one of `gov`, `fridge`, `blackout`, `kit`; C15e), and per event only: section number and, when the visitor used "Skip", `skipped: "true"` (`builder_section_completed`; it says a section was left to fill in by hand, never what was in it), question key and yes/no (`survey_answered`), price paid (`purchase`), the guide's slug (`guide_cta_click`, the one button of an organic guide; S2.11); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers. IP address and user agent reach Plausible with each request and are used to count unique visitors, not stored | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) and the guides' call to action (1 event) | No |
-| Conversion value and currency on `purchase`, the page path without query (no referrer, no automatic page views), plus what the Google tag collects itself on every page once loaded (a Google advertising cookie, IP address, browser details, ad click id) | Google Ads, only when the build sets `VITE_GOOGLE_ADS_CONVERSION` **and** the visitor accepted the cookie banner (`amiready.consent.ads.v1` in local storage) | Which ad brought a buyer | No answer from the funnel; the cookie is why consent is asked |
+| Page path (query and hash removed except UTM), referrer (another site's origin only; none for our own pages), event name, UTM parameters, market, banner angle when the visit came with `?angle=` (one of `gov`, `fridge`, `blackout`, `kit`; C15e), and per event only: section number and, when the visitor used "Skip", `skipped: "true"` (`builder_section_completed`; it says a section was left to fill in by hand, never what was in it), question key and yes/no (`survey_answered`), the guide's slug (`guide_cta_click`, the one button of an organic guide; S2.11); Plausible's automatic engagement events add scroll depth and time on page. No cookies, no answers. IP address and user agent reach Plausible with each request and are used to count unique visitors, not stored | Plausible, only when the build sets `VITE_PLAUSIBLE_DOMAIN` | Funnel measurement (11 events) and the guides' call to action (1 event) | No |
+| `purchase` with `https://am-i-ready.com/success` plus the session's UTM parameters as page URL, `market`, revenue (amount Stripe charged, in major units, and currency); headers: `pl_ua` as User-Agent (a fixed ordinary browser string when missing), `pl_ip` as X-Forwarded-For | Plausible Events API, sent by `red-folder-webhook` once per paid session (`conversion_reported_at`), with or without ad consent, only when `PLAUSIBLE_DOMAIN` is set. The browser no longer sends `purchase` to Plausible | Revenue per campaign, including buyers who close the tab before `/success` | Masked IP only |
+| `ViewContent` (on `/preview`, once per tab) and `InitiateCheckout` (checkout click, with the price shown): event name, random event id, `fbp`, `fbc` if any, value and currency; Meta also gets the visitor's IP address and user agent, read from the request by our function, and the fixed page URL `https://am-i-ready.com/preview` | Browser → our `ad-event` function → Meta Platforms Ireland (Conversions API), **only after "Allow ad measurement"**, only from `/preview`; never from `/start`, `/result` or `/folder`; only when `META_PIXEL_ID` and `META_CAPI_TOKEN` are set | Which ads lead to the preview and the checkout | Advertising ids, IP |
+| `Purchase`: `event_id` = Checkout Session id, value and currency Stripe charged, page URL `https://am-i-ready.com/success`, `fbc`, `fbp`, user agent (from the metadata), `em` (email trimmed, lower case, SHA-256), `country` (Stripe billing country, ISO-2 lower case, SHA-256) | `red-folder-webhook` → Meta Platforms Ireland (Conversions API), once per paid session, **only when the session's `ad_consent` is "true"** and the Meta secrets are set | Which ads lead to sales (Event Match Quality) | Hashed email; the hash is how Meta matches its accounts |
+| Conversion value and currency on `purchase`, the page path without query (no referrer, no automatic page views), plus what the Google tag collects itself on every page once loaded (a Google advertising cookie, IP address, browser details, ad click id) | Google Ads, only when the build sets `VITE_GOOGLE_ADS_CONVERSION` **and** the visitor chose "Allow ad measurement" (`amiready.consent.ads.v2`; the Google-only answer `amiready.consent.ads.v1` of C12 no longer counts) | Which ad brought a buyer | No answer from the funnel; the cookie is why consent is asked |
 
 Nothing else from the funnel may be sent. In particular: no builder field, no
 city or postal code, no names, dates of birth, medication, contacts, plan
@@ -54,6 +60,18 @@ Checkout Session id, the payment date and `editableUntil` (payment + 30
 days), as `verify-purchase` returned them, so `/folder` and `/preview` offer
 free edits and re-downloads inside that window, also offline; it holds
 nothing else about the payment. None of them holds an answer from the folder.
+
+Attribution in this browser (`src/analytics/attribution.ts`):
+`amiready.attribution.utm.v1` keeps the UTM parameters of the last campaign
+link for 30 days, with no consent question (campaign labels, no
+identifier; our own cookieless measurement, Dutch analytics exemption, art.
+11.7a Telecommunicatiewet). `amiready.consent.ads.v2` keeps the answer to
+the ad measurement banner for 30 days and, only after "Allow ad
+measurement", `fbp` and `fbc`. An `fbclid` in the address is held in memory
+only until the visitor answers (a reload drops it) and removed from the
+address bar at once; without consent no byte of it is stored.
+`amiready.ad.viewcontent.v1` (session storage, only after consent) stops a
+second ViewContent in the same tab.
 
 The "Save local backup (.json)" link on `/success` builds a file of the folder
 and the household check in the browser, which the visitor saves themselves;

@@ -96,13 +96,30 @@ keys from `.env`.
 
 ### Analytics (build variables)
 
-Both are public values, set in the hosting provider's build settings for
+All are public values, set in the hosting provider's build settings for
 the production site only, so staging and local runs send nothing:
 
 - `VITE_PLAUSIBLE_DOMAIN`: the site name in Plausible (for example
   `am-i-ready.com`). Empty means no Plausible at all.
+- `VITE_AD_MEASUREMENT`: `on` shows the ad measurement banner ("Essential
+  only" / "Allow ad measurement") on `/`, `/uk`, `/us` and `/preview`, for
+  the Meta Conversions API. Not a credential: no Meta id is ever in the
+  build. Set it only once the Meta secrets below are set.
 - `VITE_GOOGLE_ADS_CONVERSION`: `AW-<id>/<label>` from Google Ads. Empty
-  means no cookie banner and no Google request.
+  means no Google request; set, the same banner also covers Google.
+
+### Purchase and ad measurement (edge function secrets)
+
+Set in Supabase (Edge Functions, Secrets), never in the build:
+
+- `PLAUSIBLE_DOMAIN`: same value as `VITE_PLAUSIBLE_DOMAIN`. With it,
+  `red-folder-webhook` sends every paid purchase to Plausible.
+  `PLAUSIBLE_API_HOST` (optional) defaults to `https://plausible.io`.
+- `META_PIXEL_ID` and `META_CAPI_TOKEN`: the Meta dataset and its
+  Conversions API token. Without both, nothing is sent to Meta.
+- `META_TEST_EVENT_CODE` (optional): only while checking events in Meta's
+  Events Manager; delete it before real traffic.
+- `META_GRAPH_VERSION` (optional): defaults to `v22.0`.
 
 ### Edge function dependencies
 

@@ -16,7 +16,7 @@ const p = "mt-3 text-base leading-7 text-ink-muted";
 
 const STORED: { data: string; why: string; basis: string; kept: string }[] = [
   {
-    data: "Purchase: your email, the Stripe payment session id, the time of payment, your market (NL, UK or US) and a random unlock token",
+    data: "Purchase: your email, the Stripe payment session id, the time of payment, your market (NL, UK or US), a random unlock token, and when the sale was reported to our analytics",
     why: "To confirm your payment, unlock the download, send your receipt and the link to unlock it on another device, and help you if something goes wrong",
     basis: "Contract (Art. 6(1)(b)); legal obligation for tax records (Art. 6(1)(c))",
     kept: "As long as tax law requires us to keep sales records (7 years in the Netherlands)",
@@ -54,16 +54,18 @@ const ON_DEVICE = [
   "Which builder section you were on, and the answers to the two survey questions you already gave",
   "Your unlock token and purchase number, so this device can download the PDF again",
   "For the length of a visit (session storage): your market, the campaign tags (UTM) and ad design of the link you came from, and the random page-view id",
+  "For 30 days (local storage): the campaign tags (UTM) of the last campaign link you came from, so a purchase can be counted for that campaign",
+  "For 30 days: your answer to the ad measurement question. Only if you chose \"Allow ad measurement\": a random browser id for Meta (fbp) and, if you came from a Meta ad, its click id (fbc). Without that choice the click id is never saved, and it is removed from the address bar",
   "Your choice on the cookie banner, if it was shown",
 ];
 
-/** Lets a visitor who accepted the Google Ads cookie take it back. */
+/** Lets a visitor who allowed ad measurement take it back. */
 function AdsConsentControl() {
   const [consent, setConsent] = useState(() => adsConsent());
   if (consent !== "granted") return null;
   return (
     <p className={p}>
-      You accepted the Google Ads cookie.{" "}
+      You allowed ad measurement.{" "}
       <button
         type="button"
         className="min-h-11 text-ink underline underline-offset-4"
@@ -74,8 +76,9 @@ function AdsConsentControl() {
       >
         Withdraw consent
       </button>
-      . Nothing more is sent to Google, and the tag is gone after you reload. To remove the cookie already set, delete
-      Google's cookies for this site in your browser settings.
+      . The Meta ids are deleted from this browser and nothing more is sent to Meta or Google; the Google tag, if it
+      was loaded, is gone after you reload. To remove a Google cookie already set, delete Google's cookies for this site
+      in your browser settings.
     </p>
   );
 }
@@ -85,7 +88,7 @@ export default function Privacy() {
     <div className="flex min-h-[100dvh] flex-col bg-paper text-ink">
       <Navbar />
       <main className="mx-auto w-full max-w-[760px] flex-1 px-4 py-10 md:py-16">
-        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Last updated: 15 December 2026</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Last updated: 17 December 2026</p>
         <h1 className="mt-3 text-[30px] font-semibold leading-[1.15] tracking-[-0.015em] md:text-[44px]">Privacy policy</h1>
         <p className={p}>
           The Red Folder is made in your browser. What you type about your household stays on your device. This page says
@@ -160,16 +163,40 @@ export default function Privacy() {
               and browser type, which Plausible uses to count unique visitors without storing them. It receives the page
               address without its query (only campaign tags are kept), the other website you came from (its domain only),
               your market, which of our ad designs brought you (if any), how far you scrolled and how long you stayed, and for some steps a section number and whether you
-              chose to fill that section in by hand, a survey yes or no, the price paid, or which of our guides you were reading when you clicked its button. Never an answer from your folder.
+              chose to fill that section in by hand, a survey yes or no, or which of our guides you were reading when you clicked its button. Never an answer from your folder.
             </p>
             <p className={p}>
-              Google Ads is used only if you accept our cookie banner. Then the Google tag loads on our pages, sets a Google
+              When a payment completes, our server (not your browser) tells Plausible about the sale: the amount, the
+              currency, your market and the campaign tags of your visit. So that Plausible counts it as a visit and not as a
+              server, it is sent with your browser type and your IP address with its last part removed (for example
+              203.0.113.0), both noted when you opened the checkout and kept with the payment at Stripe. This happens
+              whether or not you allowed ad measurement; no cookie and no advertising id is involved.
+            </p>
+            <h3 className="mt-6 text-lg font-semibold text-ink">Ad measurement (optional)</h3>
+            <p className={p}>
+              Ad measurement is off unless you choose &ldquo;Allow ad measurement&rdquo; in the banner on our home pages or
+              the preview page. There is no Meta pixel or Meta script on our pages. If you allow it, our server, not your
+              browser, tells Meta Platforms Ireland Ltd. (Meta Conversions API) three things: that you opened the preview,
+              that you went to the checkout (with the price), and that you paid (the amount and currency Stripe charged).
+              With them go a random browser id kept in your browser (fbp), the click id if you came from a Meta ad (fbc),
+              your IP address and browser type, and, for the payment only, your email and country, each turned into a
+              one-way SHA-256 code before it leaves our server. Meta uses this to tell us which ads lead to sales; for that
+              collection and transfer Meta and Shire NL B.V. are joint controllers, and Meta&apos;s own use is described in
+              its privacy policy. Your answers, your folder, its photos and your PDF are never part of it, and nothing is
+              sent to Meta from the household check or the builder pages.
+            </p>
+            <p className={p}>
+              If Google Ads is switched on for this site, the same choice also loads the Google tag, which sets a Google
               advertising cookie, receives the page address without its query, your IP address, your browser details and,
               if you came from an ad, its click id, and is told when a purchase completes (its value and currency). It never
-              receives your answers or your email. If you decline, nothing is sent to Google.
+              receives your answers or your email.
+            </p>
+            <p className={p}>
+              If you choose &ldquo;Essential only&rdquo;, or do not answer, nothing is sent to Meta or Google, no advertising
+              id is stored and the ad click id is never kept. We ask again after 30 days.
             </p>
             <AdsConsentControl />
-            <p className={p}>We do not use Google Analytics, a Facebook or Meta pixel, or any other tracker.</p>
+            <p className={p}>We do not use Google Analytics, the Meta pixel or any other tracking script.</p>
           </section>
 
           <section className={section}>
@@ -180,8 +207,9 @@ export default function Privacy() {
                 ["Resend", "Sends your receipt and unlock link and the supply list; if the yearly service goes live, one notice to the waitlist."],
                 ["Supabase", "Hosts our database and the server functions above."],
                 ["Cloudflare", "Hosts the website."],
-                ["Plausible", "Cookieless analytics, as above."],
-                ["Google", "Ads conversion only, and only after you accept the cookie banner."],
+                ["Plausible", "Cookieless analytics, as above, including the sale reported by our server."],
+                ["Meta Platforms Ireland", "Ad measurement, server to server, only after you choose \"Allow ad measurement\"."],
+                ["Google", "Ads conversion only, if switched on, and only after you choose \"Allow ad measurement\"."],
               ].map(([name, what]) => (
                 <li key={name} className="flex gap-4 border-b border-rule py-2.5 text-base leading-7">
                   <span className="w-28 shrink-0 font-medium text-ink">{name}</span>
@@ -195,8 +223,8 @@ export default function Privacy() {
             <h2 className={h2}>Your rights</h2>
             <p className={p}>
               Under the GDPR you can ask for a copy of the data we hold about you, ask us to correct or delete it, object to
-              processing based on legitimate interest, and withdraw consent at any time (for the Google Ads cookie, with the
-              withdraw link above, which appears once you have accepted). Email{" "}
+              processing based on legitimate interest, and withdraw consent at any time (for ad measurement, with the
+              withdraw link above, which appears once you have allowed it). Email{" "}
               <a href={`mailto:${CONTACT}`} className="text-ink underline underline-offset-4">
                 {CONTACT}
               </a>{" "}

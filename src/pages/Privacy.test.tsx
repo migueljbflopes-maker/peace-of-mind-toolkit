@@ -32,7 +32,13 @@ describe("Privacy policy v1.1", () => {
     expect(text).toMatch(/Page views/);
     expect(text.match(/Up to 12 months/g)?.length).toBeGreaterThanOrEqual(3);
     expect(text).toMatch(/Plausible.*sets no cookies/);
-    expect(text).toMatch(/only if you accept our cookie banner/);
+    expect(text).toMatch(/Ad measurement is off unless you choose .Allow ad measurement./);
+    expect(text).toMatch(/There is no Meta pixel or Meta script on our pages/);
+    expect(text).toMatch(/Meta Platforms Ireland Ltd\./);
+    expect(text).toMatch(/SHA-256/);
+    expect(text).toMatch(/Your answers, your folder, its photos and your PDF are never part of it/);
+    expect(text).toMatch(/our server \(not your browser\) tells Plausible about the sale/);
+    expect(text).not.toMatch(/Facebook or Meta pixel, or any other tracker/);
     expect(text).toContain("welcome@am-i-ready.com");
     expect(text).not.toContain("privacy@am-i-ready.com");
   });
@@ -44,7 +50,7 @@ describe("Privacy policy v1.1", () => {
     expect(text).not.toMatch(/am-i-ready\.com is the data controller/);
   });
 
-  it("offers to withdraw Google Ads consent only to a visitor who gave it", () => {
+  it("offers to withdraw ad-measurement consent only to a visitor who gave it", () => {
     page();
     expect(screen.queryByRole("button", { name: "Withdraw consent" })).toBeNull();
   });
