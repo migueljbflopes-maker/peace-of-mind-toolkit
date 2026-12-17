@@ -116,6 +116,8 @@ interface Ctx {
   later: (() => void)[];
   /** /preview: photos become a recorded box (blurred on screen), with a mark across them. */
   preview: boolean;
+  /** /preview: drawn after the page's diagonal mark, by page number, so it never crosses them. */
+  overMark: Map<number, (() => void)[]>;
   recorder: Recorder | null;
 }
 
@@ -1431,15 +1433,20 @@ function copySlot(c: Ctx, entry: CatalogEntry, index: number, y: number, h: numb
     fill(doc, [236, 236, 238]);
     doc.rect(box.x, box.y, box.w, box.h, "F");
     c.recorder?.image(entry.id, box.x, box.y, box.w, box.h, entry.photo!.rotation);
-    // Horizontal and centred, on a white strip, so it never meets the page's diagonal mark.
-    const size = 10;
-    setType(doc, "sansBold", size);
-    const tw = doc.getTextWidth(COPY_PREVIEW_MARK) + COPY_PREVIEW_MARK.length * 0.4;
-    const cx = box.x + box.w / 2;
-    const cy = box.y + box.h / 2;
-    fill(doc, COLOR.white);
-    doc.rect(cx - tw / 2 - 4, cy - 4.6, tw + 8, 7.4, "F");
-    text(doc, COPY_PREVIEW_MARK, cx, cy + 1.2, { face: "sansBold", size, color: COLOR.ink, align: "center", charSpace: 0.4 });
+    // Horizontal and centred, on a white strip drawn after the page's diagonal mark (watermark()),
+    // so the diagonal passes under it and the label stays clean.
+    const page = doc.getNumberOfPages();
+    const label = () => {
+      const size = 10;
+      setType(doc, "sansBold", size);
+      const tw = doc.getTextWidth(COPY_PREVIEW_MARK) + COPY_PREVIEW_MARK.length * 0.4;
+      const cx = box.x + box.w / 2;
+      const cy = box.y + box.h / 2;
+      fill(doc, COLOR.white);
+      doc.rect(cx - tw / 2 - 4, cy - 4.6, tw + 8, 7.4, "F");
+      text(doc, COPY_PREVIEW_MARK, cx, cy + 1.2, { face: "sansBold", size, color: COLOR.ink, align: "center", charSpace: 0.4 });
+    };
+    c.overMark.set(page, [...(c.overMark.get(page) ?? []), label]);
   }
   text(doc, COPY_NOTE, X(c), frameTop + frameH + 5, { size: 8, color: COLOR.ink2 });
 }
@@ -2260,6 +2267,7 @@ function build(input: RedFolderInput, options: BuildOptions & { record?: boolean
     pages: [],
     later: [],
     preview: !!options.previewWatermark,
+    overMark: new Map(),
     recorder,
   };
   cover(c);
@@ -2289,6 +2297,7 @@ function watermark(c: Ctx) {
     for (const at of [0.36, 0.74]) {
       text(doc, PREVIEW_WATERMARK, f.width / 2 - 70, f.height * at + 40, { face: "sansBold", size: 17, color: [176, 176, 182], angle: 35, charSpace: 0.6 });
     }
+    for (const draw of c.overMark.get(page) ?? []) draw();
   }
 }
 

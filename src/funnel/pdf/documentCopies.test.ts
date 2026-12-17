@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { COPY_NOTE, COPY_PREVIEW_MARK, buildRedFolderPdf, buildRedFolderPreview, containBox, planPages, textLog, type RedFolderInput } from "./redFolderPdf";
+import { COPY_NOTE, COPY_PREVIEW_MARK, PREVIEW_WATERMARK, buildRedFolderPdf, buildRedFolderPreview, containBox, planPages, textLog, type RedFolderInput } from "./redFolderPdf";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "./jansenFixture";
 import { SMITH_CHECK, SMITH_FOLDER } from "./smithFixture";
 import { HUGHES_CHECK, HUGHES_FOLDER } from "./hughesFixture";
@@ -146,6 +146,18 @@ describe("document copies appendix", () => {
     for (const image of images) {
       const after = ops.slice(ops.indexOf(image));
       expect(after.some((op) => op.kind === "text" && op.lines.includes(COPY_PREVIEW_MARK) && op.angle === 0)).toBe(true);
+    }
+    // The page's diagonal mark goes under each copy's label: the label and its white strip are painted last.
+    for (const page of appendix) {
+      const lastDiagonal = page.map((op) => op.kind === "text" && op.lines.includes(PREVIEW_WATERMARK)).lastIndexOf(true);
+      const labels = page.flatMap((op, i) => (op.kind === "text" && op.lines.includes(COPY_PREVIEW_MARK) ? [i] : []));
+      expect(lastDiagonal).toBeGreaterThan(-1);
+      expect(labels.length).toBeGreaterThan(0);
+      for (const i of labels) {
+        expect(i).toBeGreaterThan(lastDiagonal);
+        const strip = page[i - 1];
+        expect(strip.kind === "rect" && strip.fill).toBe(true);
+      }
     }
     expect(JSON.stringify(recording).length).toBeLessThan(2_000_000);
     expect(JSON.stringify(recording)).not.toMatch(/\/9j\/|JFIF/);
