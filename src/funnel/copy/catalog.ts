@@ -13,7 +13,7 @@ export const CATALOG = {
   docTitle: "Document title",
   suggestions: ["Passport", "ID / Residence permit", "Health insurance", "Home insurance", "Pet passport", "Car papers"],
   kept: "Where the original is kept (optional)",
-  keptPlaceholder: "e.g. grey box, top shelf of the wardrobe",
+  keptPlaceholder: "e.g. grey box, bedroom wardrobe",
   expiry: "Expiry / renewal date (optional)",
   expiryHint: "Year and month, such as 2031-04.",
   attach: "Attach / take photo (optional)",

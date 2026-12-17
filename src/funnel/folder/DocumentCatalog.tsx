@@ -95,6 +95,7 @@ export function DocumentCatalog({ folder, onChange, check }: Props) {
   const [confirmAll, setConfirmAll] = useState(false);
   const [stored, setStored] = useState(0);
   const thumbs = useThumbs(entries, stored);
+  const titleId = useId();
 
   useEffect(() => {
     let live = true;
@@ -157,8 +158,10 @@ export function DocumentCatalog({ folder, onChange, check }: Props) {
   const suggestions = CATALOG.suggestions.filter((s) => (s === "Pet passport" ? hasPets : s === "Car papers" ? check.hasCar !== false : true));
 
   return (
-    <fieldset className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-label={CATALOG.title} data-testid="document-catalog">
-      <legend className="px-1 font-semibold text-ink">{CATALOG.title}</legend>
+    <section className="space-y-4 rounded-[4px] border border-rule bg-paper-raised p-4 md:p-5" aria-labelledby={titleId} data-testid="document-catalog">
+      <h3 id={titleId} className="font-semibold leading-6 text-ink">
+        {CATALOG.title}
+      </h3>
       <div className="space-y-1">
         <p className="text-sm text-ink">{CATALOG.onDevice}</p>
         <p className="text-sm text-ink-muted">{CATALOG.later}</p>
@@ -221,7 +224,7 @@ export function DocumentCatalog({ folder, onChange, check }: Props) {
             ))}
         </div>
       )}
-    </fieldset>
+    </section>
   );
 }
 
