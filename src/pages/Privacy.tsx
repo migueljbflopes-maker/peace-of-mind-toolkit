@@ -40,6 +40,12 @@ const STORED: { data: string; why: string; basis: string; kept: string }[] = [
     kept: "As long as your purchase record. Never linked to anything in your folder",
   },
   {
+    data: "Kept with your payment at Stripe (not in our database): the campaign tags (UTM) of your visit, whether you allowed ad measurement, your browser type and your IP address with its last part removed; only if you allowed ad measurement, also the Meta browser id (fbp) and ad click id (fbc)",
+    why: "To count each sale for the campaign that brought it, and to tell Meta about the sale only when you allowed it",
+    basis: "Legitimate interest (Art. 6(1)(f)) for the campaign tags, browser type and shortened IP address; consent (Art. 6(1)(a)) for the Meta ids",
+    kept: "With the payment record at Stripe, as long as tax law requires us to keep sales records (7 years in the Netherlands)",
+  },
+  {
     data: "Page views: the page address, the address you came from, your browser type, a random id that lasts for the browser tab, and your account id if you are signed in to the earlier app",
     why: "To see which pages are used. It contains no answers and no email",
     basis: "Legitimate interest (Art. 6(1)(f))",
@@ -55,8 +61,8 @@ const ON_DEVICE = [
   "Your unlock token and purchase number, so this device can download the PDF again",
   "For the length of a visit (session storage): your market, the campaign tags (UTM) and ad design of the link you came from, and the random page-view id",
   "For 30 days (local storage): the campaign tags (UTM) of the last campaign link you came from, so a purchase can be counted for that campaign",
-  "For 30 days: your answer to the ad measurement question. Only if you chose \"Allow ad measurement\": a random browser id for Meta (fbp) and, if you came from a Meta ad, its click id (fbc). Without that choice the click id is never saved, and it is removed from the address bar",
-  "Your choice on the cookie banner, if it was shown",
+  "For 30 days: your answer to the ad measurement question. Only if you chose \"Allow ad measurement\": a random browser id for Meta (fbp) and, if you came from a Meta ad, its click id (fbc). Without that choice the click id is never saved in your browser, and it is removed from the address bar",
+  "Only if you allowed ad measurement, for the length of a visit (session storage): a note that the preview was already reported, so it is reported once",
 ];
 
 /** Lets a visitor who allowed ad measurement take it back. */
@@ -178,9 +184,10 @@ export default function Privacy() {
               the preview page. There is no Meta pixel or Meta script on our pages. If you allow it, our server, not your
               browser, tells Meta Platforms Ireland Ltd. (Meta Conversions API) three things: that you opened the preview,
               that you went to the checkout (with the price), and that you paid (the amount and currency Stripe charged).
-              With them go a random browser id kept in your browser (fbp), the click id if you came from a Meta ad (fbc),
-              your IP address and browser type, and, for the payment only, your email and country, each turned into a
-              one-way SHA-256 code before it leaves our server. Meta uses this to tell us which ads lead to sales; for that
+              With them go a random browser id kept in your browser (fbp), the click id if you came from a Meta ad (fbc)
+              and your browser type; with the preview and the checkout also your IP address; and, for the payment only,
+              your email and country, each turned into a SHA-256 code before it leaves our server. Such a code cannot be
+              turned back into your email, but Meta can match it to an account that has the same email, which is its purpose. Meta uses this to tell us which ads lead to sales; for that
               collection and transfer Meta and Shire NL B.V. are joint controllers, and Meta&apos;s own use is described in
               its privacy policy. Your answers, your folder, its photos and your PDF are never part of it, and nothing is
               sent to Meta from the household check or the builder pages.
@@ -193,10 +200,10 @@ export default function Privacy() {
             </p>
             <p className={p}>
               If you choose &ldquo;Essential only&rdquo;, or do not answer, nothing is sent to Meta or Google, no advertising
-              id is stored and the ad click id is never kept. We ask again after 30 days.
+              id is stored and the ad click id is not saved by our site. We ask again after 30 days.
             </p>
             <AdsConsentControl />
-            <p className={p}>We do not use Google Analytics, the Meta pixel or any other tracking script.</p>
+            <p className={p}>We do not use Google Analytics, the Meta pixel or any other advertising script on our pages.</p>
           </section>
 
           <section className={section}>

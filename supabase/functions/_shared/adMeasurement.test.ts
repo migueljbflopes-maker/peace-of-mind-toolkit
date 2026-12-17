@@ -111,6 +111,7 @@ describe("request facts", () => {
     expect(clientIp(new Headers({ "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.1" }))).toBe("203.0.113.7");
     expect(clientIp(new Headers({ "x-forwarded-for": "198.51.100.1, 10.0.0.1" }))).toBe("198.51.100.1");
     expect(clientIp(new Headers({ "x-forwarded-for": "not-an-ip" }))).toBeNull();
+    expect(clientIp(new Headers({ "x-forwarded-for": "203.0.113.5:443, 10.0.0.1" }))).toBeNull();
     expect(clientIp(new Headers())).toBeNull();
   });
 
@@ -119,6 +120,12 @@ describe("request facts", () => {
     expect(maskIp("2001:db8:85a3:8d3:1319:8a2e:370:7348")).toBe("2001:db8:85a3::");
     expect(maskIp("2001:db8::1")).toBe("2001:db8:0::");
     expect(maskIp("999.1.1.1")).toBeNull();
+    // Never a full address through the IPv6 path: a port, a mapped IPv4, a zone, too many groups.
+    expect(maskIp("203.0.113.5:443")).toBeNull();
+    expect(maskIp("::ffff:203.0.113.5")).toBeNull();
+    expect(maskIp("fe80::1%eth0")).toBeNull();
+    expect(maskIp("1:2:3:4:5:6:7:8:9")).toBeNull();
+    expect(maskIp("::1")).toBeNull();
     expect(maskIp(undefined)).toBeNull();
   });
 });
@@ -143,6 +150,14 @@ describe("attribution from the browser", () => {
     const a = cleanAttribution({ ad_consent: true, fbc: "fb.1.x", fbp: "1", utm_source: "me@mail.test" });
     expect(a).toEqual({ ad_consent: true, utm: {} });
     expect(cleanAttribution(null)).toEqual({ ad_consent: false, utm: {} });
+  });
+
+  it("never stores a full address, whatever the header held", () => {
+    for (const ip of ["203.0.113.5:443", "::ffff:203.0.113.5", "garbage"]) {
+      const meta = measurementMetadata(cleanAttribution({}), { ip, ua: null });
+      expect(meta).not.toHaveProperty("pl_ip");
+      expect(JSON.stringify(meta)).not.toContain("203.0.113.5");
+    }
   });
 
   it("puts fbc, fbp and the user agent in the metadata only with consent; the masked IP for Plausible always", () => {

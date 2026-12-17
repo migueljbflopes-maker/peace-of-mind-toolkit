@@ -118,6 +118,35 @@ async function buy(page: Page) {
   await expect(page.getByRole("heading", { name: "Stripe test page" })).toBeVisible();
 }
 
+/** Everything this site keeps in the browser: local and session storage, cookies, and every IndexedDB record as text. */
+async function everythingStored(page: Page): Promise<string> {
+  const storage = await page.evaluate(async () => {
+    const dbs = (await indexedDB.databases?.()) ?? [];
+    const records: string[] = [];
+    for (const { name } of dbs) {
+      if (!name) continue;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open(name);
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      for (const store of Array.from(db.objectStoreNames)) {
+        const all = await new Promise<unknown[]>((resolve) => {
+          const req = db.transaction(store).objectStore(store).getAll();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve([]);
+        });
+        const bytes = (_: string, v: unknown) => (v instanceof ArrayBuffer ? `buf:${v.byteLength}` : v instanceof Blob ? `blob:${v.size}` : v);
+        for (const r of all) records.push(r instanceof Blob ? `blob:${r.size}` : JSON.stringify(r, bytes));
+      }
+      db.close();
+    }
+    return JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + records.join("\n");
+  });
+  const cookies = JSON.stringify(await page.context().cookies());
+  return storage + cookies;
+}
+
 function expectNoFolderData(sent: Sent[]) {
   const all = sent.map((s) => `${s.url} ${s.body}`);
   expect(all.filter((line) => /QZX\d{3}WV/.test(line))).toEqual([]);
@@ -141,7 +170,10 @@ test("without an answer: the banner asks, and nothing reaches ad-event or Meta, 
 
   expect(adEvents(sent)).toEqual([]);
   expect(metaRequests(sent, blockedRequests)).toEqual([]);
-  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+  // Back on our own site (the checkout page stood in for Stripe's origin) to read what it keeps.
+  await page.goto("/privacy");
+  const stored = await everythingStored(page);
+  expect(stored).toMatch(/(blob|buf):\d{4,}/); // the photo is there, so IndexedDB was read
   expect(stored).not.toContain("IwAR0e2eClickId");
   expect(stored).not.toMatch(/fb\.1\./);
   const checkout = sent.find((s) => s.url.includes("create-red-folder-checkout"))!;
@@ -168,7 +200,10 @@ test("Essential only: the same, and the banner does not come back", async ({ pag
 
   expect(adEvents(sent)).toEqual([]);
   expect(metaRequests(sent, blockedRequests)).toEqual([]);
-  const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  // Back on our own site (the checkout page stood in for Stripe's origin) to read what it keeps.
+  await page.goto("/privacy");
+  const stored = await everythingStored(page);
+  expect(stored).toMatch(/(blob|buf):\d{4,}/); // the photo is there, so IndexedDB was read
   expect(stored).not.toContain("IwAR0e2eClickId");
   expect(stored).not.toMatch(/fb\.1\./);
   expectNoFolderData(sent);

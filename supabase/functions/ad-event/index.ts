@@ -7,7 +7,10 @@
  * Nothing to authorize: the visitor has no account, and the function can do
  * nothing but forward one of two fixed events about our own /preview page to
  * our own Meta dataset. What limits it:
- *   - Origin must be APP_URL's (403 otherwise);
+ *   - Origin must be APP_URL's (403 otherwise). That stops other sites'
+ *     pages, not a script outside a browser, which can send any Origin:
+ *     the worst it can do is add fake events to our own Meta dataset, so
+ *     the limits below bound that, and nothing is read or returned;
  *   - the body is at most 2 KB and holds only event_name (ViewContent or
  *     InitiateCheckout), event_id, fbp, fbc, and value and currency for
  *     InitiateCheckout; any other key refuses the request (400);

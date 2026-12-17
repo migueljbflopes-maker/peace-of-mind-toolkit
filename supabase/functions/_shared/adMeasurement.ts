@@ -113,9 +113,24 @@ export function clientIp(headers: Headers): string | null {
   return null;
 }
 
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+function isIpv4(value: string): boolean {
+  return IPV4.test(value) && value.split(".").every((n) => Number(n) <= 255);
+}
+
+/** A plain IPv6 address: hex groups of 1 to 4 digits, at most 8, at most one "::". No port, no dots, no zone. */
+function isIpv6(value: string): boolean {
+  if (!/^[0-9a-fA-F:]{2,39}$/.test(value)) return false;
+  const halves = value.split("::");
+  if (halves.length > 2) return false;
+  const groups = halves.flatMap((h) => (h ? h.split(":") : []));
+  if (groups.some((g) => !/^[0-9a-fA-F]{1,4}$/.test(g))) return false;
+  return halves.length === 2 ? groups.length <= 7 : groups.length === 8;
+}
+
 function isIp(value: string): boolean {
-  if (/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(value)) return value.split(".").every((n) => Number(n) <= 255);
-  return value.includes(":") && /^[0-9a-fA-F:.]{2,45}$/.test(value);
+  return isIpv4(value) || isIpv6(value);
 }
 
 /**
@@ -126,12 +141,10 @@ function isIp(value: string): boolean {
  */
 export function maskIp(ip: string | null | undefined): string | null {
   const value = ip?.trim() ?? "";
-  if (!isIp(value)) return null;
-  if (!value.includes(":")) return value.split(".").slice(0, 3).concat("0").join(".");
+  if (isIpv4(value)) return value.split(".").slice(0, 3).concat("0").join(".");
+  if (!isIpv6(value) || value.startsWith("::")) return null;
   const [head] = value.split("::");
-  const groups = head.split(":").filter(Boolean);
-  if (value.startsWith("::") || groups.length === 0) return null;
-  const first = groups.slice(0, 3);
+  const first = head.split(":").slice(0, 3);
   while (first.length < 3) first.push("0");
   return `${first.join(":")}::`;
 }

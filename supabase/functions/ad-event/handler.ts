@@ -99,7 +99,9 @@ export async function handleAdEvent(req: Request, deps: AdEventDeps): Promise<Re
 
   if (req.method === "OPTIONS") return answer(204);
   if (req.method !== "POST") return answer(405);
-  // Only our own pages may ask (the browser sets Origin; a page cannot fake it).
+  // Only our own pages may ask. A browser sets Origin itself, so another
+  // site's page cannot pretend to be ours; a script outside a browser can,
+  // which is why the body, the event list and the rate are limited too.
   if (!site || req.headers.get("origin") !== site) return answer(403);
 
   const text = await req.text().catch(() => "");

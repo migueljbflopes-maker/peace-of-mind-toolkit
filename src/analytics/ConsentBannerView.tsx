@@ -39,9 +39,10 @@ export default function ConsentBannerView({ onAnswer }: { onAnswer: () => void }
         <div className="flex-1">
           <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Ad measurement · optional</p>
           <p className="mt-1 max-w-[68ch] text-[15px] leading-[1.5]">
-            May we tell {google ? "Meta and Google" : "Meta"} when a visit from one of our ads ends in a purchase? Our server
-            sends it; {google ? "Google's tag also sets a cookie. " : "no Meta script runs on this page. "}Your answers and your
-            Red Folder never leave this device.{" "}
+            May we tell {google ? "Meta and Google" : "Meta"} when a visit from our ads reaches the preview, the checkout or a
+            purchase? Our server sends it with your IP address, browser type and a random id kept here for 30 days;{" "}
+            {google ? "Google's tag also sets a cookie. " : "no Meta script runs on this page. "}Your answers, photos and Red
+            Folder never leave this device.{" "}
             <Link to="/privacy" className="underline underline-offset-4">
               Privacy
             </Link>
