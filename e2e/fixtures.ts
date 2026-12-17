@@ -53,7 +53,31 @@ export interface NetworkFixtures {
   blockedRequests: string[];
 }
 
-export const test = base.extend<NetworkFixtures>({
+/**
+ * The build under test measures ads (VITE_AD_MEASUREMENT=on, e2e/build-env.ts),
+ * so the landings and /preview ask the ad-measurement question. Every test
+ * starts as a visitor who already chose "Essential only", so the banner does
+ * not sit over pages tested for something else; a test of the question
+ * itself sets `test.use({ adConsentAnswer: "none" })`.
+ */
+export interface ConsentOptions {
+  adConsentAnswer: "essential" | "none";
+}
+
+export const test = base.extend<NetworkFixtures & ConsentOptions & { _adConsent: void }>({
+  adConsentAnswer: ["essential", { option: true }],
+  _adConsent: [
+    async ({ context, adConsentAnswer }, provide) => {
+      if (adConsentAnswer === "essential") {
+        await context.addInitScript(() => {
+          const key = "amiready.consent.ads.v2";
+          if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ ad_consent: false, exp: Date.now() + 30 * 864e5 }));
+        });
+      }
+      await provide();
+    },
+    { auto: true },
+  ],
   blockedRequests: [
     async ({ context }, provide, testInfo) => {
       const blocked = await blockOutsideRequests(context);

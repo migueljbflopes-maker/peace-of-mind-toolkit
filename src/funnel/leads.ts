@@ -2,13 +2,17 @@ import { supabase } from "@/integrations/supabase/client";
 
 import type { MarketId } from "@/config/pricing";
 import { MARKET_PRICES } from "@/config/pricing";
+import { attributionForCheckout } from "@/analytics/attribution";
 
 /**
  * The one funnel module allowed to reach the server (CLAUDE.md, conversion
  * sprint privacy rule). It sends exactly what docs/data-inventory.md lists:
  * for the supply list email, email, country, household size and market; to
- * open the checkout, the market and the price shown. Nothing else from the
- * funnel leaves the browser.
+ * open the checkout, the market, the price shown and the visit's attribution
+ * (ad_consent, the UTM parameters, and fbc and fbp only after "Allow ad
+ * measurement"); for ad measurement after that choice, the ad-event body
+ * built by src/analytics/adEvent.ts. Nothing else from the funnel leaves the
+ * browser.
  */
 export interface LeadInput {
   email: string;
@@ -59,13 +63,39 @@ export async function startCheckout(
   try {
     // `consent`: the buyer ticked the immediate-delivery box on /preview (EU digital content).
     const { data, error } = await supabase.functions.invoke("create-red-folder-checkout", {
-      body: { market, amount: price.amount, currency: price.currency, consent },
+      // `attribution`: where the visit came from, for purchase measurement
+      // (src/analytics/attribution.ts). Never anything from the check or the folder.
+      body: { market, amount: price.amount, currency: price.currency, consent, attribution: attributionForCheckout() },
     });
     const url = (data as { url?: unknown } | null)?.url;
     if (error || typeof url !== "string" || !url.startsWith("https://")) return { ok: false };
     return { ok: true, url };
   } catch {
     return { ok: false };
+  }
+}
+
+/**
+ * Posts one ad-measurement event (ViewContent or InitiateCheckout) to our
+ * own ad-event function, never to Meta. Fire and forget: text/plain and
+ * no-cors make it a simple request with no preflight, and keepalive lets it
+ * finish while the page goes on to Stripe. The caller (adEvent.ts) builds
+ * the body and only calls this after "Allow ad measurement".
+ */
+export function postAdEvent(body: Record<string, unknown>): boolean {
+  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/+$/, "");
+  if (!base) return false;
+  try {
+    void fetch(`${base}/functions/v1/ad-event`, {
+      method: "POST",
+      mode: "no-cors",
+      keepalive: true,
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(body),
+    }).catch(() => undefined);
+    return true;
+  } catch {
+    return false;
   }
 }
 

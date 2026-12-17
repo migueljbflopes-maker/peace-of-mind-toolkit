@@ -72,5 +72,11 @@ verify_jwt = false
 [functions.red-folder-webhook]
 verify_jwt = false
 
+# Public on purpose: forwards one of two fixed /preview events to the Meta
+# Conversions API for a visitor who allowed ad measurement; Origin, body and
+# rate are checked by the function. See supabase/functions/ad-event/index.ts.
+[functions.ad-event]
+verify_jwt = false
+
 [functions.send-supply-list]
 verify_jwt = false

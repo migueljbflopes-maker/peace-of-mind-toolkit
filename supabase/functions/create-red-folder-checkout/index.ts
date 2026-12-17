@@ -1,19 +1,24 @@
 /**
  * create-red-folder-checkout — PUBLIC (no caller authentication, on purpose).
  *
- * Its only input is the market, the price the page showed and whether the
- * immediate-delivery box was ticked
- * (`{ "market": "uk", "amount": 25, "currency": "GBP", "consent": true }`; an unknown market
- * is "nl"). It refuses (409) when the Stripe price differs from the price
+ * Its input is the market, the price the page showed, whether the
+ * immediate-delivery box was ticked and the visit's attribution
+ * (`{ "market": "uk", "amount": 25, "currency": "GBP", "consent": true,
+ * "attribution": { "ad_consent": false, "utm_source": "..." } }`; an unknown
+ * market is "nl"). The attribution, a masked IP and the user agent of this
+ * request go into the session metadata for purchase measurement
+ * (_shared/adMeasurement.ts, docs/data-inventory.md 1); fbc, fbp and the
+ * user agent for Meta only when ad_consent is true. It refuses (409) when the Stripe price differs from the price
  * shown. It returns the URL of a Stripe Checkout Session for that
  * market's fixed price (secrets STRIPE_PRICE_ID_NL, _UK, _US). A caller can
  * do nothing with it but open a payment page for one of those prices, so
  * there is nothing to authorize: the visitor has no account
- * (docs/BOARD_DECISIONS.md 3.4). Nothing about the caller is stored or logged.
+ * (docs/BOARD_DECISIONS.md 3.4). Nothing about the caller is logged.
  */
 import Stripe from "stripe";
 import { PRICE_SECRET, marketOf } from "../_shared/redFolder.ts";
 import { checkoutSessionParams, consentOf, priceMatches, shownPriceOf } from "./session.ts";
+import { cleanAttribution, clientIp, measurementMetadata } from "../_shared/adMeasurement.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -44,7 +49,13 @@ Deno.serve(async (req) => {
       console.error("[create-red-folder-checkout] shown price differs from the Stripe price", market);
       return json({ error: "price_mismatch" }, 409);
     }
-    const session = await stripe.checkout.sessions.create(checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body) }));
+    const measurement = measurementMetadata(cleanAttribution((body as { attribution?: unknown } | null)?.attribution), {
+      ip: clientIp(req.headers),
+      ua: req.headers.get("user-agent"),
+    });
+    const session = await stripe.checkout.sessions.create(
+      checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body), measurement }),
+    );
     if (!session.url) throw new Error("no session url");
     return json({ url: session.url }, 200);
   } catch (error) {

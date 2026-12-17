@@ -70,7 +70,10 @@ export default defineConfig({
     // every other run gets one that does not know the hosted project
     // (e2e/build-env.ts). e2e/global-setup.ts checks the result.
     env: buildEnvFor(process.env),
-    command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`,
+    // Built as production will be once Meta is set up: the landings and
+    // /preview ask the ad-measurement question (e2e/fixtures.ts answers
+    // "Essential only" for every test that does not test the question).
+    command: `VITE_AD_MEASUREMENT=on npm run build && npm run preview -- --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}`,
     // Never reuse a server: whatever already answers on the port may be the
     // build of another checkout, or one made for the hosted project. If the

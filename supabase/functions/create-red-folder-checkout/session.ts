@@ -14,6 +14,13 @@ export interface SessionConfig {
   market: MarketId;
   /** The buyer ticked the immediate-delivery box on /preview (EU digital content). */
   consent?: boolean;
+  /**
+   * Purchase measurement (_shared/adMeasurement.ts measurementMetadata):
+   * ad_consent and the UTM parameters, the masked IP and user agent for
+   * Plausible, and fbc, fbp and the user agent for Meta only with consent.
+   * Kept on the Checkout Session only, never on the PaymentIntent.
+   */
+  measurement?: Record<string, string>;
 }
 
 /**
@@ -30,9 +37,13 @@ export function consentOf(body: unknown): boolean {
   return (body as { consent?: unknown } | null)?.consent === true;
 }
 
-export function checkoutSessionParams({ priceId, appUrl, market, consent = false }: SessionConfig) {
+export function checkoutSessionParams({ priceId, appUrl, market, consent = false, measurement = {} }: SessionConfig) {
   const base = appUrl.replace(/\/+$/, "");
-  const metadata = consent ? { funnel: FUNNEL, market, digital_consent: "immediate_delivery_v1" } : { funnel: FUNNEL, market };
+  const metadata: Record<string, string> = consent
+    ? { funnel: FUNNEL, market, digital_consent: "immediate_delivery_v1" }
+    : { funnel: FUNNEL, market };
+  // Our own keys win over anything in `measurement`.
+  const sessionMetadata: Record<string, string> = { ...measurement, ...metadata };
   return {
     mode: "payment" as const,
     line_items: [{ price: priceId, quantity: 1 }],
@@ -48,7 +59,7 @@ export function checkoutSessionParams({ priceId, appUrl, market, consent = false
     automatic_tax: { enabled: true },
     custom_text: { submit: { message: CONSENT_NOTICE } },
     // The legacy stripe-webhook ignores sessions carrying this (owner rule, 3.5).
-    metadata,
+    metadata: sessionMetadata,
     payment_intent_data: { metadata },
   };
 }

@@ -1,34 +1,33 @@
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { adsConsent, adsConversionId, setAdsConsent } from "./googleAds";
+import { lazy, Suspense, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { PREVIEW_PATH } from "@/funnel/paths";
+import { adConsent } from "./attribution";
+import { adsConversionId } from "./googleAds";
+
+const ConsentBannerView = lazy(() => import("./ConsentBannerView"));
+
+/** The pages where the question is asked: the three landings and /preview. Never /start, /folder or /success. */
+export const BANNER_PATHS = ["/", "/uk", "/us", PREVIEW_PATH] as const;
+
+/** Whether this build measures ads at all: Meta through our server (VITE_AD_MEASUREMENT=on), or Google Ads. */
+export function adMeasurementConfigured(flag: string | undefined = import.meta.env.VITE_AD_MEASUREMENT): boolean {
+  return flag?.trim() === "on" || !!adsConversionId();
+}
 
 /**
- * The one consent question (C12): a Google Ads cookie that tells us which ad
- * brought a buyer. Shown only when a conversion id is configured and the
- * visitor has not answered. Plausible needs no consent: it sets no cookie.
+ * The one consent question (docs/data-inventory.md 1). Two answers with the
+ * same weight, nothing preselected, no overlay: the page stays usable while
+ * it is open. Without an answer nothing is stored and nothing is sent to an
+ * ad platform. Plausible needs no consent: it sets no cookie.
  */
 export function ConsentBanner() {
-  const [open, setOpen] = useState(() => !!adsConversionId() && adsConsent() === null);
+  const { pathname } = useLocation();
+  const [answered, setAnswered] = useState(() => adConsent() !== null);
+  const open = !answered && adMeasurementConfigured() && (BANNER_PATHS as readonly string[]).includes(pathname);
   if (!open) return null;
-  const choose = (choice: "granted" | "denied") => {
-    setAdsConsent(choice);
-    setOpen(false);
-  };
   return (
-    <div role="dialog" aria-label="Cookie choice" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background p-4 shadow-lg print:hidden">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center">
-        <p className="flex-1 text-sm text-foreground">
-          May we use one Google Ads cookie to see which ads bring buyers? It never sees your answers or your PDF.
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => choose("denied")}>
-            No, thanks
-          </Button>
-          <Button size="sm" onClick={() => choose("granted")}>
-            Accept
-          </Button>
-        </div>
-      </div>
-    </div>
+    <Suspense fallback={null}>
+      <ConsentBannerView onAnswer={() => setAnswered(true)} />
+    </Suspense>
   );
 }

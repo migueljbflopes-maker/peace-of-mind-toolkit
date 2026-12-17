@@ -1,10 +1,13 @@
+import { AD_CONSENT_KEY, adConsent, setAdConsent } from "./attribution";
+
 /**
  * Google Ads conversion on `purchase` (BOARD_DECISIONS section 6). gtag sets
- * cookies, so it loads only after the visitor accepts in the consent
- * banner, and only when VITE_GOOGLE_ADS_CONVERSION ("AW-123/abc") is set.
- * Without it there is no banner and no Google request at all.
+ * cookies, so it loads only after the visitor chooses "Allow ad
+ * measurement" on the one consent banner (src/analytics/attribution.ts),
+ * and only when VITE_GOOGLE_ADS_CONVERSION ("AW-123/abc") is set. Without
+ * it no Google request is made at all.
  */
-export const ADS_CONSENT_KEY = "amiready.consent.ads.v1";
+export const ADS_CONSENT_KEY = AD_CONSENT_KEY;
 
 type Gtag = (...args: unknown[]) => void;
 declare global {
@@ -21,12 +24,8 @@ export function adsConversionId(raw: string | undefined = import.meta.env.VITE_G
 }
 
 export function adsConsent(): "granted" | "denied" | null {
-  try {
-    const v = localStorage.getItem(ADS_CONSENT_KEY);
-    return v === "granted" || v === "denied" ? v : null;
-  } catch {
-    return null;
-  }
+  const v = adConsent();
+  return v === null ? null : v ? "granted" : "denied";
 }
 
 let loaded = false;
@@ -63,12 +62,9 @@ export function loadAdsConsent(pageLocation: string = bareLocation()) {
   if (id && adsConsent() === "granted") loadGtag(id.tagId, pageLocation);
 }
 
+/** The banner's answer, for Meta and Google alike. */
 export function setAdsConsent(choice: "granted" | "denied") {
-  try {
-    localStorage.setItem(ADS_CONSENT_KEY, choice);
-  } catch {
-    // Asked again next visit.
-  }
+  setAdConsent(choice === "granted");
   const id = adsConversionId();
   if (id && choice === "granted") loadGtag(id.tagId, bareLocation());
 }

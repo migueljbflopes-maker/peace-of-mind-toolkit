@@ -4,6 +4,7 @@ import { MARKET_PRICES } from "@/config/pricing";
 import { analyticsReferrer, analyticsUrl, utmOf, type TrackedEvent, type TrackedEvents } from "./events";
 import { loadAdsConsent, trackAdsConversion } from "./googleAds";
 import { currentAngle, rememberAngle } from "./angle";
+import { captureVisit } from "./attribution";
 
 /**
  * Funnel measurement (C12, BOARD_DECISIONS section 6). Plausible: no
@@ -37,6 +38,10 @@ export function startAnalytics(domain: string | undefined = import.meta.env.VITE
   if (started || typeof window === "undefined") return;
   started = true;
   rememberUtm(window.location.href);
+  // The 30-day copy for the checkout, and the ad click id (memory only).
+  // Plausible's page URLs keep the UTM of this tab's visit only, so a
+  // later direct visit is not counted as the campaign's.
+  captureVisit(window.location.href);
   rememberAngle(window.location.search);
   if (domain?.trim()) {
     enabled = true;
@@ -81,8 +86,11 @@ export function track<E extends TrackedEvent>(event: E, ...[props]: TrackedEvent
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("amiready:track", { detail: { event, props: all } }));
   try {
     if (event === "purchase") {
+      // Plausible gets `purchase` from red-folder-webhook only, once per paid
+      // session and even when the buyer never reaches /success; sending it
+      // here as well would count each sale twice. Google Ads still hears it
+      // here, after consent.
       const price = MARKET_PRICES[market.id];
-      if (enabled) send(event, { props: all, revenue: { amount: price.amount, currency: price.currency } });
       trackAdsConversion(price.amount, price.currency);
     } else if (enabled) {
       send(event, { props: all });

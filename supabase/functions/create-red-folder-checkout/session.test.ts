@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, priceMatches, shownPriceOf } from "./session";
+import { cleanAttribution, measurementMetadata } from "../_shared/adMeasurement";
 
 describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 multi-currency)", () => {
   const params = checkoutSessionParams({ priceId: "price_uk", appUrl: "https://amiready-staging.pages.dev/", market: "uk" });
@@ -51,5 +52,37 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
     expect(priceMatches({ unit_amount: 2500, currency: "gbp" }, null)).toBe(false);
     expect(shownPriceOf({ amount: "25", currency: "GBP" })).toBeNull();
     expect(shownPriceOf({})).toBeNull();
+  });
+
+  describe("purchase measurement in the metadata", () => {
+    const visitor = { ip: "203.0.113.77", ua: "Mozilla/5.0 Buyer" };
+    const FBP = "fb.1.1766000000123.1234567890";
+    const FBC = "fb.1.1766000000123.IwAR0abc";
+
+    it("without consent: UTM parameters, ad_consent false and the masked IP for Plausible, no Meta id", () => {
+      const measurement = measurementMetadata(cleanAttribution({ ad_consent: false, fbp: FBP, utm_source: "facebook" }), visitor);
+      const p = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", measurement });
+      expect(p.metadata).toEqual({
+        funnel: FUNNEL,
+        market: "nl",
+        ad_consent: "false",
+        utm_source: "facebook",
+        pl_ip: "203.0.113.0",
+        pl_ua: "Mozilla/5.0 Buyer",
+      });
+      expect(JSON.stringify(p.metadata)).not.toContain("203.0.113.77");
+    });
+
+    it("with consent: fbc, fbp and the user agent too, on the session and never on the payment", () => {
+      const measurement = measurementMetadata(cleanAttribution({ ad_consent: true, fbc: FBC, fbp: FBP, utm_campaign: "nl" }), visitor);
+      const p = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", consent: true, measurement });
+      expect(p.metadata).toMatchObject({ ad_consent: "true", fbc: FBC, fbp: FBP, ua: "Mozilla/5.0 Buyer", utm_campaign: "nl" });
+      expect(p.payment_intent_data.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v1" });
+    });
+
+    it("never lets measurement overwrite the funnel tag or the market", () => {
+      const p = checkoutSessionParams({ priceId: "p", appUrl: "https://am-i-ready.com", market: "uk", measurement: { funnel: "old", market: "nl" } });
+      expect(p.metadata).toMatchObject({ funnel: FUNNEL, market: "uk" });
+    });
   });
 });
