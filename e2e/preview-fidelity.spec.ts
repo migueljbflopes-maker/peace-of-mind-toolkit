@@ -8,12 +8,16 @@ import { JANSEN_CHECK, JANSEN_FOLDER } from "../src/funnel/pdf/jansenFixture";
 // by pixel, with the same page of the real PDF as poppler rasterises it
 // (e2e/preview-goldens, from scripts/preview-goldens.mjs). A canvas that
 // drifts from the PDF (a missing line, a moved block, a wrong font) fails.
+// Only the top 43 % is compared: below it /preview blurs every page on
+// purpose (owner decision 2026-12-17, e2e/preview-blur.spec.ts).
 
 // The date the reference PDF was made with: it prints on every page.
 const MADE_AT = new Date("2026-12-15T12:00:00Z");
 const WIDTH = 300;
 const HEIGHT = 425;
 const PAGES = [1, 5, 11, 12];
+/** Rows compared: the sharp top of the page, above the blur and its fade. */
+const SHARP_ROWS = Math.floor(HEIGHT * 0.43);
 
 async function seed(page: Page) {
   await page.clock.setFixedTime(MADE_AT);
@@ -31,24 +35,25 @@ const golden = (n: number) => `data:image/png;base64,${readFileSync(new URL(`./p
 /** Grey levels of the shown canvas and of a reference PNG, both scaled to WIDTH × HEIGHT, compared in the page. */
 async function compare(page: Page, reference: string) {
   return page.getByTestId("showcase-page").locator("canvas").evaluate(
-    async (canvas: HTMLCanvasElement, { reference, width, height }) => {
+    async (canvas: HTMLCanvasElement, { reference, width, height: full, rows }) => {
       const grey = (source: CanvasImageSource) => {
         const c = document.createElement("canvas");
         c.width = width;
-        c.height = height;
+        c.height = full;
         const ctx = c.getContext("2d")!;
         ctx.fillStyle = "#fff";
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(0, 0, width, full);
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(source, 0, 0, width, height);
-        const { data } = ctx.getImageData(0, 0, width, height);
-        const out = new Float32Array(width * height);
+        ctx.drawImage(source, 0, 0, width, full);
+        const { data } = ctx.getImageData(0, 0, width, rows);
+        const out = new Float32Array(width * rows);
         for (let i = 0; i < out.length; i++) out[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
         return out;
       };
       const img = new Image();
       img.src = reference;
       await img.decode();
+      const height = rows;
       const a = grey(canvas);
       const b = grey(img);
       // A 3 × 3 box blur on both sides absorbs anti-aliasing and sub-pixel glyph placement.
@@ -81,7 +86,7 @@ async function compare(page: Page, reference: string) {
       }
       return { mean: sum / ba.length, off: off / ba.length };
     },
-    { reference, width: WIDTH, height: HEIGHT },
+    { reference, width: WIDTH, height: HEIGHT, rows: SHARP_ROWS },
   );
 }
 

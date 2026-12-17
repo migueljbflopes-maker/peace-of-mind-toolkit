@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildRedFolderPdf, buildRedFolderPreview, planPages, PREVIEW_WATERMARK, textLog, type RedFolderInput } from "./redFolderPdf";
+import { buildRedFolderPdf, buildRedFolderPreview, COPY_PREVIEW_MARK, planPages, PREVIEW_WATERMARK, textLog, type RedFolderInput } from "./redFolderPdf";
+import { blurRows, SHARP_TOP } from "../preview/paintPage";
 import { JANSEN_CHECK, JANSEN_FOLDER } from "./jansenFixture";
 import { MARKETS } from "../markets/registry";
 import type { DrawOp } from "./record";
@@ -40,6 +41,36 @@ describe("preview recording", () => {
     expect(all).toContain("Bram");
     expect(all).toContain("Lindengracht 42");
     expect(all).toContain("Sanne Jansen");
+  });
+});
+
+describe("/preview blurs the lower 55 % of every page (2026-12-17)", () => {
+  for (const market of ["nl", "uk", "us"] as const) {
+    it(`${market}: every page marks where its preview marks start, and only the marks come after`, () => {
+      const { recording, plan } = buildRedFolderPreview(input(market));
+      // Cover, sections 01–06, modules, fridge sheet, cut-out kit: no page is left out.
+      expect(plan.pages.map((p) => p.kind)).toEqual(expect.arrayContaining(["cover", "start", "core", "fridge", "cutout"]));
+      recording.pages.forEach((ops, i) => {
+        const from = recording.overlayFrom[i];
+        expect(from, `page ${i + 1}`).toBeTypeOf("number");
+        // Everything of the page itself comes before the blur; after it, only the marks.
+        expect(ops.slice(0, from).some((op) => op.kind === "text" && op.lines.includes(PREVIEW_WATERMARK)), `page ${i + 1}`).toBe(false);
+        const marks = ops.slice(from);
+        expect(texts(marks).filter((t) => t === PREVIEW_WATERMARK).length, `page ${i + 1}`).toBe(2);
+        expect(texts(marks).every((t) => t === PREVIEW_WATERMARK || t === COPY_PREVIEW_MARK), `page ${i + 1}`).toBe(true);
+      });
+    });
+  }
+
+  it("keeps the top 45 % sharp and blurs every row from there down, after a short fade", () => {
+    expect(SHARP_TOP).toBe(0.45);
+    for (const height of [130, 425, 1273, 1800]) {
+      const { fadeTop, top } = blurRows(height);
+      expect(top).toBe(Math.round(height * 0.45));
+      expect(top - fadeTop).toBeGreaterThanOrEqual(0);
+      expect(top - fadeTop).toBeLessThanOrEqual(Math.ceil(height * 0.02));
+      expect((height - top) / height).toBeGreaterThanOrEqual(0.55 - 1 / height);
+    }
   });
 });
 

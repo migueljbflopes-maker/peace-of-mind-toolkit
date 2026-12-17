@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import { sharpness } from "./helpers/sharpness";
 
 // C13 (launch spec, docs/DESIGN_SYSTEM.md): the market landing pages, the
 // funnel's resume, skip and endowed-progress touches, and the ICE card shown
@@ -91,7 +92,9 @@ test("/preview shows the visitor's own ICE cards sharp, on the real cut-out page
   await page.getByRole("tab", { name: "ICE cards & door sign" }).click();
   await expect(page.getByText(/^B2 · Cut-out kit/)).toBeVisible();
   await expect(page.getByTestId("showcase-page").locator("canvas")).toBeVisible();
-  await expect(page.getByTestId("softened")).toHaveCount(0);
+  // The first row of cards sits in the page's sharp top 45 % (the rest is blurred, e2e/preview-blur.spec.ts).
+  await page.waitForTimeout(100);
+  expect((await sharpness(page.getByTestId("showcase-page").locator("canvas"))).top).toBeGreaterThan(0.02);
   // The count is the PDF's own card outlines; the words on them are the PDF's own (src/funnel/pdf/preview.test.ts).
   await expect(page.getByRole("list", { name: "What your PDF includes" })).toContainText("3 cut-out ICE wallet cards");
 });
