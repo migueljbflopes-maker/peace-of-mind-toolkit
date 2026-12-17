@@ -38,6 +38,46 @@ export interface Plans {
 export interface Documents {
   originalsLocation: string;
   copies: string;
+  /**
+   * Optional document catalog (2026-12-17): text only. A photo's bytes are
+   * never here; they live in this browser's IndexedDB (photoStore.ts), keyed
+   * by the entry's id. Absent on folders that never used it.
+   */
+  catalog?: CatalogEntry[];
+}
+
+export const MAX_CATALOG = 20;
+/** Entries with a photo, per folder: the PDF appendix prints two per page. */
+export const MAX_PHOTOS = 8;
+export const ROTATIONS = [0, 90, 180, 270] as const;
+export type Rotation = (typeof ROTATIONS)[number];
+
+/** The size of the stored, resized photo (px) and the quarter turns to print it with. */
+export interface CatalogPhoto {
+  w: number;
+  h: number;
+  rotation: Rotation;
+}
+
+export interface CatalogEntry {
+  /** Made on this device; names the photo in IndexedDB. */
+  id: string;
+  title: string;
+  /** Where the original is kept. */
+  kept: string;
+  /** "YYYY-MM", or "". */
+  expiry: string;
+  photo: CatalogPhoto | null;
+}
+
+/** The catalog of a folder, empty when it has none. */
+export const catalogOf = (folder: Pick<Folder, "documents">): CatalogEntry[] => folder.documents.catalog ?? [];
+
+/** Entries that have a photo attached. */
+export const withPhoto = (folder: Pick<Folder, "documents">): CatalogEntry[] => catalogOf(folder).filter((e) => e.photo);
+
+export function emptyCatalogEntry(id: string): CatalogEntry {
+  return { id, title: "", kept: "", expiry: "", photo: null };
 }
 
 export interface House {
@@ -145,6 +185,39 @@ function parsePerson(v: unknown): Person {
   };
 }
 
+const ENTRY_ID = /^[A-Za-z0-9-]{8,64}$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const PIXELS = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v > 0 && v <= 4096 ? v : 0);
+
+function parsePhoto(v: unknown): CatalogPhoto | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const w = PIXELS(r.w);
+  const h = PIXELS(r.h);
+  if (!w || !h) return null;
+  const rotation = ROTATIONS.includes(r.rotation as Rotation) ? (r.rotation as Rotation) : 0;
+  return { w, h, rotation };
+}
+
+/** Cleans a stored catalog: unknown keys dropped, bad ids skipped, ids unique, at most MAX_PHOTOS photos. */
+export function parseCatalog(raw: unknown): CatalogEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  let photos = 0;
+  const out: CatalogEntry[] = [];
+  for (const v of raw) {
+    if (out.length >= MAX_CATALOG) break;
+    const r = obj(v);
+    const id = typeof r.id === "string" && ENTRY_ID.test(r.id) ? r.id : "";
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    let photo = parsePhoto(r.photo);
+    if (photo && ++photos > MAX_PHOTOS) photo = null;
+    out.push({ id, title: text(r.title), kept: text(r.kept), expiry: typeof r.expiry === "string" && MONTH.test(r.expiry) ? r.expiry : "", photo });
+  }
+  return out;
+}
+
 function parseContact(v: unknown): Contact {
   const r = obj(v);
   return { name: text(r.name), phone: text(r.phone), relation: text(r.relation) };
@@ -176,7 +249,11 @@ export function parseFolder(raw: unknown): Folder | null {
       stay: { meetingPoint: text(stay.meetingPoint), notes: text(stay.notes) },
       leave: { meetingPoint: text(leave.meetingPoint), destination: text(leave.destination), notes: text(leave.notes) },
     },
-    documents: { originalsLocation: text(documents.originalsLocation), copies: text(documents.copies) },
+    documents: {
+      originalsLocation: text(documents.originalsLocation),
+      copies: text(documents.copies),
+      ...(Array.isArray(documents.catalog) && documents.catalog.length ? { catalog: parseCatalog(documents.catalog) } : {}),
+    },
     house: { water: text(house.water), gas: text(house.gas), fuseBox: text(house.fuseBox), notes: text(house.notes) },
     pets: (Array.isArray(r.pets) ? r.pets.slice(0, MAX_PETS) : []).map((v) => ({ name: text(obj(v).name), species: text(obj(v).species) })),
     neighbours: { weCheckOn: pair(neighbours.weCheckOn), checkOnUs: pair(neighbours.checkOnUs) },

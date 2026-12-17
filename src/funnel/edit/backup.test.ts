@@ -33,3 +33,24 @@ describe("local backup (.json) of the folder: made and read on this device only"
     expect(backupFileName(new Date("2026-12-16T10:00:00Z"))).toBe("red-folder-backup-2026-12-16.json");
   });
 });
+
+describe("backup v2: the document catalog goes in, the photos never do", () => {
+  it("keeps the catalog text and photo size, and no image bytes", () => {
+    const folder = structuredClone(JANSEN_FOLDER);
+    folder.documents.catalog = [
+      { id: "entry-0001-passport", title: "Passport", kept: "Grey box", expiry: "2031-04", photo: { w: 1200, h: 850, rotation: 90 } },
+      { id: "entry-0002-insurance", title: "Health insurance", kept: "", expiry: "", photo: null },
+    ];
+    const json = makeBackup(folder, JANSEN_CHECK, new Date("2026-12-17T10:00:00Z"));
+    expect(JSON.parse(json).version).toBe(2);
+    expect(parseBackup(json)!.folder.documents.catalog).toEqual(folder.documents.catalog);
+    expect(json).not.toMatch(/bytes|base64|data:image|blob:/i);
+    expect(json.length).toBeLessThan(10_000);
+  });
+
+  it("still opens a version 1 file", () => {
+    const v1 = JSON.parse(makeBackup(JANSEN_FOLDER, JANSEN_CHECK, new Date()));
+    v1.version = 1;
+    expect(parseBackup(JSON.stringify(v1))!.folder).toEqual(JANSEN_FOLDER);
+  });
+});

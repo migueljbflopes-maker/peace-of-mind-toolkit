@@ -85,6 +85,20 @@ Autosave locally (localStorage/IndexedDB). No account required. Show "Section n/
 
 **Blocking check (rev. 2):** audit whether the builder/readiness modules currently write to Supabase. If they do, switch them to local storage before publishing any privacy copy. No builder field may be sent to the server.
 
+**Document copies (owner decision of 2026-12-17, an exception to "no new features").**
+Section 4 keeps its two fields and gains an optional document catalog: title,
+where the original is kept, expiry month, and an optional photo per entry, at
+most 8 photos per folder. Photos are resized on the device (1200 px, JPEG,
+no EXIF), one at a time, and kept in this browser's IndexedDB only: never in
+local storage, never in the backup file, never sent. With photos, the PDF
+ends with an appendix of two copies per page, numbered on its own
+(`APPENDIX n / m · DOCUMENT COPIES`); `PAGE NN / TT` and `BONUS n / m` do not
+change. Without photos the PDF keeps today's pages. `/preview` shows the
+appendix pages with the photo blurred and `DOCUMENT COPY · CLEAN IN PAID PDF`
+across each frame. No "clear folder" button is added; "Remove all photos from
+this device" and the clean-up of orphaned photos do that job. Plan:
+thread "Anexar cópias de documentos ao PDF", 2026-12-17.
+
 ### 3.4 Preview + paywall (`/preview`)
 - Render the existing PDF generator output. Show page 1 in full. Show pages 2–6 with CSS blur + "PREVIEW" watermark.
 - Copy: "Your Red Folder is ready. Download the clean, printable PDF for €29 — once."
