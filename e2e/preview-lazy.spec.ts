@@ -28,6 +28,10 @@ for (const path of ["/", "/uk", "/us"]) {
     expect(scripts.length).toBeGreaterThan(0);
     expect(scripts).not.toContain(VIEWER_MARK);
     expect(scripts).not.toContain("jsPDF");
+    // Document copies (2026-12-17): the catalog, the photo store and its copy stay on /folder.
+    for (const mark of ["amiready-photos", "Resizing on this device", "Remove all photos from this device", "printable document copies"]) {
+      expect(scripts, mark).not.toContain(mark);
+    }
   });
 }
 

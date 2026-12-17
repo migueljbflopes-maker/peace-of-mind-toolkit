@@ -60,6 +60,17 @@ and the household check in the browser, which the visitor saves themselves;
 "Restore backup (.json)" on `/folder` reads such a file in the browser. Neither
 makes a network request, and the file holds no purchase data.
 
+Document photos (owner decision of 2026-12-17): in section 05 of `/folder`
+the visitor may attach up to 8 photos of documents. Each is resized in the
+browser (1200 px, JPEG, re-encoded on a canvas so no EXIF or location is
+kept) and stored with a 320 px thumbnail in this browser's IndexedDB
+(`amiready-photos`), keyed by the catalog entry's id. The catalog's text
+(title, where the original is kept, expiry month, photo size and rotation)
+is kept with the folder in local storage. Photos never leave the browser:
+no upload, no analytics, and the backup file carries the catalog text only.
+"Remove all photos from this device" deletes them; photos no entry names
+are deleted when `/folder` opens or a backup is restored.
+
 The market (`nl`, `uk` or `us`) is kept in the browser tab's session storage
 (`amiready.funnel.market.v1`) so the funnel keeps the price and units the
 visitor arrived with. It names a market, not the visitor. From C10 it is

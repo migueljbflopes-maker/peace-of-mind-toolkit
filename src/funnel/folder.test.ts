@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { MAX_CATALOG, MAX_PEOPLE, MAX_PHOTOS, MAX_TEXT, SECTIONS, catalogOf, emptyFolder, parseFolder, withPhoto } from "./folder";
+import { MAX_CATALOG, MAX_PEOPLE, MAX_PHOTOS, MAX_TEXT, SECTIONS, catalogOf, emptyFolder, withPhoto } from "./folder";
+import { parseFolder } from "./folderParse";
 import { FOLDER_STORAGE_KEY, loadFolder, saveFolder } from "./folderStorage";
 
 describe("Red Folder model (BOARD_DECISIONS 3.3)", () => {
@@ -124,5 +125,17 @@ describe("document catalog (05 Documents, 2026-12-17): text in the folder, photo
     const back = parseFolder({ documents: { catalog: Array.from({ length: 30 }, (_, i) => entry(i + 1)) } })!;
     expect(back.documents.catalog).toHaveLength(MAX_CATALOG);
     expect(withPhoto(back)).toHaveLength(MAX_PHOTOS);
+  });
+});
+
+describe("hasFolder (the landing's call to action)", () => {
+  beforeEach(() => localStorage.clear());
+  it("agrees with loadFolder on what counts as a stored folder", async () => {
+    const { hasFolder } = await import("./folderStorage");
+    for (const raw of [null, "", "{", "null", "42", '"x"', "{}", "[]", JSON.stringify(emptyFolder(2))]) {
+      if (raw === null) localStorage.removeItem(FOLDER_STORAGE_KEY);
+      else localStorage.setItem(FOLDER_STORAGE_KEY, raw);
+      expect(hasFolder(), String(raw)).toBe(loadFolder() !== null);
+    }
   });
 });

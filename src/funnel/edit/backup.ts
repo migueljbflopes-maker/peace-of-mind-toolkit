@@ -1,4 +1,5 @@
-import { parseFolder, type Folder } from "../folder";
+import type { Folder } from "../folder";
+import { parseFolder } from "../folderParse";
 import { parseCheck, type HouseholdCheck } from "../householdCheck";
 
 /**

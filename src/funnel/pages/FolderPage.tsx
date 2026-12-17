@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { SECTIONS, emptyFolder, type Folder } from "../folder";
+import { SECTIONS, catalogOf, emptyFolder, type Folder } from "../folder";
+import { reconcile } from "../photoStore";
 import { loadFolder, loadSection, saveFolder, saveSection } from "../folderStorage";
 import { loadCheck } from "../storage";
 import { isCheckComplete } from "../householdCheck";
@@ -66,6 +67,22 @@ export default function FolderPage() {
   const [saved, setSaved] = useState<boolean | null>(null);
 
   useEffect(() => setSaved(saveFolder(folder)), [folder]);
+
+  // Document photos (05 Documents): drop photos no entry names, and entries' photos this browser does not hold.
+  const syncPhotos = (f: Folder) => {
+    const catalog = catalogOf(f);
+    void reconcile(catalog).then((kept) => {
+      if (kept === catalog) return;
+      // Only clear the photos this browser lacks, on the folder as it is now (it may have changed meanwhile).
+      const lost = new Set(kept.filter((e, i) => !e.photo && catalog[i].photo).map((e) => e.id));
+      setFolder((now) => ({
+        ...now,
+        documents: { ...now.documents, catalog: catalogOf(now).map((e) => (lost.has(e.id) ? { ...e, photo: null } : e)) },
+      }));
+    });
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => syncPhotos(folder), []);
   useEffect(() => {
     saveSection(index);
     window.scrollTo(0, 0);
@@ -119,6 +136,7 @@ export default function FolderPage() {
           onRestore={(restored, restoredCheck) => {
             setFolder(restored);
             setCheck(restoredCheck);
+            syncPhotos(restored);
           }}
         />
 

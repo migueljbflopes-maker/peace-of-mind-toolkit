@@ -144,14 +144,15 @@ export const clearPhotos = () => remove(null);
 
 /**
  * Puts the catalog and the stored photos back in step: deletes photos that no
- * entry names (an entry removed, a backup restored) and drops the photo from
+ * entry with a photo names (an entry or photo removed, a backup restored) and drops the photo from
  * entries whose bytes are not in this browser (a backup opened on another
  * device). Returns the catalog to keep; the same array when nothing changed.
  */
 export async function reconcile(catalog: CatalogEntry[]): Promise<CatalogEntry[]> {
   const d = await db();
   const stored = new Set(await photoIds());
-  const named = new Set(catalog.map((e) => e.id));
+  // Bytes of an entry whose photo was removed go too, in case that delete failed.
+  const named = new Set(catalog.filter((e) => e.photo).map((e) => e.id));
   const orphans = [...stored].filter((id) => !named.has(id));
   if (d && orphans.length) await remove(orphans).catch(() => undefined);
   const missing = catalog.some((e) => e.photo && !stored.has(e.id));

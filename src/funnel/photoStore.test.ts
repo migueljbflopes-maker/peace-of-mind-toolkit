@@ -54,6 +54,13 @@ describe("photo store: document photos in this browser's IndexedDB only", () => 
     expect(back[0]).toBe(catalog[0]);
   });
 
+  it("reconcile also deletes bytes left behind by an entry whose photo was removed", async () => {
+    await putPhoto("entry-was-photo", image(10), image(1));
+    const catalog = [entry("entry-was-photo", false)];
+    expect(await reconcile(catalog)).toBe(catalog);
+    expect(await photoIds()).toEqual([]);
+  });
+
   it("reconcile returns the same catalog when nothing changed", async () => {
     await putPhoto("entry-kept-01", image(10), image(1));
     const catalog = [entry("entry-kept-01")];
