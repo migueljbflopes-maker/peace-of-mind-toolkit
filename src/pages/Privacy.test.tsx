@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Privacy from "./Privacy";
-import { ADS_CONSENT_KEY } from "@/analytics/googleAds";
+import { adConsent, adIds, setAdConsent } from "@/analytics/attribution";
 
 vi.mock("@/components/Navbar", () => ({ default: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
@@ -50,10 +50,12 @@ describe("Privacy policy v1.1", () => {
   });
 
   it("withdrawing stores the refusal", () => {
-    localStorage.setItem(ADS_CONSENT_KEY, "granted");
+    setAdConsent(true);
+    expect(adIds()).not.toBeNull();
     page();
     fireEvent.click(screen.getByRole("button", { name: "Withdraw consent" }));
-    expect(localStorage.getItem(ADS_CONSENT_KEY)).toBe("denied");
+    expect(adConsent()).toBe(false);
+    expect(adIds()).toBeNull();
     expect(screen.queryByRole("button", { name: "Withdraw consent" })).toBeNull();
   });
 });

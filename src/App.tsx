@@ -95,8 +95,8 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <ConsentBanner />
       <BrowserRouter>
+        <ConsentBanner />
         <PageTracker>
           <SeoHead />
           <DossierTheme />

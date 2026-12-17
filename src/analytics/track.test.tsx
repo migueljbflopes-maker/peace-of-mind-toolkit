@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { cleanPayload, onTrack, track } from "./track";
-import { ADS_CONSENT_KEY, adsConversionId, setAdsConsent, trackAdsConversion } from "./googleAds";
+import { adsConsent, adsConversionId, setAdsConsent, trackAdsConversion } from "./googleAds";
 import { ConsentBanner } from "./ConsentBanner";
+import { setAdConsent } from "./attribution";
 import { MARKET_PRICES } from "@/config/pricing";
 
 describe("track", () => {
@@ -45,26 +47,35 @@ describe("Google Ads", () => {
 
   it("sends nothing and shows no banner without a conversion id", () => {
     vi.stubEnv("VITE_GOOGLE_ADS_CONVERSION", "");
-    render(<ConsentBanner />);
-    expect(screen.queryByRole("dialog", { name: "Cookie choice" })).toBeNull();
+    vi.stubEnv("VITE_AD_MEASUREMENT", "");
+    render(
+      <MemoryRouter>
+        <ConsentBanner />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("region", { name: "Ad measurement" })).toBeNull();
     trackAdsConversion(29, "EUR");
     expect(document.querySelector("script[src*='googletagmanager']")).toBeNull();
   });
 
-  it("loads gtag only after consent", () => {
+  it("loads gtag only after consent", async () => {
     vi.stubEnv("VITE_GOOGLE_ADS_CONVERSION", "AW-123/abc");
-    render(<ConsentBanner />);
+    render(
+      <MemoryRouter>
+        <ConsentBanner />
+      </MemoryRouter>,
+    );
     trackAdsConversion(29, "EUR");
     expect(document.querySelector("script[src*='googletagmanager']")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "No, thanks" }));
-    expect(localStorage.getItem(ADS_CONSENT_KEY)).toBe("denied");
+    fireEvent.click(await screen.findByRole("button", { name: "Essential only" }));
+    expect(adsConsent()).toBe("denied");
     trackAdsConversion(29, "EUR");
     expect(document.querySelector("script[src*='googletagmanager']")).toBeNull();
   });
 
   it("on start after an earlier yes, gives Google the page without its query", async () => {
     vi.stubEnv("VITE_GOOGLE_ADS_CONVERSION", "AW-123/abc");
-    localStorage.setItem(ADS_CONSENT_KEY, "granted");
+    setAdConsent(true);
     window.history.replaceState(null, "", "/uk?utm_source=google&token=secret");
     vi.resetModules();
     const { startAnalytics } = await import("./track");
