@@ -117,7 +117,18 @@ export default defineConfig({
         // Client-side routing: a navigation to an app route gets the shell.
         // app.html, not index.html: index.html is the prerendered Dutch
         // landing (SEO_MASTERPLAN S1.3), which must not flash before /start.
-        navigateFallback: "app.html",
+        navigateFallback: "app",
+        // Cloudflare Pages answers /app.html with a 308 to /app. Cached or
+        // fetched again under that name, the shell came back as a redirect, and
+        // a browser refuses a redirected answer to a page load (ERR_FAILED,
+        // incident of 2026-12-17). So the shell is precached as /app, the URL
+        // Pages serves app.html at without a redirect (vite preview too).
+        manifestTransforms: [
+          async (entries) => ({
+            manifest: entries.map((e) => (e.url === "app.html" ? { ...e, url: "app" } : e)),
+            warnings: [],
+          }),
+        ],
         // Real files are not app routes and must come from the server, not be
         // answered with the shell: anything under /.well-known/, and any path
         // whose last segment has an extension (robots.txt, og-image.png,

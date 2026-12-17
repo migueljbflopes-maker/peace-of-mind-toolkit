@@ -111,3 +111,50 @@ test("the service worker caches only this origin's static files", async ({ page 
   expect(cached.urls.filter((url) => new URL(url).origin !== cached.origin)).toEqual([]);
   expect(cached.urls.filter((url) => /supabase|stripe|\/functions\/|\/rest\//i.test(url))).toEqual([]);
 });
+
+// Production incident of 2026-12-17: Cloudflare Pages answers /app.html with a
+// 308 to /app. When the service worker's cached shell was gone, it fetched
+// app.html again, got that redirect, and Chrome refused a redirected answer to
+// a page load ("This site can't be reached", ERR_FAILED). The shell is now
+// cached and fetched under /app, which Pages serves without a redirect.
+test("an app route still opens when the service worker's cached shell is gone", async ({ page, context }) => {
+  await firstVisit(page);
+  const removed = await page.evaluate(async () => {
+    const out: string[] = [];
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const req of await cache.keys()) {
+        if (/\/app(\.html)?(\?|$)/.test(req.url)) {
+          out.push(req.url);
+          await cache.delete(req);
+        }
+      }
+    }
+    return out;
+  });
+  expect(removed).toHaveLength(1);
+  const next = await context.newPage();
+  const response = await next.goto("/start");
+  expect(response?.ok()).toBe(true);
+  await expect(next.locator("h1").first()).toBeVisible({ timeout: 5000 });
+});
+
+test("the cached shell is the one Cloudflare Pages serves without a redirect", async ({ page }) => {
+  await firstVisit(page);
+  const shell = await page.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      for (const req of await (await caches.open(name)).keys()) {
+        const path = new URL(req.url).pathname;
+        if (/^\/app(\.html)?$/.test(path)) return path;
+      }
+    }
+    return null;
+  });
+  expect(shell).toBe("/app");
+  // The first page is not controlled by the service worker, so this asks the server.
+  const direct = await page.evaluate(async () => {
+    const r = await fetch("/app", { redirect: "manual", cache: "no-store" });
+    return { status: r.status, type: r.type };
+  });
+  expect(direct).toEqual({ status: 200, type: "basic" });
+});
