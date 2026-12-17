@@ -35,10 +35,10 @@ export default function ConsentBannerView({ onAnswer }: { onAnswer: () => void }
       data-testid="consent-banner"
       className="fixed inset-x-0 bottom-0 z-50 border-t border-rule bg-paper-raised text-ink print:hidden"
     >
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:gap-8 md:px-8">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-4 md:flex-row md:items-center md:gap-8 md:px-8 md:py-3">
         <div className="flex-1">
           <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Ad measurement · optional</p>
-          <p className="mt-1 max-w-[68ch] text-[15px] leading-[1.5]">
+          <p className="mt-1 max-w-[96ch] text-[15px] leading-[1.5] md:text-[14px]">
             May we tell {google ? "Meta and Google" : "Meta"} when a visit from our ads reaches the preview, the checkout or a
             purchase? Our server sends it with your IP address, browser type and a random id kept here for 30 days;{" "}
             {google ? "Google's tag also sets a cookie. " : "no Meta script runs on this page. "}Your answers, photos and Red
