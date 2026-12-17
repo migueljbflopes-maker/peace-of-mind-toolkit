@@ -9,6 +9,7 @@ import { backupFileName, makeBackup, parseBackup } from "./backup";
 import { formatEditDate } from "./editAccess";
 import { FOLDER_PATH, PREVIEW_PATH } from "../paths";
 import { EDIT } from "../copy/en";
+import { CATALOG } from "../copy/catalog";
 
 /** /success: the way back into the builder, while the 30 days last. */
 export function EditDetailsLink({ editableUntil }: { editableUntil: string }) {
@@ -59,6 +60,7 @@ export function BackupLink() {
         {EDIT.backup}
       </a>
       <p className="text-xs text-ink-muted">{EDIT.backupNote}</p>
+      <p className="text-xs text-ink-muted">{CATALOG.backupNote}</p>
     </div>
   );
 }
@@ -104,6 +106,7 @@ export function RestoreBackup({ onRestore }: { onRestore: (folder: Folder, check
         {EDIT.restore}
         <input ref={input} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void read(e.target.files?.[0])} />
       </label>
+      <p className="text-xs text-ink-muted">{CATALOG.backupNote}</p>
       {result && (
         <p role={result === "bad" ? "alert" : "status"} className={result === "bad" ? "text-sm text-destructive" : "text-sm text-ink"}>
           {result === "ok" ? EDIT.restored : EDIT.restoreFailed}

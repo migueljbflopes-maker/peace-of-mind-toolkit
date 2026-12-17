@@ -15,6 +15,7 @@ import {
 } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import { Field } from "./Field";
+import { DocumentCatalog } from "./DocumentCatalog";
 import { FOLDER } from "../copy/en";
 import { useMarket } from "../markets";
 import { ChoiceCard, ChoiceGroup, LocalOnlyBadge } from "../check/controls";
@@ -275,7 +276,7 @@ export function PlansSection({ folder, onChange }: SectionProps) {
 }
 
 /** Section 4: where the original documents are, and what to copy. */
-export function DocumentsSection({ folder, onChange }: SectionProps) {
+export function DocumentsSection({ folder, onChange, check }: SectionProps) {
   const set = (patch: Partial<Folder["documents"]>) => onChange({ ...folder, documents: { ...folder.documents, ...patch } });
   return (
     <div className="space-y-6">
@@ -296,6 +297,7 @@ export function DocumentsSection({ folder, onChange }: SectionProps) {
         onChange={(copies) => set({ copies })}
         placeholder="e.g. passports, health insurance cards, home insurance policy, prescriptions"
       />
+      <DocumentCatalog folder={folder} onChange={onChange} check={check} />
     </div>
   );
 }

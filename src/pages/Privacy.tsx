@@ -50,6 +50,7 @@ const STORED: { data: string; why: string; basis: string; kept: string }[] = [
 const ON_DEVICE = [
   "Your household check answers and everything you type in the Red Folder builder",
   "The Red Folder PDF itself, which is made in your browser",
+  "Photos of documents you attach in the builder, resized in your browser and kept in its storage (IndexedDB). They are embedded into the PDF on your device, never uploaded, and not in the backup file",
   "Which builder section you were on, and the answers to the two survey questions you already gave",
   "Your unlock token and purchase number, so this device can download the PDF again",
   "For the length of a visit (session storage): your market, the campaign tags (UTM) and ad design of the link you came from, and the random page-view id",

@@ -69,8 +69,54 @@ function drawText(ctx: CanvasRenderingContext2D, op: Extract<DrawOp, { kind: "te
   ctx.restore();
 }
 
-/** Paints page `index` (0-based) of `recording` at `widthPx` CSS pixels wide. */
-export function paintPage(canvas: HTMLCanvasElement, recording: Recording, index: number, widthPx: number, pixelRatio = 1) {
+/** Width in pixels the preview keeps of a document photo: enough to see a photo is there, never to read it. */
+export const BLUR_PX = 16;
+
+/**
+ * A document photo for /preview (appendix, 2026-12-17): the thumbnail shrunk
+ * to BLUR_PX wide on a small canvas. Painted stretched to its box with
+ * smoothing, it reads as a heavy blur in every browser (no `ctx.filter`,
+ * which Safari lacks), and no more than BLUR_PX of detail exists to recover.
+ */
+export function blurredCopy(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+  const small = document.createElement("canvas");
+  small.width = BLUR_PX;
+  small.height = Math.max(1, Math.round((BLUR_PX * height) / Math.max(1, width)));
+  const ctx = small.getContext("2d");
+  if (ctx) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(source, 0, 0, small.width, small.height);
+  }
+  return small;
+}
+
+function drawPhoto(ctx: CanvasRenderingContext2D, op: Extract<DrawOp, { kind: "image" }>, scale: number, source: CanvasImageSource | undefined) {
+  if (!source) return; // The grey box drawn before it stays.
+  const turned = op.rotation === 90 || op.rotation === 270;
+  const w = op.w * scale;
+  const h = op.h * scale;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.translate(op.x * scale + w / 2, op.y * scale + h / 2);
+  ctx.rotate((op.rotation * Math.PI) / 180);
+  ctx.drawImage(source, turned ? -h / 2 : -w / 2, turned ? -w / 2 : -h / 2, turned ? h : w, turned ? w : h);
+  ctx.restore();
+}
+
+/**
+ * Paints page `index` (0-based) of `recording` at `widthPx` CSS pixels wide.
+ * `photos`: the blurred copies (blurredCopy) by catalog entry id.
+ */
+export function paintPage(
+  canvas: HTMLCanvasElement,
+  recording: Recording,
+  index: number,
+  widthPx: number,
+  pixelRatio = 1,
+  photos?: ReadonlyMap<string, CanvasImageSource>,
+) {
   const scale = (widthPx * pixelRatio) / recording.width;
   canvas.width = Math.round(recording.width * scale);
   canvas.height = Math.round(recording.height * scale);
@@ -83,6 +129,7 @@ export function paintPage(canvas: HTMLCanvasElement, recording: Recording, index
   ctx.lineCap = "butt";
   for (const op of recording.pages[index] ?? []) {
     if (op.kind === "text") drawText(ctx, op, scale);
+    else if (op.kind === "image") drawPhoto(ctx, op, scale, photos?.get(op.photoId));
     else if (op.kind === "rect") {
       if (op.fill) {
         ctx.fillStyle = css(op.state.fillColor);

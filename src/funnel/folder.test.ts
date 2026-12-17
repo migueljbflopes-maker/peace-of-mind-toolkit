@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { MAX_PEOPLE, MAX_TEXT, SECTIONS, emptyFolder, parseFolder } from "./folder";
+import { MAX_CATALOG, MAX_PEOPLE, MAX_PHOTOS, MAX_TEXT, SECTIONS, catalogOf, emptyFolder, withPhoto } from "./folder";
+import { parseFolder } from "./folderParse";
 import { FOLDER_STORAGE_KEY, loadFolder, saveFolder } from "./folderStorage";
 
 describe("Red Folder model (BOARD_DECISIONS 3.3)", () => {
@@ -73,5 +74,68 @@ describe("folder storage", () => {
   it("returns nothing for corrupt storage", () => {
     localStorage.setItem(FOLDER_STORAGE_KEY, "{");
     expect(loadFolder()).toBeNull();
+  });
+});
+
+describe("document catalog (05 Documents, 2026-12-17): text in the folder, photos elsewhere", () => {
+  const entry = (n: number, photo = true) => ({
+    id: `entry-${String(n).padStart(4, "0")}-test`,
+    title: `Document ${n}`,
+    kept: "Grey box",
+    expiry: "2030-01",
+    photo: photo ? { w: 1200, h: 900, rotation: 0 as const } : null,
+  });
+
+  it("a folder that never used it has no catalog key, and reads as empty", () => {
+    const folder = emptyFolder(1);
+    expect(folder.documents).toEqual({ originalsLocation: "", copies: "" });
+    expect(parseFolder(JSON.parse(JSON.stringify(folder)))!.documents).not.toHaveProperty("catalog");
+    expect(catalogOf(folder)).toEqual([]);
+  });
+
+  it("round-trips entries with and without a photo", () => {
+    const folder = emptyFolder(1);
+    folder.documents.catalog = [entry(1), { ...entry(2, false), expiry: "", kept: "" }, { ...entry(3), photo: { w: 640, h: 1200, rotation: 270 } }];
+    const back = parseFolder(JSON.parse(JSON.stringify(folder)))!;
+    expect(back.documents.catalog).toEqual(folder.documents.catalog);
+    expect(withPhoto(back).map((e) => e.id)).toEqual([entry(1).id, entry(3).id]);
+  });
+
+  it("cleans what it reads: bad ids, months, sizes and rotations, duplicates, extra keys", () => {
+    const back = parseFolder({
+      documents: {
+        catalog: [
+          { ...entry(1), expiry: "2030-13", photo: { w: 1200, h: 900, rotation: 45 }, bytes: "AAAA" },
+          { ...entry(1) },
+          { ...entry(2), id: "../../etc" },
+          { ...entry(3), title: "x".repeat(5000), photo: { w: -1, h: 900, rotation: 0 } },
+          "nonsense",
+        ],
+      },
+    })!;
+    const catalog = back.documents.catalog!;
+    expect(catalog.map((e) => e.id)).toEqual([entry(1).id, entry(3).id]);
+    expect(catalog[0]).toEqual({ ...entry(1), expiry: "", photo: { w: 1200, h: 900, rotation: 0 } });
+    expect(catalog[0]).not.toHaveProperty("bytes");
+    expect(catalog[1].title.length).toBe(MAX_TEXT);
+    expect(catalog[1].photo).toBeNull();
+  });
+
+  it(`keeps at most ${MAX_CATALOG} entries and ${MAX_PHOTOS} photos`, () => {
+    const back = parseFolder({ documents: { catalog: Array.from({ length: 30 }, (_, i) => entry(i + 1)) } })!;
+    expect(back.documents.catalog).toHaveLength(MAX_CATALOG);
+    expect(withPhoto(back)).toHaveLength(MAX_PHOTOS);
+  });
+});
+
+describe("hasFolder (the landing's call to action)", () => {
+  beforeEach(() => localStorage.clear());
+  it("agrees with loadFolder on what counts as a stored folder", async () => {
+    const { hasFolder } = await import("./folderStorage");
+    for (const raw of [null, "", "{", "null", "42", '"x"', "{}", "[]", JSON.stringify(emptyFolder(2))]) {
+      if (raw === null) localStorage.removeItem(FOLDER_STORAGE_KEY);
+      else localStorage.setItem(FOLDER_STORAGE_KEY, raw);
+      expect(hasFolder(), String(raw)).toBe(loadFolder() !== null);
+    }
   });
 });

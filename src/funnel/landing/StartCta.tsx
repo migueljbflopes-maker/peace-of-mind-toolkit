@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { SECTIONS } from "../folder";
-import { loadFolder, loadSection } from "../folderStorage";
+import { hasFolder, loadSection } from "../folderPresence";
 import { FOLDER_PATH, START_PATH } from "../paths";
 import { LANDING } from "../copy/en";
 
@@ -11,7 +11,7 @@ import { LANDING } from "../copy/en";
  * reads local storage only.
  */
 export function useStartTarget(): { href: string; resumeLabel: string | null } {
-  if (!loadFolder()) return { href: START_PATH, resumeLabel: null };
+  if (!hasFolder()) return { href: START_PATH, resumeLabel: null };
   const section = loadSection(SECTIONS.length) + 1;
   return { href: FOLDER_PATH, resumeLabel: LANDING.resume(section, SECTIONS.length) };
 }

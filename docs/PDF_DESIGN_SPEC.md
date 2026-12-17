@@ -214,3 +214,18 @@ Before a PDF change is committed:
 section order, the per-market numbers and units, the header and footer on
 every page, the shut-off order and that an empty folder never prints
 "undefined".
+
+## Appendix: document copies (owner decision of 2026-12-17)
+
+Only when the visitor attached photos in 05 Documents. After the bonus
+sheets, one section badged `A`, numbered on its own:
+`APPENDIX n / m · DOCUMENT COPIES`; `PAGE NN / TT` and `BONUS n / m` do not
+change. Two copies per page, each the same height: a strong rule, `A1` in
+red Mono Bold 10 pt with the title in spaced Sans Bold 10.5 pt, a 9 pt line
+"Original: … · Expires YYYY-MM", a strong-ruled frame with the photo fitted
+inside without distortion (contain, centred, 3 mm inset), and the 8 pt note
+"Copy for reference only. The original is the valid document." The JPEG is
+embedded as stored (1200 px, no re-encoding unless it was rotated).
+Page 05 lists the catalog first as "Your documents" (title · expiry, where
+the original lives, "Copy: appendix A1"); those entries stand in for the
+generic rows they name and for the blank "Other:" rows.

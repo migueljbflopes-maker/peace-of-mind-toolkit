@@ -28,7 +28,13 @@ export interface DrawState {
 export type DrawOp =
   | { kind: "text"; state: DrawState; lines: string[]; x: number; y: number; align?: "left" | "right" | "center"; charSpace: number; angle: number; lineHeightFactor: number }
   | { kind: "rect"; state: DrawState; x: number; y: number; w: number; h: number; fill: boolean; stroke: boolean }
-  | { kind: "line"; state: DrawState; x1: number; y1: number; x2: number; y2: number };
+  | { kind: "line"; state: DrawState; x1: number; y1: number; x2: number; y2: number }
+  /**
+   * A document photo (appendix, 2026-12-17): only its id and its box, already
+   * fitted. The bytes are never part of a recording; /preview paints a
+   * 16 px blur of the thumbnail there (paintPage.ts).
+   */
+  | { kind: "image"; photoId: string; x: number; y: number; w: number; h: number; rotation: 0 | 90 | 180 | 270 };
 
 export interface Recording {
   /** Page size in mm. */
@@ -50,11 +56,15 @@ function rgb(args: unknown[]): RGB {
   return [0, 0, 0];
 }
 
-/**
- * Starts recording `doc`. Call the returned function once the PDF is
- * finished to read every page's drawing.
- */
-export function recordDrawing(doc: jsPDF): () => Recording {
+export interface Recorder {
+  /** Every page's drawing; call once the PDF is finished. */
+  finish(): Recording;
+  /** Marks where a document photo goes on the current page. */
+  image(photoId: string, x: number, y: number, w: number, h: number, rotation: 0 | 90 | 180 | 270): void;
+}
+
+/** Starts recording `doc`. */
+export function recordDrawing(doc: jsPDF): Recorder {
   const pages: DrawOp[][] = [];
   const state: DrawState = { family: "FolderSans", style: "normal", size: 9, textColor: [0, 0, 0], drawColor: [0, 0, 0], fillColor: [0, 0, 0], lineWidth: 0.2, dash: [] };
   const snapshot = (): DrawState => ({ ...state, textColor: [...state.textColor] as RGB, drawColor: [...state.drawColor] as RGB, fillColor: [...state.fillColor] as RGB, dash: [...state.dash] });
@@ -97,12 +107,17 @@ export function recordDrawing(doc: jsPDF): () => Recording {
   });
   wrap("line", (x1, y1, x2, y2) => push({ kind: "line", state: snapshot(), x1: Number(x1), y1: Number(y1), x2: Number(x2), y2: Number(y2) }));
 
-  return () => {
-    const total = doc.getNumberOfPages();
-    return {
-      width: doc.internal.pageSize.getWidth(),
-      height: doc.internal.pageSize.getHeight(),
-      pages: Array.from({ length: total }, (_, i) => pages[i] ?? []),
-    };
+  return {
+    finish() {
+      const total = doc.getNumberOfPages();
+      return {
+        width: doc.internal.pageSize.getWidth(),
+        height: doc.internal.pageSize.getHeight(),
+        pages: Array.from({ length: total }, (_, i) => pages[i] ?? []),
+      };
+    },
+    image(photoId, x, y, w, h, rotation) {
+      push({ kind: "image", photoId, x, y, w, h, rotation });
+    },
   };
 }

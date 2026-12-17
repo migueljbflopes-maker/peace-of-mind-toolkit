@@ -38,6 +38,46 @@ export interface Plans {
 export interface Documents {
   originalsLocation: string;
   copies: string;
+  /**
+   * Optional document catalog (2026-12-17): text only. A photo's bytes are
+   * never here; they live in this browser's IndexedDB (photoStore.ts), keyed
+   * by the entry's id. Absent on folders that never used it.
+   */
+  catalog?: CatalogEntry[];
+}
+
+export const MAX_CATALOG = 20;
+/** Entries with a photo, per folder: the PDF appendix prints two per page. */
+export const MAX_PHOTOS = 8;
+export const ROTATIONS = [0, 90, 180, 270] as const;
+export type Rotation = (typeof ROTATIONS)[number];
+
+/** The size of the stored, resized photo (px) and the quarter turns to print it with. */
+export interface CatalogPhoto {
+  w: number;
+  h: number;
+  rotation: Rotation;
+}
+
+export interface CatalogEntry {
+  /** Made on this device; names the photo in IndexedDB. */
+  id: string;
+  title: string;
+  /** Where the original is kept. */
+  kept: string;
+  /** "YYYY-MM", or "". */
+  expiry: string;
+  photo: CatalogPhoto | null;
+}
+
+/** The catalog of a folder, empty when it has none. */
+export const catalogOf = (folder: Pick<Folder, "documents">): CatalogEntry[] => folder.documents.catalog ?? [];
+
+/** Entries that have a photo attached. */
+export const withPhoto = (folder: Pick<Folder, "documents">): CatalogEntry[] => catalogOf(folder).filter((e) => e.photo);
+
+export function emptyCatalogEntry(id: string): CatalogEntry {
+  return { id, title: "", kept: "", expiry: "", photo: null };
 }
 
 export interface House {
@@ -126,59 +166,5 @@ export const SECTIONS = [
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
-// ---- parsing untrusted stored data -------------------------------------
-
-const text = (v: unknown): string => (typeof v === "string" ? v.slice(0, MAX_TEXT) : "");
-const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
-const date = (v: unknown): string => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
-
-function parsePerson(v: unknown): Person {
-  const r = obj(v);
-  const blood = BLOOD_TYPES.includes(r.bloodType as BloodType) ? (r.bloodType as BloodType) : "";
-  return {
-    name: text(r.name),
-    dateOfBirth: date(r.dateOfBirth),
-    allergies: text(r.allergies),
-    medication: text(r.medication),
-    bloodType: blood,
-    needs: Array.isArray(r.needs) ? NEEDS.filter((n) => (r.needs as unknown[]).includes(n)) : [],
-  };
-}
-
-function parseContact(v: unknown): Contact {
-  const r = obj(v);
-  return { name: text(r.name), phone: text(r.phone), relation: text(r.relation) };
-}
-
-/** Rebuilds a folder from stored data; unknown keys are dropped, bad values emptied. */
-export function parseFolder(raw: unknown): Folder | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
-  const people = Array.isArray(r.people) ? r.people.slice(0, MAX_PEOPLE).map(parsePerson) : [];
-  const local = Array.isArray(r.localContacts) ? r.localContacts : [];
-  const plans = obj(r.plans);
-  const stay = obj(plans.stay);
-  const leave = obj(plans.leave);
-  const documents = obj(r.documents);
-  const house = obj(r.house);
-  const neighbours = obj(r.neighbours);
-  const pair = (v: unknown): [Contact, Contact] => {
-    const a = Array.isArray(v) ? v : [];
-    return [parseContact(a[0]), parseContact(a[1])];
-  };
-  return {
-    homeAddress: text(r.homeAddress),
-    postcode: /^\d{4}$/.test(text(r.postcode)) ? text(r.postcode) : "",
-    people: people.length ? people : [emptyPerson()],
-    localContacts: [parseContact(local[0]), parseContact(local[1]), parseContact(local[2])],
-    outOfAreaContact: parseContact(r.outOfAreaContact),
-    plans: {
-      stay: { meetingPoint: text(stay.meetingPoint), notes: text(stay.notes) },
-      leave: { meetingPoint: text(leave.meetingPoint), destination: text(leave.destination), notes: text(leave.notes) },
-    },
-    documents: { originalsLocation: text(documents.originalsLocation), copies: text(documents.copies) },
-    house: { water: text(house.water), gas: text(house.gas), fuseBox: text(house.fuseBox), notes: text(house.notes) },
-    pets: (Array.isArray(r.pets) ? r.pets.slice(0, MAX_PETS) : []).map((v) => ({ name: text(obj(v).name), species: text(obj(v).species) })),
-    neighbours: { weCheckOn: pair(neighbours.weCheckOn), checkOnUs: pair(neighbours.checkOnUs) },
-  };
-}
+// Parsing stored data lives in folderParse.ts, so the landing (which only
+// needs SECTIONS) never carries the parser in its initial script.

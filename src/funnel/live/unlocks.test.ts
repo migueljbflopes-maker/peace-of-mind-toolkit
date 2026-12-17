@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { unlocks, type UnlockId } from "./unlocks";
+import { copiesUnlock, unlocks, type UnlockId } from "./unlocks";
+import { planPages } from "../pdf/redFolderPdf";
 import { buildRedFolderPdf, textLog } from "../pdf/redFolderPdf";
 import { JANSEN_FOLDER } from "../pdf/jansenFixture";
 import { MARKETS } from "../markets/registry";
@@ -22,7 +23,7 @@ function pdfText(check: HouseholdCheck, market: MarketId) {
 const ids = (check: HouseholdCheck, market: MarketId) => unlocks(check, MARKETS[market]).map((u) => u.id);
 
 /** What the PDF prints when an unlock is on, and only then. */
-const EVIDENCE: Record<Exclude<UnlockId, "calculated">, { on: HouseholdCheck; market: MarketId; printed: string[] }> = {
+const EVIDENCE: Record<Exclude<UnlockId, "calculated" | "copies">, { on: HouseholdCheck; market: MarketId; printed: string[] }> = {
   bilingual: { on: { ...BASE, country: "NL" }, market: "nl", printed: ["VOOR HULPVERLENERS", "GEËVACUEERD"] },
   pets: { on: { ...BASE, pets: ["dog"] }, market: "uk", printed: ["PETS & HOUSE QUICK CARD", "NAME & SPECIES"] },
   gas: { on: { ...BASE, hasGas: true }, market: "uk", printed: ["GAS SHUT-OFF (ONLY IF YOU SMELL GAS)", "Smell of gas"] },
@@ -71,5 +72,18 @@ describe("unlocks", () => {
   it("keeps a fixed order, so a new line lands in the same place every time", () => {
     const all = unlocks({ ...BASE, country: "NL", children: 1, pets: ["cat"], home: "apartment", hasGas: true }, MARKETS.nl).map((u) => u.id);
     expect(all).toEqual(["calculated", "bilingual", "children", "pets", "apartment", "gas"]);
+  });
+
+  it("copies (/folder): the number of copies and appendix pages the PDF prints, and nothing without photos", () => {
+    const photo = (n: number) => ({ id: `entry-${n}-abcdefgh`, title: "Passport", kept: "", expiry: "", photo: { w: 1200, h: 850, rotation: 0 as const } });
+    expect(copiesUnlock(FOLDER)).toEqual([]);
+    for (const n of [1, 2, 4, 7]) {
+      const folder = { ...FOLDER, documents: { ...FOLDER.documents, catalog: Array.from({ length: n }, (_, i) => photo(i)) } };
+      const [line] = copiesUnlock(folder);
+      const plan = planPages({ folder, check: BASE, market: MARKETS.uk, updatedAt: new Date("2026-12-17T12:00:00Z") });
+      const appendix = plan.pages.filter((p) => p.kind === "appendix").length;
+      expect(plan.copies).toBe(n);
+      expect(line.text).toBe(`+ ${n} printable document ${n === 1 ? "copy" : "copies"} (${appendix} appendix ${appendix === 1 ? "page" : "pages"})`);
+    }
   });
 });

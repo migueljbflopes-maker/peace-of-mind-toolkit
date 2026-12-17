@@ -1,12 +1,12 @@
 import { AcroFormTextField, jsPDF } from "jspdf";
-import { petEntries, type Folder, type PetEntry, type Person } from "../folder";
+import { catalogOf, petEntries, withPhoto, type CatalogEntry, type Folder, type PetEntry, type Person } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, supplyList, waterTotal } from "../supplyList";
 import { MARKETS } from "../markets/registry";
 import { householdCapabilities, type HouseholdCapabilities } from "../capabilities";
 import type { Market } from "../markets/types";
 import { NL, type BilingualString } from "./i18n/nl";
-import { recordDrawing, type Recording } from "./record";
+import { recordDrawing, type Recorder, type Recording } from "./record";
 import { LOCAL_DATA_CHECKED, regionForPostcode, type SafetyRegion } from "../data/nl/regions";
 import {
   COLOR,
@@ -77,6 +77,13 @@ export interface RedFolderInput {
   updatedAt: Date;
   /** Units, sources, numbers and paper size. Default: the Netherlands. */
   market?: Market;
+  /**
+   * Document photos for the appendix (2026-12-17), JPEG bytes by catalog
+   * entry id, already turned upright (lazy.ts reads them from this browser's
+   * IndexedDB). Absent when only the page count or the preview is wanted:
+   * the appendix then keeps its pages and frames, without the photos.
+   */
+  photos?: ReadonlyMap<string, Uint8Array>;
 }
 
 export { ALL_PAGE_TITLES, SECTION_TITLES, textLog };
@@ -107,6 +114,11 @@ interface Ctx {
   pages: PageMeta[];
   /** Drawn last, once every page number is known: the cover's contents, "Start here" page references. */
   later: (() => void)[];
+  /** /preview: photos become a recorded box (blurred on screen), with a mark across them. */
+  preview: boolean;
+  /** /preview: drawn after the page's diagonal mark, by page number, so it never crosses them. */
+  overMark: Map<number, (() => void)[]>;
+  recorder: Recorder | null;
 }
 
 type PageMeta = { section: number; continued: boolean };
@@ -117,6 +129,8 @@ const START = -1;
 const MODULES = 6;
 const FRIDGE = 7;
 const CUT_OUT = 8;
+/** Document copies (2026-12-17): after the bonus sheets, numbered on their own. */
+const APPENDIX = 9;
 
 const isNumbered = (section: number) => section >= START && section <= MODULES;
 
@@ -132,6 +146,7 @@ function modulesTitle(c: Ctx): string {
 function sectionTitle(c: Ctx, section: number): { badge: string; title: string; short: string } {
   if (section === START) return { badge: "00", title: START_HERE.title, short: START_HERE.short };
   if (section === MODULES) return { badge: "07", title: modulesTitle(c), short: modulesTitle(c) };
+  if (section === APPENDIX) return { badge: "A", title: APPENDIX_TITLE, short: APPENDIX_TITLE };
   if (section >= FRIDGE) return { badge: `B${section - FRIDGE + 1}`, ...BONUS_SHEETS[section - FRIDGE] };
   return { badge: pad(section + 1), ...SECTIONS[section] };
 }
@@ -142,7 +157,8 @@ function sectionTitle(c: Ctx, section: number): { badge: string; title: string; 
  * "bonus 1" counts the bonus sheets. Only valid once the PDF is built.
  */
 function pageRef(c: Ctx, section: number): string {
-  const kind = isNumbered(section) ? isNumbered : (s: number) => s >= FRIDGE;
+  if (section === APPENDIX) return "appendix 1";
+  const kind = isNumbered(section) ? isNumbered : (s: number) => s >= FRIDGE && s <= CUT_OUT;
   const pages = c.pages.filter((m) => m && kind(m.section));
   const n = pages.findIndex((m) => m.section === section && !m.continued) + 1;
   return isNumbered(section) ? `p. ${pad(n)}` : `bonus ${n}`;
@@ -174,17 +190,25 @@ function runningHeader(c: Ctx, continued: boolean) {
 /** The right-hand page labels, once the number of pages is known: "PAGE 03 / 06 · PLANS", "BONUS 1 / 2 · FRIDGE SHEET". */
 function pageLabels(c: Ctx) {
   const core = c.pages.filter((p) => p && isNumbered(p.section)).length;
-  const bonus = c.pages.filter((p) => p && p.section >= FRIDGE).length;
+  const bonus = c.pages.filter((p) => p && p.section >= FRIDGE && p.section <= CUT_OUT).length;
+  const appendix = c.pages.filter((p) => p && p.section === APPENDIX).length;
   let coreN = 0;
   let bonusN = 0;
+  let appendixN = 0;
   c.pages.forEach((meta, i) => {
     if (!meta || meta.section === COVER) return;
     c.doc.setPage(i + 1);
     const { short } = sectionTitle(c, meta.section);
-    const label = isNumbered(meta.section) ? `Page ${pad(++coreN)} / ${pad(core)} · ${short}` : `Bonus ${++bonusN} / ${bonus} · ${short}`;
+    const label = isNumbered(meta.section)
+      ? `Page ${pad(++coreN)} / ${pad(core)} · ${short}`
+      : meta.section === APPENDIX
+        ? `Appendix ${++appendixN} / ${appendix} · ${short}`
+        : `Bonus ${++bonusN} / ${bonus} · ${short}`;
     // The fridge sheet has its own top banner; its label sits above it.
     const y = meta.section === FRIDGE && !meta.continued ? 6.6 : 15.5;
-    text(c.doc, `${label.toUpperCase()}${meta.continued ? " (CONTINUED)" : ""}`, c.f.right, y, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
+    // Every appendix page is its own numbered page: no "(continued)".
+    const continued = meta.continued && meta.section !== APPENDIX;
+    text(c.doc, `${label.toUpperCase()}${continued ? " (CONTINUED)" : ""}`, c.f.right, y, { face: "mono", size: 8, color: COLOR.ink2, align: "right" });
   });
 }
 
@@ -334,7 +358,7 @@ function cover(c: Ctx) {
   // The contents, with page numbers: written once every page exists.
   c.later.push(() => {
     doc.setPage(1);
-    const sections = [START, 0, 1, 2, 3, 4, 5, ...(modulesTitle(c) ? [MODULES] : []), FRIDGE, CUT_OUT];
+    const sections = [START, 0, 1, 2, 3, 4, 5, ...(modulesTitle(c) ? [MODULES] : []), FRIDGE, CUT_OUT, ...(copiesOf(c).length ? [APPENDIX] : [])];
     sections.forEach((section, i) => {
       const { badge, title } = sectionTitle(c, section);
       const ry = top + i * 8.6;
@@ -380,7 +404,9 @@ function startHere(c: Ctx) {
       ? { text: "Gas shut-off: where it is (only use it if you smell gas)", section: 5, done: filled(folder.house.gas) }
       : { text: "Heating: how to switch it off", section: 5, done: false },
     { text: `${word(c.market, "fuseBox")}: where it is`, section: 5, done: filled(folder.house.fuseBox) },
-    { text: "Copies of ID, insurance cards and prescriptions, behind section 05", section: 4, done: filled(folder.documents.copies) },
+    copiesOf(c).length
+      ? { text: copiesLine(copiesOf(c).length), section: APPENDIX, done: true }
+      : { text: "Copies of ID, insurance cards and prescriptions, behind section 05", section: 4, done: filled(folder.documents.copies) || catalogOf(folder).length > 0 },
     { text: "Who does what: who grabs this folder, who checks on whom", section: 2, done: false },
   ];
   rule(doc, X(c), f.right, c.y, "strong");
@@ -1261,12 +1287,18 @@ function pageFive(c: Ctx) {
   // N-1: US Letter is 17.6 mm shorter than A4. Slightly tighter rows keep the
   // index and the access note on one page (still more than 7 mm to write on).
   const row = c.f.height < 290 ? 7.2 : 8.2;
+  // The household's own documents first. They stand in for the generic rows they name, and for the
+  // blank "Other:" rows, so a few typed documents keep page 5 on one page.
+  const own = catalogRows(c, cols, row);
+  const named = (row: string) => own.some((t) => row.toLowerCase().includes(t) || t.includes(row.toLowerCase()));
   for (const group of documentGroups(c.market, c.cap.hasCar)) {
+    const rows = group.rows.filter((r) => !named(r));
+    if (own.length && !rows.length) continue;
     ensure(c, 6 + row);
     band(doc, X(c), c.y, w, 5.6);
     caps(doc, group.title, X(c) + 2, c.y + 3.9, { color: COLOR.ink });
     c.y += 5.6;
-    for (const name of [...group.rows, ""]) {
+    for (const name of own.length ? rows : [...rows, ""]) {
       const lines = name ? wrap(doc, name, cols[2] - cols[1] - 3, "sans", 8.6) : ["Other:"];
       const rh = row + (lines.length - 1) * lh(8.6);
       ensure(c, rh);
@@ -1294,6 +1326,129 @@ function pageFive(c: Ctx) {
   const wifiW = doc.getTextWidth(wifi.toUpperCase()) + wifi.length * 0.28 + 3;
   penLine(doc, X(c) + wifiW, c.y + 28, W(c) - wifiW);
   c.y += noteH;
+}
+
+/** The household's own documents, typed in the builder's catalog, at the top of the index (2026-12-17). */
+/** Returns the typed titles, lower case, for page 5 to skip the generic rows they name. */
+function catalogRows(c: Ctx, cols: number[], row: number): string[] {
+  const { doc } = c;
+  const entries = catalogOf(c.input.folder).filter((e) => e.title.trim() || e.kept.trim() || e.expiry || e.photo);
+  if (!entries.length) return [];
+  const copies = copiesOf(c);
+  ensure(c, 6 + row);
+  band(doc, X(c), c.y, W(c), 5.6);
+  caps(doc, "Your documents", X(c) + 2, c.y + 3.9, { color: COLOR.ink });
+  c.y += 5.6;
+  for (const entry of entries) {
+    const name = [entry.title.trim() || "Document", entry.expiry && `expires ${entry.expiry}`].filter(Boolean).join(" · ");
+    const n = copies.findIndex((e) => e.id === entry.id);
+    const cells = [
+      wrap(doc, name, cols[2] - cols[1] - 3, "sans", 8.6),
+      entry.kept.trim() ? wrap(doc, entry.kept.trim(), cols[3] - cols[2] - 3, "sans", 8.6) : [],
+      n >= 0 ? [`Copy: appendix A${n + 1}`] : [],
+    ];
+    const rh = row + (Math.max(...cells.map((l) => l.length), 1) - 1) * lh(8.6);
+    ensure(c, rh);
+    const base = c.y + row - 2.2;
+    checkbox(doc, X(c) + 2, base);
+    cells.forEach((lines, i) => {
+      if (lines.length) text(doc, lines, X(c) + cols[i + 1], base, { size: 8.6, face: i === 0 ? "sansSemi" : "sans", color: i === 2 ? COLOR.ink2 : COLOR.ink });
+    });
+    c.y += rh;
+    rule(doc, X(c), c.f.right, c.y);
+  }
+  c.y += 1.5;
+  return entries.map((e) => e.title.trim().toLowerCase()).filter((t) => t.length >= 4);
+}
+
+// ---- appendix: document copies (2026-12-17) ---------------------------------------
+
+const APPENDIX_TITLE = "Document copies";
+export const COPY_NOTE = "Copy for reference only. The original is the valid document.";
+/** Across each photo on /preview only. */
+export const COPY_PREVIEW_MARK = "DOCUMENT COPY · CLEAN IN PAID PDF";
+
+/** Catalog entries with a photo: one copy each in the appendix. */
+const copiesOf = (c: Pick<Ctx, "input">): CatalogEntry[] => withPhoto(c.input.folder);
+
+const copiesLine = (n: number) => `Copies of ${n} document${n === 1 ? "" : "s"}: printed in the appendix`;
+
+/** The photo's size once turned upright. */
+function upright(entry: CatalogEntry): { w: number; h: number } {
+  const p = entry.photo!;
+  return p.rotation === 90 || p.rotation === 270 ? { w: p.h, h: p.w } : { w: p.w, h: p.h };
+}
+
+/** The largest box of the photo's proportions inside `w × h`, centred: never stretched. */
+export function containBox(photoW: number, photoH: number, x: number, y: number, w: number, h: number) {
+  const scale = Math.min(w / photoW, h / photoH);
+  const bw = photoW * scale;
+  const bh = photoH * scale;
+  return { x: x + (w - bw) / 2, y: y + (h - bh) / 2, w: bw, h: bh };
+}
+
+/** Two copies per page, after the bonus sheets. No photos: no pages. */
+function appendix(c: Ctx) {
+  const copies = copiesOf(c);
+  if (!copies.length) return;
+  const { doc, f } = c;
+  const GAP = 8;
+  let slotH = 0;
+  copies.forEach((entry, i) => {
+    if (i === 0) {
+      newSection(c, APPENDIX);
+      // Every copy gets the same frame: the height two slots share on the first page.
+      slotH = (f.bottom - c.y - GAP) / 2;
+    } else if (i % 2 === 0) {
+      doc.addPage();
+      c.section = APPENDIX;
+      runningHeader(c, true);
+      c.y = 25;
+    }
+    copySlot(c, entry, i, c.y, slotH);
+    c.y += slotH + GAP;
+  });
+  c.y = f.bottom;
+}
+
+function copySlot(c: Ctx, entry: CatalogEntry, index: number, y: number, h: number) {
+  const { doc, f } = c;
+  rule(doc, X(c), f.right, y, "strong");
+  text(doc, `A${index + 1}`, X(c), y + 5.6, { face: "monoBold", size: 10, color: COLOR.red });
+  text(doc, wrap(doc, (entry.title.trim() || "Document").toUpperCase(), W(c) - 14, "sansBold", 10.5)[0], X(c) + 10, y + 5.6, { face: "sansBold", size: 10.5, charSpace: 0.3 });
+  const meta = [entry.kept.trim() && `Original: ${entry.kept.trim()}`, entry.expiry && `Expires ${entry.expiry}`].filter(Boolean).join(" · ");
+  const metaLine = meta ? wrap(doc, meta, W(c) - 10, "sans", 9)[0] : "Original: where it is kept (write by hand)";
+  text(doc, metaLine, X(c) + 10, y + 11, { size: 9, color: meta ? COLOR.ink : COLOR.ink2 });
+
+  const frameTop = y + 15;
+  const frameH = h - 15 - 7;
+  frameBox(doc, X(c), frameTop, W(c), frameH, "strong");
+  const inset = 3;
+  const { w: pw, h: ph } = upright(entry);
+  const box = containBox(pw, ph, X(c) + inset, frameTop + inset, W(c) - inset * 2, frameH - inset * 2);
+  const bytes = c.input.photos?.get(entry.id);
+  if (bytes) {
+    doc.addImage(bytes, "JPEG", box.x, box.y, box.w, box.h, `copy-${entry.id}`, "NONE");
+  } else if (c.preview) {
+    fill(doc, [236, 236, 238]);
+    doc.rect(box.x, box.y, box.w, box.h, "F");
+    c.recorder?.image(entry.id, box.x, box.y, box.w, box.h, entry.photo!.rotation);
+    // Horizontal and centred, on a white strip drawn after the page's diagonal mark (watermark()),
+    // so the diagonal passes under it and the label stays clean.
+    const page = doc.getNumberOfPages();
+    const label = () => {
+      const size = 10;
+      setType(doc, "sansBold", size);
+      const tw = doc.getTextWidth(COPY_PREVIEW_MARK) + COPY_PREVIEW_MARK.length * 0.4;
+      const cx = box.x + box.w / 2;
+      const cy = box.y + box.h / 2;
+      fill(doc, COLOR.white);
+      doc.rect(cx - tw / 2 - 4, cy - 4.6, tw + 8, 7.4, "F");
+      text(doc, COPY_PREVIEW_MARK, cx, cy + 1.2, { face: "sansBold", size, color: COLOR.ink, align: "center", charSpace: 0.4 });
+    };
+    c.overMark.set(page, [...(c.overMark.get(page) ?? []), label]);
+  }
+  text(doc, COPY_NOTE, X(c), frameTop + frameH + 5, { size: 8, color: COLOR.ink2 });
 }
 
 // ---- page 6: house & phone -----------------------------------------------------
@@ -2093,7 +2248,7 @@ function build(input: RedFolderInput, options: BuildOptions & { record?: boolean
   const market = input.market ?? MARKETS.nl;
   const doc = new jsPDF({ unit: "mm", format: market.pdfFormat, compress: options.compress ?? true });
   registerFonts(doc);
-  const finish = options.record ? recordDrawing(doc) : null;
+  const recorder = options.record ? recordDrawing(doc) : null;
   const household = householdName(input.folder.people[0]?.name ?? "");
   doc.setProperties({ title: `The Red Folder · ${household}`, creator: "am-i-ready.com" });
   const c: Ctx = {
@@ -2111,6 +2266,9 @@ function build(input: RedFolderInput, options: BuildOptions & { record?: boolean
     y: 0,
     pages: [],
     later: [],
+    preview: !!options.previewWatermark,
+    overMark: new Map(),
+    recorder,
   };
   cover(c);
   startHere(c);
@@ -2123,11 +2281,12 @@ function build(input: RedFolderInput, options: BuildOptions & { record?: boolean
   modules(c);
   pageSeven(c);
   pageEight(c);
+  appendix(c);
   pageLabels(c);
   for (const draw of c.later) draw();
   footers(c);
   if (options.previewWatermark) watermark(c);
-  return { doc, c, recording: finish?.() ?? null };
+  return { doc, c, recording: recorder?.finish() ?? null };
 }
 
 /** Light grey, diagonal, twice per page: readable, and in the way of a clean print. */
@@ -2138,18 +2297,19 @@ function watermark(c: Ctx) {
     for (const at of [0.36, 0.74]) {
       text(doc, PREVIEW_WATERMARK, f.width / 2 - 70, f.height * at + 40, { face: "sansBold", size: 17, color: [176, 176, 182], angle: 35, charSpace: 0.6 });
     }
+    for (const draw of c.overMark.get(page) ?? []) draw();
   }
 }
 
 // ---- the page plan (/preview) -------------------------------------------------------
 
-export type PlannedKind = "cover" | "start" | "core" | "modules" | "fridge" | "cutout";
+export type PlannedKind = "cover" | "start" | "core" | "modules" | "fridge" | "cutout" | "appendix";
 
 export interface PlannedPage {
   /** 1-based, as printed. */
   n: number;
   kind: PlannedKind;
-  /** "01" … "07", "B1", "B2" or "" for the cover. */
+  /** "01" … "07", "B1", "B2", "A" (document copies) or "" for the cover. */
   badge: string;
   title: string;
   continued: boolean;
@@ -2162,17 +2322,19 @@ export interface PagePlan {
   /** Section 07's title ("Children & pets"), or "" when the household needs no module. */
   modules: string;
   iceCards: number;
+  /** Document copies printed in the appendix (two per page). */
+  copies: number;
 }
 
 function planOf(c: Ctx): PagePlan {
   const pages = c.pages.map((m, i): PlannedPage => {
     const section = m?.section ?? COVER;
     const kind: PlannedKind =
-      section === COVER ? "cover" : section === START ? "start" : section === MODULES ? "modules" : section === FRIDGE ? "fridge" : section === CUT_OUT ? "cutout" : "core";
+      section === COVER ? "cover" : section === START ? "start" : section === MODULES ? "modules" : section === FRIDGE ? "fridge" : section === CUT_OUT ? "cutout" : section === APPENDIX ? "appendix" : "core";
     const t = section === COVER ? { badge: "", title: "Cover" } : sectionTitle(c, section);
     return { n: i + 1, kind, badge: t.badge, title: t.title, continued: !!m?.continued };
   });
-  return { pages, corePages: pages.filter((p) => p.kind === "core").length, modules: modulesTitle(c), iceCards: cardRects(c.doc).length };
+  return { pages, corePages: pages.filter((p) => p.kind === "core").length, modules: modulesTitle(c), iceCards: cardRects(c.doc).length, copies: copiesOf(c).length };
 }
 
 /** This household's real pages, as the PDF lays them out (built here and thrown away). */

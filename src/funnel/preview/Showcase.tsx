@@ -5,7 +5,8 @@ import type { HouseholdCheck } from "../householdCheck";
 import type { Market } from "../markets/types";
 import { buildRedFolderPreview, type PagePlan, type PlannedPage } from "../pdf/redFolderPdf";
 import type { Recording } from "../pdf/record";
-import { loadPdfFonts, paintPage } from "./paintPage";
+import { blurredCopy, loadPdfFonts, paintPage } from "./paintPage";
+import { getThumb } from "../photoStore";
 import { moneyPages, TABS, type MoneyTab } from "./moneyPages";
 import { SHOWCASE } from "../copy/en";
 import { cn } from "@/lib/utils";
@@ -25,16 +26,57 @@ const softened = (p: PlannedPage) => p.kind === "core" && !["03", "04"].includes
 
 const label = (p: PlannedPage) => (p.kind === "cover" ? SHOWCASE.cover : p.badge ? `${p.badge} · ${p.title}${p.continued ? SHOWCASE.continued : ""}` : p.title);
 
+/**
+ * The document photos of the appendix (2026-12-17), as 16 px blurs of their
+ * thumbnails, read one at a time from this browser's IndexedDB. Only these
+ * tiny copies ever reach the page's canvases.
+ */
+function useBlurredCopies(recording: Recording | undefined): Photos | undefined {
+  const [photos, setPhotos] = useState<Photos>();
+  useEffect(() => {
+    if (!recording) return;
+    const ids = [...new Set(recording.pages.flat().flatMap((op) => (op.kind === "image" ? [op.photoId] : [])))];
+    if (!ids.length) return;
+    let live = true;
+    void (async () => {
+      const out = new Map<string, CanvasImageSource>();
+      for (const id of ids) {
+        const thumb = await getThumb(id);
+        if (!live) return;
+        if (!thumb) continue;
+        const url = URL.createObjectURL(new Blob([thumb.bytes], { type: thumb.type }));
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          out.set(id, blurredCopy(img, img.naturalWidth, img.naturalHeight));
+        } catch {
+          // The grey box with its mark stays.
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      if (live && out.size) setPhotos(out);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [recording]);
+  return photos;
+}
+
 /** Largest canvas, in device pixels: about 110 dpi on A4, enough to read on screen, not to print cleanly. */
 const MAX_PX = 900;
 
-function PageCanvas({ recording, index, width, className }: { recording: Recording; index: number; width: number; className?: string }) {
+type Photos = ReadonlyMap<string, CanvasImageSource>;
+
+function PageCanvas({ recording, index, width, className, photos }: { recording: Recording; index: number; width: number; className?: string; photos?: Photos }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!ref.current || width <= 0) return;
     const ratio = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, MAX_PX / width);
-    paintPage(ref.current, recording, index, width, ratio);
-  }, [recording, index, width]);
+    paintPage(ref.current, recording, index, width, ratio, photos);
+  }, [recording, index, width, photos]);
   return <canvas ref={ref} aria-hidden className={cn("pointer-events-none block select-none bg-white", className)} />;
 }
 
@@ -99,6 +141,7 @@ export default function Showcase({
   }, [built]);
 
   const plan = built?.plan;
+  const photos = useBlurredCopies(built?.recording);
   const tabPages = useMemo(() => (plan ? moneyPages(plan, tab) : []), [plan, tab]);
   const total = plan?.pages.length ?? 0;
   const current = plan?.pages[page - 1];
@@ -159,7 +202,7 @@ export default function Showcase({
               data-testid="showcase-page"
               data-page={current.n}
             >
-              <PageCanvas recording={built.recording} index={current.n - 1} width={width} />
+              <PageCanvas recording={built.recording} index={current.n - 1} width={width} photos={photos} />
               {softened(current) && (
                 <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-white/30 backdrop-blur-[3px]" data-testid="softened" />
               )}
@@ -198,7 +241,7 @@ export default function Showcase({
                   aria-label={SHOWCASE.thumbLabel(p.n, label(p))}
                   className={cn("block w-[92px] text-left", p.n === page ? "outline outline-2 outline-offset-2 outline-ink" : "opacity-90 hover:opacity-100")}
                 >
-                  <PageCanvas recording={built.recording} index={p.n - 1} width={92} className="border border-rule" />
+                  <PageCanvas recording={built.recording} index={p.n - 1} width={92} className="border border-rule" photos={photos} />
                   <span className="mt-1.5 block truncate font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
                     {p.kind === "cover" ? SHOWCASE.cover : p.badge || p.title}
                   </span>
