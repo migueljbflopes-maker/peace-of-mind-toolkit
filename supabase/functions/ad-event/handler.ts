@@ -72,15 +72,12 @@ export interface AdEventDeps {
   fetch: (input: string, init: RequestInit) => Promise<Response>;
   now: () => number;
   allow: (key: string, nowMs: number) => boolean;
+  /** Allowed methods and headers, declared in index.ts like every function's. */
+  cors: Record<string, string>;
 }
 
-function corsFor(origin: string | null) {
-  return {
-    "Access-Control-Allow-Origin": origin ?? "null",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type",
-    Vary: "Origin",
-  };
+function corsFor(origin: string | null, base: Record<string, string>) {
+  return { ...base, "Access-Control-Allow-Origin": origin ?? "null", Vary: "Origin" };
 }
 
 /** Our own site's origin, from APP_URL. */
@@ -94,10 +91,10 @@ function siteOrigin(env: AdEventDeps["env"]): string | null {
 
 export async function handleAdEvent(req: Request, deps: AdEventDeps): Promise<Response> {
   const site = siteOrigin(deps.env);
-  const cors = corsFor(site);
+  const cors = corsFor(site, deps.cors);
   const answer = (status: number) => new Response(null, { status, headers: cors });
 
-  if (req.method === "OPTIONS") return answer(204);
+  if (req.method === "OPTIONS") return answer(200);
   if (req.method !== "POST") return answer(405);
   // Only our own pages may ask. A browser sets Origin itself, so another
   // site's page cannot pretend to be ours; a script outside a browser can,

@@ -6,10 +6,11 @@ const FBC = "fb.1.1766000000123.IwAR0abc";
 const NOW = 1_766_000_000_999;
 const SITE = "https://am-i-ready.com";
 const SECRETS = { APP_URL: SITE, META_PIXEL_ID: "123456789012345", META_CAPI_TOKEN: "token-x" };
+const CORS = { "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
 
 function deps(env: Record<string, string> = SECRETS, allow: AdEventDeps["allow"] = () => true) {
   const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
-  return { fetch, deps: { env: (n: string) => env[n], fetch, now: () => NOW, allow } satisfies AdEventDeps };
+  return { fetch, deps: { env: (n: string) => env[n], fetch, now: () => NOW, allow, cors: CORS } satisfies AdEventDeps };
 }
 
 function post(body: unknown, headers: Record<string, string> = {}) {
@@ -110,11 +111,15 @@ describe("ad-event", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("answers a CORS preflight for our site only", async () => {
+  it("answers a CORS preflight for our site only, with 200 and the headers index.ts declares", async () => {
     const { deps: d } = deps();
     const res = await handleAdEvent(new Request("https://x.test", { method: "OPTIONS" }), d);
-    expect(res.status).toBe(204);
+    // 200, like every other function: e2e/backend/functions-boot.spec.ts
+    // recognises a booted function by that status and these headers.
+    expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe(SITE);
+    expect(res.headers.get("access-control-allow-headers")).toBe("content-type");
+    expect(res.headers.get("access-control-allow-methods")).toBe("POST, OPTIONS");
   });
 
   it("answers 204 even when Meta fails or hangs up", async () => {

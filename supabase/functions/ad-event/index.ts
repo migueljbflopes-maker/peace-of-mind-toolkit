@@ -27,11 +27,17 @@ import { handleAdEvent, memoryRateLimiter } from "./handler.ts";
 
 const allow = memoryRateLimiter();
 
+const cors = {
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "content-type",
+};
+
 Deno.serve((req) =>
   handleAdEvent(req, {
     env: (name) => Deno.env.get(name),
     fetch: (input, init) => fetch(input, init),
     now: () => Date.now(),
     allow,
+    cors,
   }),
 );
