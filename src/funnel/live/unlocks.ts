@@ -2,6 +2,8 @@ import type { HouseholdCheck } from "../householdCheck";
 import type { Market } from "../markets/types";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, waterTotal } from "../supplyList";
 import { UNLOCKS } from "../copy/en";
+import { CATALOG } from "../copy/catalog";
+import { withPhoto, type Folder } from "../folder";
 
 /**
  * What the visitor's answers have added to their Red Folder so far, for the
@@ -12,7 +14,7 @@ import { UNLOCKS } from "../copy/en";
  * The numbers repeat the PDF's own rules (supplyList.ts, market cash advice)
  * so this file stays light: /start never loads the PDF code.
  */
-export type UnlockId = "calculated" | "bilingual" | "children" | "pets" | "apartment" | "gas";
+export type UnlockId = "calculated" | "bilingual" | "children" | "pets" | "apartment" | "gas" | "copies";
 
 export interface Unlock {
   id: UnlockId;
@@ -39,4 +41,14 @@ export function unlocks(check: HouseholdCheck, market: Market): Unlock[] {
   // The PDF also prints the gas steps when the question is unanswered; the panel waits for a yes.
   if (check.hasGas === true) out.push({ id: "gas", ...UNLOCKS.gas });
   return out;
+}
+
+/**
+ * /folder only: the document copies the PDF's appendix prints, two a page
+ * (owner decision of 2026-12-17). Counted from the catalog, without the PDF code.
+ */
+export function copiesUnlock(folder: Pick<Folder, "documents">): Unlock[] {
+  const copies = withPhoto(folder).length;
+  if (!copies) return [];
+  return [{ id: "copies", text: CATALOG.unlock(copies, Math.ceil(copies / 2)), short: CATALOG.unlockShort(copies) }];
 }

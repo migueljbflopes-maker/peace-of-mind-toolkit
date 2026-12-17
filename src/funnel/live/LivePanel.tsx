@@ -8,7 +8,7 @@ import type { Folder } from "../folder";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, householdSize, waterTotal } from "../supplyList";
 import { filledPages } from "../preview/IceCard";
 import { LIVE, UNLOCKS } from "../copy/en";
-import { unlocks, type Unlock } from "./unlocks";
+import { copiesUnlock, unlocks, type Unlock } from "./unlocks";
 
 /**
  * "Your Red Folder — Live" (C15e): beside /start and /folder on wide
@@ -237,7 +237,7 @@ export function FolderLivePanel({ folder, check, market, pages = null }: { folde
           <div className="h-full bg-ink transition-[width] duration-200" style={{ width: `${(ready / status.length) * 100}%` }} />
         </div>
       </div>
-      <UnlockList items={unlocks(check, market)} pages={pages} />
+      <UnlockList items={[...unlocks(check, market), ...copiesUnlock(folder)]} pages={pages} />
     </Panel>
   );
 }

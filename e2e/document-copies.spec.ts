@@ -174,3 +174,59 @@ test("a file the browser cannot read gets a clear message; 'Remove all photos' e
   await expect(catalog.getByTestId("catalog-item")).toHaveCount(1);
   await expect.poll(async () => (await storedPhotos(page)).length).toBe(0);
 });
+
+test("photos reach /preview as blurred copies and the paid PDF as an appendix, with no request while either is made", async ({ page, context }) => {
+  await openDocuments(page);
+  const photo = await phonePhoto(page);
+  const catalog = page.getByTestId("document-catalog");
+  for (let i = 0; i < 3; i++) await catalog.getByRole("button", { name: "Add a document" }).click();
+  const items = catalog.getByTestId("catalog-item");
+  for (let i = 0; i < 3; i++) {
+    await items.nth(i).getByTestId("catalog-photo-input").setInputFiles({ name: `p${i}.jpg`, mimeType: "image/jpeg", buffer: photo });
+    await expect(items.nth(i).getByTestId("catalog-thumb")).toBeVisible();
+  }
+  await items.nth(0).getByRole("button", { name: "Passport", exact: true }).click();
+  await items.nth(0).getByRole("button", { name: "Rotate 90°" }).click();
+  // The live bar lists what the appendix will print.
+  const bar = page.getByTestId("live-bar");
+  await bar.locator("summary").click();
+  await expect(bar.getByText("3 printable document copies (2 appendix pages)", { exact: true })).toBeVisible();
+
+  // /preview, offline from the first byte after the page itself.
+  await page.goto("/preview");
+  await page.waitForLoadState("networkidle");
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (!/^(blob|data):/.test(r.url())) requests.push(r.url());
+  });
+  await context.setOffline(true);
+  const thumbs = page.getByRole("list", { name: "Every page of your Red Folder" }).getByRole("button", { name: /A · Document copies/ });
+  await expect(thumbs).toHaveCount(2);
+  await thumbs.first().click();
+  await expect(page.getByRole("figure").getByText("A · Document copies", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("showcase-page")).toBeVisible();
+  // The page under the overlay is a canvas; no <img> of a document is ever in the page.
+  await expect(page.locator("img[src^='blob:']")).toHaveCount(0);
+  expect(requests).toEqual([]);
+  await context.setOffline(false);
+
+  // The paid PDF, made in this browser after verify-purchase (stood in for here).
+  await page.route("**/functions/v1/verify-purchase", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, purchaseId: "p-9", market: "nl", unlockToken: "T".repeat(43), receiptSent: true }) }),
+  );
+  await page.goto("/success?session_id=cs_test_e2e1234567899&m=nl");
+  const link = page.getByRole("link", { name: "Download my Red Folder (PDF)" });
+  await expect(link).toBeVisible();
+  requests.length = 0;
+  await context.setOffline(true);
+  const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+  const { readFileSync } = await import("node:fs");
+  const pdf = readFileSync((await download.path())!).toString("latin1");
+  const images = pdf.match(/\/Subtype \/Image[^>]*/g) ?? [];
+  expect(images).toHaveLength(3);
+  expect(images.every((d) => d.includes("/DCTDecode"))).toBe(true);
+  // The rotated photo went in upright: 900 wide, 1200 high.
+  expect(images.filter((d) => /\/Width 900\b/.test(d) && /\/Height 1200\b/.test(d))).toHaveLength(1);
+  expect(pdf).not.toContain("Exif");
+  expect(requests).toEqual([]);
+});

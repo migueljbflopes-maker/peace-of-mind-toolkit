@@ -69,7 +69,9 @@ kept) and stored with a 320 px thumbnail in this browser's IndexedDB
 is kept with the folder in local storage. Photos never leave the browser:
 no upload, no analytics, and the backup file carries the catalog text only.
 "Remove all photos from this device" deletes them; photos no entry names
-are deleted when `/folder` opens or a backup is restored.
+are deleted when `/folder` opens or a backup is restored. The paid PDF,
+made on the device, embeds the photos in its appendix; `/preview` paints only
+a 16 px-wide blurred version of each thumbnail.
 
 The market (`nl`, `uk` or `us`) is kept in the browser tab's session storage
 (`amiready.funnel.market.v1`) so the funnel keeps the price and units the

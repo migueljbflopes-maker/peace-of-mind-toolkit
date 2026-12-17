@@ -34,6 +34,10 @@ export const CATALOG = {
   failed: "The photo could not be resized on this device. Try again, or choose a JPG or PNG.",
   storageFull: "This browser would not keep the photo (storage full or turned off). The list of documents is still saved.",
   noPhotos: "This browser can't keep photos (private browsing or storage turned off). You can still list your documents.",
+  /** The live panel on /folder: something the PDF prints (its appendix). */
+  unlock: (copies: number, pages: number) =>
+    `+ ${copies} printable document ${copies === 1 ? "copy" : "copies"} (${pages} appendix ${pages === 1 ? "page" : "pages"})`,
+  unlockShort: (copies: number) => `+ ${copies} document ${copies === 1 ? "copy" : "copies"}`,
   /** Shown by the backup and restore links. */
   backupNote: "Attached photos stay in this browser on this device only. They are not in the backup file.",
 };
