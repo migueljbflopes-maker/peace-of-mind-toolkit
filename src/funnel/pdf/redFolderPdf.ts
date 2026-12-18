@@ -2294,6 +2294,8 @@ function watermark(c: Ctx) {
   const { doc, f } = c;
   for (let page = 1; page <= doc.getNumberOfPages(); page++) {
     doc.setPage(page);
+    // /preview paints what follows over its blurred lower part (paintPage.ts).
+    c.recorder?.overlay();
     for (const at of [0.36, 0.74]) {
       text(doc, PREVIEW_WATERMARK, f.width / 2 - 70, f.height * at + 40, { face: "sansBold", size: 17, color: [176, 176, 182], angle: 35, charSpace: 0.6 });
     }

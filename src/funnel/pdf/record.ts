@@ -42,6 +42,13 @@ export interface Recording {
   height: number;
   /** Index 0 is page 1. */
   pages: DrawOp[][];
+  /**
+   * Per page, the index in `pages[i]` where the preview marks start (the
+   * diagonal PREVIEW mark and the DOCUMENT COPY labels). /preview blurs the
+   * lower part of the page before painting them, so they stay sharp.
+   * Missing: the page has no marks.
+   */
+  overlayFrom: (number | undefined)[];
 }
 
 /** jsPDF colours arrive as (r, g, b) numbers or a single grey/hex value. */
@@ -61,11 +68,14 @@ export interface Recorder {
   finish(): Recording;
   /** Marks where a document photo goes on the current page. */
   image(photoId: string, x: number, y: number, w: number, h: number, rotation: 0 | 90 | 180 | 270): void;
+  /** Everything drawn on the current page from now on is a preview mark, painted over the blur. */
+  overlay(): void;
 }
 
 /** Starts recording `doc`. */
 export function recordDrawing(doc: jsPDF): Recorder {
   const pages: DrawOp[][] = [];
+  const overlayFrom: (number | undefined)[] = [];
   const state: DrawState = { family: "FolderSans", style: "normal", size: 9, textColor: [0, 0, 0], drawColor: [0, 0, 0], fillColor: [0, 0, 0], lineWidth: 0.2, dash: [] };
   const snapshot = (): DrawState => ({ ...state, textColor: [...state.textColor] as RGB, drawColor: [...state.drawColor] as RGB, fillColor: [...state.fillColor] as RGB, dash: [...state.dash] });
   const push = (op: DrawOp) => {
@@ -114,10 +124,15 @@ export function recordDrawing(doc: jsPDF): Recorder {
         width: doc.internal.pageSize.getWidth(),
         height: doc.internal.pageSize.getHeight(),
         pages: Array.from({ length: total }, (_, i) => pages[i] ?? []),
+        overlayFrom: Array.from({ length: total }, (_, i) => overlayFrom[i]),
       };
     },
     image(photoId, x, y, w, h, rotation) {
       push({ kind: "image", photoId, x, y, w, h, rotation });
+    },
+    overlay() {
+      const n = doc.getCurrentPageInfo().pageNumber - 1;
+      overlayFrom[n] = (pages[n] ??= []).length;
     },
   };
 }

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import { sharpness } from "./helpers/sharpness";
 
 // 05 Documents, document catalog and photos (owner decision of 2026-12-17).
 // Photos are resized in the browser, one at a time, kept in IndexedDB only,
@@ -205,6 +206,14 @@ test("photos reach /preview as blurred copies and the paid PDF as an appendix, w
   await thumbs.first().click();
   await expect(page.getByRole("figure").getByText("A · Document copies", { exact: true })).toBeVisible();
   await expect(page.getByTestId("showcase-page")).toBeVisible();
+  // Like every /preview page, the appendix is blurred in its lower 55 % (e2e/preview-blur.spec.ts);
+  // only the sharp DOCUMENT COPY labels cross it.
+  for (const [i, thumb] of (await thumbs.all()).entries()) {
+    await thumb.click();
+    await page.waitForTimeout(150);
+    const { bottom } = await sharpness(page.getByTestId("showcase-page").locator("canvas"));
+    expect(bottom, `appendix page ${i + 1}`).toBeLessThan(0.006);
+  }
   // The page under the overlay is a canvas; no <img> of a document is ever in the page.
   await expect(page.locator("img[src^='blob:']")).toHaveCount(0);
   expect(requests).toEqual([]);

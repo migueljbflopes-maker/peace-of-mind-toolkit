@@ -60,10 +60,9 @@ test("every real page of the visitor's folder is shown, watermarked, opening on 
   await viewer.getByRole("button", { name: "Next page" }).click();
   await expect(shown).toHaveAttribute("data-page", "2");
 
-  // Not a printable copy: no right-click menu target, the plain detail pages softened at the bottom.
+  // Not a printable copy: no CSS overlay does the hiding; every page's lower 55 % is blurred
+  // into the canvas pixels (e2e/preview-blur.spec.ts).
   await viewer.getByRole("button", { name: /^Page 3: 01 · / }).click();
-  await expect(viewer.getByTestId("softened")).toBeVisible();
-  await viewer.getByRole("tab", { name: "Fridge sheet" }).click();
   await expect(viewer.getByTestId("softened")).toHaveCount(0);
 
   // The buy box: the real page total and contents, and the three assurances.

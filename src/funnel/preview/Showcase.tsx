@@ -15,14 +15,11 @@ import { cn } from "@/lib/utils";
  * /preview's main piece: every real page of this household's Red Folder,
  * painted on canvases from the same drawing as the PDF (record and repaint,
  * owner decision 2026-12-16). Screen resolution, a PREVIEW mark across every
- * page, no download or print, and the lower part of the plain detail pages
- * softened. Built in this browser; nothing is sent.
+ * page, no download or print, and the lower 55 % of every page blurred into
+ * the canvas pixels (paintPage.ts). Built in this browser; nothing is sent.
  *
  * Lazily loaded with the PDF code, so the landing pages never carry it.
  */
-
-/** The plain detail pages (01, 02, 05, 06): their lower part is softened. */
-const softened = (p: PlannedPage) => p.kind === "core" && !["03", "04"].includes(p.badge);
 
 const label = (p: PlannedPage) => (p.kind === "cover" ? SHOWCASE.cover : p.badge ? `${p.badge} · ${p.title}${p.continued ? SHOWCASE.continued : ""}` : p.title);
 
@@ -203,9 +200,6 @@ export default function Showcase({
               data-page={current.n}
             >
               <PageCanvas recording={built.recording} index={current.n - 1} width={width} photos={photos} />
-              {softened(current) && (
-                <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-white/30 backdrop-blur-[3px]" data-testid="softened" />
-              )}
               <div aria-hidden className="absolute inset-0" />
             </div>
             <figcaption className="mt-3 flex items-center justify-between gap-3">
