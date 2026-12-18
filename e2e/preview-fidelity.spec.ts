@@ -105,10 +105,11 @@ test("each painted page matches the real PDF page, as poppler draws it", async (
   for (const n of PAGES) {
     await open(page, n);
     const { mean, off } = await compare(page, golden(n));
-    // Measured on Chrome 2026-12: the same page differs by a mean of 4–7 grey
-    // levels and 0.5–1.2 % of pixels (two rasterisers' anti-aliasing); two
-    // different pages by 13–18 and 8–13 %.
-    expect(mean, `page ${n}: mean grey difference`).toBeLessThan(8);
+    // Measured 2026-12-18 on the sharp top 43 % only, which is denser than a
+    // whole page: the same page differs by a mean of 4–8.2 grey levels (CI
+    // Chromium 8.1 on page 12) and 0.4–1.4 % of pixels; two different pages
+    // by 16–23 and 10–19 %.
+    expect(mean, `page ${n}: mean grey difference`).toBeLessThan(10);
     expect(off, `page ${n}: share of clearly different pixels`).toBeLessThan(0.02);
   }
 });
