@@ -47,20 +47,22 @@ export default function ConsentBannerView({ onAnswer }: { onAnswer: () => void }
         <div className="flex-1 text-[14px] leading-5">
           <p>
             Optional: may we tell {google ? "Meta and Google" : "Meta"} when a visit from our ads reaches the preview, the checkout
-            or a purchase?
+            or a purchase? It uses a random id kept here for 30 days{google ? ", and Google's tag sets a cookie" : ""}.
           </p>
           {/* Layered notice: the question stays short enough to leave the landing's button in view on a phone. */}
-          <details>
-            <summary className="inline-flex min-h-6 cursor-pointer items-center underline underline-offset-4">What we send</summary>
-            <p className="max-w-[96ch] pb-1">
-              Our server sends it with your IP address, browser type and a random id kept here for 30 days;{" "}
-              {google ? "Google's tag also sets a cookie. " : "no Meta script runs on this page. "}Your answers, photos and Red
-              Folder never leave this device.{" "}
-              <Link to="/privacy" className="underline underline-offset-4">
-                Privacy
-              </Link>
-            </p>
-          </details>
+          <div className="flex items-start gap-5">
+            <details className="open:flex-1">
+              <summary className="inline-flex min-h-6 cursor-pointer items-center underline underline-offset-4">What we send</summary>
+              <p className="max-w-[96ch] pb-1">
+                Our server sends the visit with your IP address, browser type, the random id and the id of the ad click. A
+                purchase adds your email and country, scrambled (hashed).{google ? "" : " No Meta script runs on this page."} Your
+                answers, photos and Red Folder never leave this device.
+              </p>
+            </details>
+            <Link to="/privacy" className="inline-flex min-h-6 items-center underline underline-offset-4">
+              Privacy
+            </Link>
+          </div>
         </div>
         <div className="flex gap-3">
           <button type="button" className={button} onClick={() => choose(false)}>

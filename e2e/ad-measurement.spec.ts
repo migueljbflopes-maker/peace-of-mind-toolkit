@@ -328,7 +328,8 @@ test("the question says what is sent, one tap away, and links to the privacy pag
   await page.goto("/");
   const banner = page.getByTestId("consent-banner");
   await expect(banner).toContainText("may we tell Meta when a visit from our ads reaches the preview, the checkout or a purchase?");
-  await banner.getByText("What we send").click();
-  await expect(banner.getByText(/your IP address, browser type and a random id kept here for 30 days/)).toBeVisible();
+  await expect(banner).toContainText("It uses a random id kept here for 30 days.");
   await expect(banner.getByRole("link", { name: "Privacy" })).toBeVisible();
+  await banner.getByText("What we send").click();
+  await expect(banner.getByText(/your IP address, browser type, the random id and the id of the ad click/)).toBeVisible();
 });
