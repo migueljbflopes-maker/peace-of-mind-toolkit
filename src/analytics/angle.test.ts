@@ -8,9 +8,10 @@ describe("banner angle (C15e)", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("reads only the four fixed angles", () => {
+  it("reads only the five fixed angles", () => {
     expect(angleOf("?angle=fridge")).toBe("fridge");
     expect(angleOf("?angle=KIT")).toBe("kit");
+    expect(angleOf("?angle=hackers&utm_source=ig")).toBe("hackers");
     expect(angleOf("?angle=gov&utm_source=x")).toBe("gov");
     expect(angleOf("?angle=blackout2")).toBeNull();
     expect(angleOf("?angle=<script>")).toBeNull();

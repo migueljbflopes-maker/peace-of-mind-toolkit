@@ -256,7 +256,7 @@ export const UNLOCK = {
 
 export const IN_APP = {
   warning: (app: string) =>
-    `You're in the ${app} app's browser, which often can't save a PDF. Open this page in Safari or Chrome: tap ··· and choose "Open in browser".`,
+    `${app}'s browser often can't save a PDF. Tap ··· and choose "Open in browser".`,
 };
 
 /** Feedback 2026-12-16: free edits and re-downloads for 30 days after payment, on this device. */
@@ -281,10 +281,10 @@ export const ALREADY_BOUGHT = {
 
 /** The landing pages /, /uk and /us (C13). Market lines come from market.landing. */
 /**
- * Banner message match (C15e): the hero for `?angle=fridge|blackout|kit`.
+ * Banner message match (C15e): the hero for `?angle=fridge|blackout|kit|hackers`.
  * `gov` and no angle keep the market's own hero (src/funnel/markets).
  */
-export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | "kit") {
+export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | "kit" | "hackers") {
   const units = market.water.unitName[1];
   const home = market.landing.household;
   switch (angle) {
@@ -308,6 +308,14 @@ export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | 
         h1: `Your ${home}'s complete emergency kit, printed in 10 minutes.`,
         sub: `Household and medical, contacts, Plan A and Plan B, a 72-hour supply list in ${units}, documents, utilities, a fridge sheet, an ICE wallet card for each person and an EVACUATED door sign. Filled in with your answers. Works offline. Your answers stay on this device.`,
         subShort: `Contacts, medication, plans, a 72-hour list in ${units}, a fridge sheet, ICE cards and a door sign.`,
+      };
+    // The Meta ad "Hackers lock the cloud. Not paper." (December 2026): the same words, then what the folder holds.
+    case "hackers":
+      return {
+        eyebrow: "The offline household pack",
+        h1: "Hackers lock the cloud. Not paper.",
+        sub: `When accounts or the network go down, your ${home} still has its contacts, medication, meeting points and a 72-hour supply list in ${units}, printed and in a folder. Answer a few questions and see your own pages in 10 minutes. Works offline. Your answers stay on this device.`,
+        subShort: "Your contacts, medication and 72-hour plan, printed. Fill it in free in 10 minutes.",
       };
   }
 }

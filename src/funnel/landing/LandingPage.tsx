@@ -57,7 +57,7 @@ export default function LandingPage() {
   const family = mockupFor(market).family;
   const { search } = useLocation();
   const angle = angleOf(search);
-  // Banner message match (C15e): fridge, blackout and kit get their own hero.
+  // Banner message match (C15e): fridge, blackout, kit and hackers get their own hero.
   const hero = angle && angle !== "gov" ? landingAngleHero(market, angle) : copy;
   useEffect(() => {
     rememberAngle(search);
@@ -70,7 +70,7 @@ export default function LandingPage() {
       <Navbar />
       <main>
         {/* Hero */}
-        <section className="pb-12 pt-8 md:pb-20 md:pt-16">
+        <section className="pb-12 pt-5 md:pb-20 md:pt-16">
           <div className={`${wrap} grid gap-y-6 md:grid-cols-12 md:gap-x-8`}>
             <div className="md:col-span-7 md:pr-6">
               <p className={`${mono} max-w-[46ch]`}>{hero.eyebrow}</p>
