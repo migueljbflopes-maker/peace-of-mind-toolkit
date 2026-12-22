@@ -304,3 +304,31 @@ test("the banner: two answers of the same size and look, the page usable under i
   await page.goto("/folder");
   await expect(page.getByTestId("consent-banner")).toHaveCount(0);
 });
+
+// The Facebook and Instagram browsers leave about 660 px of a phone's height
+// (560 on a small one). Until 2026-12-22 the question covered the landing's
+// button there, on every first visit from an ad.
+for (const [width, height, path] of [
+  [390, 664, "/"],
+  [390, 664, "/?angle=hackers"],
+  [360, 560, "/?angle=hackers"],
+] as const) {
+  test(`in an app's browser (${width}×${height}), the question leaves the button of ${path} in view`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    const banner = page.getByTestId("consent-banner");
+    await expect(banner).toBeVisible();
+    const cta = page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first();
+    const [button, question] = [(await cta.boundingBox())!, (await banner.boundingBox())!];
+    expect(button.y + button.height).toBeLessThanOrEqual(question.y);
+  });
+}
+
+test("the question says what is sent, one tap away, and links to the privacy page", async ({ page }) => {
+  await page.goto("/");
+  const banner = page.getByTestId("consent-banner");
+  await expect(banner).toContainText("may we tell Meta when a visit from our ads reaches the preview, the checkout or a purchase?");
+  await banner.getByText("What we send").click();
+  await expect(banner.getByText(/your IP address, browser type and a random id kept here for 30 days/)).toBeVisible();
+  await expect(banner.getByRole("link", { name: "Privacy" })).toBeVisible();
+});

@@ -77,6 +77,12 @@ export function onTrack(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+/**
+ * Events that only say a page opened. Sent as non-interactive: otherwise
+ * every landing counts as an engaged visit and the bounce rate reads ~0 %.
+ */
+const PAGE_VIEW_EVENTS: ReadonlySet<TrackedEvent> = new Set<TrackedEvent>(["landing_view", "continuity_view"]);
+
 export function track<E extends TrackedEvent>(event: E, ...[props]: TrackedEvents[E] extends Record<string, never> ? [] : [TrackedEvents[E]]) {
   const market = getMarket();
   const all: Record<string, string | number> = withAngle({ ...(props ?? {}), market: market.id });
@@ -93,7 +99,7 @@ export function track<E extends TrackedEvent>(event: E, ...[props]: TrackedEvent
       const price = MARKET_PRICES[market.id];
       trackAdsConversion(price.amount, price.currency);
     } else if (enabled) {
-      send(event, { props: all });
+      send(event, { props: all, interactive: !PAGE_VIEW_EVENTS.has(event) });
     }
   } catch {
     // Analytics never breaks the page.

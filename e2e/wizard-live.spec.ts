@@ -120,6 +120,10 @@ test("?angle=blackout on /uk and ?angle=kit on /us change the hero; anything els
   const sheet = page.getByRole("figure", { name: /The printable sections/ }).locator("visible=true");
   await expect(sheet.getByRole("img")).toHaveCount(8);
 
+  // The hero repeats the ad's own headline (Meta campaign, December 2026).
+  await page.goto("/?angle=hackers");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hackers lock the cloud. Not paper.");
+
   await page.goto("/us?angle=<script>");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your family's emergency plan, on paper, in 10 minutes.");
   await page.goto("/us?angle=gov");
