@@ -13,6 +13,9 @@ import { DOWNLOAD } from "../copy/en";
 
 type State = { kind: "building" } | { kind: "ready"; url: string; file: File } | { kind: "failed" };
 
+/** Whether this device holds enough answers for a filled-in PDF; otherwise the blank one is offered. */
+export const hasAnswers = () => !!loadFolder() && canBuildFolder(loadCheck());
+
 /** The download, once the server has said this purchase is real (C11): filled in, or blank when this device has no answers. */
 export function DownloadPanel({ market, label = DOWNLOAD.download }: { market: Market; label?: string }) {
   const [folder] = useState(loadFolder);

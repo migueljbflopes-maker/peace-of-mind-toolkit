@@ -73,6 +73,10 @@ export default function Terms() {
                 their device within 30 days of paying.
               </li>
               <li>
+                You can edit and download it again for 30 days after paying. After that the link stops working, and the PDFs you
+                downloaded stay yours.
+              </li>
+              <li>
                 Your answers and the PDF are made and kept on your device. They are never uploaded to us. See the{" "}
                 <Link to="/privacy" className="text-ink underline underline-offset-4">
                   privacy policy
@@ -113,8 +117,8 @@ export default function Terms() {
               withdrawal is not affected.
             </p>
             <p className={p}>
-              On top of the law, we offer our own refund: email <Mail /> within 14 days of paying, from the address on your
-              receipt, and we refund the full price. You do not have to give a reason. We send it back to the way you paid.
+              On top of the law, we offer our own refund: email <Mail /> within 14 days of paying, ideally from the address on
+              your receipt, and we refund the full price. You do not have to give a reason. We send it back to the way you paid.
             </p>
           </section>
 

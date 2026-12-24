@@ -171,7 +171,7 @@ export default function Privacy() {
               and browser type, which Plausible uses to count unique visitors without storing them. It receives the page
               address without its query (only campaign tags are kept), the other website you came from (its domain only),
               your market, which of our ad designs brought you (if any), how far you scrolled and how long you stayed, and for some steps a section number and whether you
-              chose to fill that section in by hand, a survey yes or no, which of our pages the payment button was on, or which of our guides you were reading when you clicked its button. Never an answer from your folder.
+              chose to fill that section in by hand, a survey yes or no, which of our pages the payment button was on, a click on "I'd buy the printed one", or which of our guides you were reading when you clicked its button. Never an answer from your folder.
             </p>
             <p className={p}>
               When a payment completes, our server (not your browser) tells Plausible about the sale: the amount, the

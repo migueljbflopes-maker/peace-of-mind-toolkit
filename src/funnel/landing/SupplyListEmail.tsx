@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,7 +45,11 @@ export function SupplyListEmail({ country, people, market }: { country: string; 
       <Label htmlFor="lead-email" className="text-base font-semibold text-ink">
         {OFFER.emailTitle}
       </Label>
-      <p className="mb-3 mt-1 text-sm leading-5 text-ink-muted">{OFFER.emailText}</p>
+      <p className="mb-3 mt-1 text-sm leading-5 text-ink-muted">{OFFER.emailText}{" "}
+        <Link to="/privacy" className="underline underline-offset-2">
+          Privacy
+        </Link>
+      </p>
       <div className="flex max-w-[520px] flex-col gap-2 sm:flex-row">
         <Input
           id="lead-email"

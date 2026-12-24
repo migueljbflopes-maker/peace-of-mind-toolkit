@@ -1,5 +1,7 @@
 import { lazy, type ComponentType } from "react";
 
+import LandingPage from "./LandingPage";
+
 /**
  * The pay-first landing is a chunk of its own, so the first script every page
  * shares stays within its budget (e2e/preview-lazy.spec.ts). On / it is
@@ -18,7 +20,8 @@ export const loadOfferLanding = () =>
     return m;
   });
 
-const LazyOffer = lazy(loadOfferLanding);
+// If the chunk cannot be fetched at all, the build-first page (already here) still sells.
+const LazyOffer = lazy(() => loadOfferLanding().catch(() => ({ default: LandingPage })));
 
 export function OfferLandingRoute() {
   const Page = Loaded ?? LazyOffer;

@@ -90,7 +90,7 @@ test("pay first: price, consent, Stripe, then the blank PDF for this household o
   await page.goto("/");
   const box = page.getByTestId("buy-box");
   await expect(box).toContainText("€29");
-  await expect(box).toContainText("Not for you? Email us within 14 days for a full refund. No reason needed.");
+  await expect(box).toContainText("Not for you? Email welcome@am-i-ready.com within 14 days for a full refund. No reason needed.");
   await box.getByRole("button", { name: "Get the Red Folder: €29" }).click();
   await expect(box.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
   expect(bodies).toEqual([]);
@@ -101,6 +101,9 @@ test("pay first: price, consent, Stripe, then the blank PDF for this household o
   expect(bodies).toHaveLength(1);
   expect(bodies[0]).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: true, from: "landing" });
   expect(Object.keys(bodies[0] as object).sort()).toEqual(["amount", "attribution", "consent", "currency", "from", "market"]);
+
+  // The builder needs the check first: its edit link waits until there are answers.
+  await expect(page.getByText("Edit details & regenerate PDF")).toHaveCount(0);
 
   // Blank, now.
   await page.getByRole("button", { name: "More children" }).click();
@@ -127,7 +130,7 @@ test("pay first: price, consent, Stripe, then the blank PDF for this household o
 
   // Back on the landing, the buyer is sent to the download, not to pay again.
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Open my Red Folder" })).toHaveAttribute("href", `/unlock?token=${TOKEN}`);
+  await expect(page.getByRole("link", { name: "Open my Red Folder" })).toHaveAttribute("href", "/preview");
   await expect(page.getByTestId("buy-box")).toHaveCount(0);
 
   const seen = await events(page);
@@ -159,4 +162,34 @@ test("on a phone the price stays one tap away between the hero and the offer, an
   await expect(page.locator("#pricing")).toBeInViewport();
   await expect(page.getByTestId("price-bar")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("a buyer with no answers on this device is sent back to the download, without a second price", async ({ page }) => {
+  await page.addInitScript((token) => {
+    const now = Date.now();
+    localStorage.setItem("amiready.funnel.unlock.v1", JSON.stringify({ token, purchaseId: "p", market: "nl" }));
+    localStorage.setItem("amiready.funnel.paid.v1", JSON.stringify({ sessionId: "", paidAt: new Date(now).toISOString(), editableUntil: new Date(now + 29 * 864e5).toISOString() }));
+  }, TOKEN);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Open my Red Folder" })).toHaveAttribute("href", `/unlock?token=${TOKEN}`);
+  await page.locator("#how-it-works").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("price-bar")).toHaveCount(0);
+});
+
+test("if the page's own script cannot load, the build-first page still opens", async ({ page }) => {
+  await page.route(/\/assets\/OfferLanding-.+\.js$/, (route) => route.abort());
+  await page.goto("/");
+  await page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first().click();
+  await expect(page).toHaveURL(/\/start$/);
+});
+
+test("the page-view record never carries the unlock token of the page before", async ({ page }) => {
+  const rows: string[] = [];
+  page.on("request", (r) => r.url().includes("/rest/v1/page_views") && rows.push(r.postData() ?? ""));
+  await page.goto("/privacy");
+  await page.evaluate((token) => history.replaceState(null, "", `/unlock?token=${token}`), TOKEN);
+  await page.evaluate(() => { const a = document.createElement("a"); a.href = "/terms"; document.body.append(a); a.click(); });
+  await expect.poll(() => rows.some((r) => r.includes('"/terms"'))).toBe(true);
+  expect(rows.join()).toContain("/unlock");
+  expect(rows.join()).not.toContain(TOKEN);
 });

@@ -151,7 +151,7 @@ export const FOLDER = {
 
 /** Our own refund, on top of the law (Board #3): the same promise in Terms, Stripe and the receipt. */
 export const REFUND = {
-  line: "Not for you? Email us within 14 days for a full refund. No reason needed.",
+  line: "Not for you? Email welcome@am-i-ready.com within 14 days for a full refund. No reason needed.",
 };
 
 export const PREVIEW = {
@@ -410,7 +410,7 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
     market.id === "nl"
       ? {
           q: "Isn't there a free government plan?",
-          a: "Yes, a good one: three pages at english.denkvooruit.nl. If that's enough for you, use it. The Red Folder also calculates the supply list for your household and prints a Dutch and English fridge sheet, a wallet card for each person, a door sign and separate pages for staying and leaving.",
+          a: "Yes, a good one: three pages at english.denkvooruit.nl. If that's enough for you, use it. The Red Folder also calculates the supply list for your household and prints a fridge sheet with the medical table in Dutch and English, a wallet card for each person, a door sign and separate pages for staying and leaving.",
         }
       : {
       q: `Is this the same as ${market.landing.sameAs}?`,

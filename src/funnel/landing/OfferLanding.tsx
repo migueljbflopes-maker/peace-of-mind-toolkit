@@ -11,6 +11,7 @@ import { HOW_IT_WORKS_ANCHOR, PRICING_ANCHOR } from "@/config/routes";
 import { PRINTED_BINDER_PRICE_LABEL } from "@/config/pricing";
 import { useMarket } from "../markets";
 import { MAX_COUNT, type HouseholdCheck } from "../householdCheck";
+import { hasFolder } from "../folderPresence";
 import { loadCheck, saveCheck } from "../storage";
 import { DAYS, MEALS_PER_PERSON_PER_DAY, supplyList, waterLabel } from "../supplyList";
 import { CHECK_CONTROLS, GUIDE_UI, LANDING, landingAngleHero, landingFaq } from "../copy/en";
@@ -18,7 +19,7 @@ import { OFFER } from "../copy/offer";
 import { guidesForMarket } from "../copy/guides/meta";
 import { MockupStack, MockupStrip } from "./MockupStack";
 import { PageGallery } from "./PageGallery";
-import { BuyBox } from "./BuyBox";
+import { BuyBox, ownedHref } from "./BuyBox";
 import { SupplyListEmail } from "./SupplyListEmail";
 import { Section, mono, wrap } from "./editorial";
 
@@ -128,6 +129,7 @@ export default function OfferLanding() {
   const [stored] = useState(() => loadCheck(market.defaultCountry));
   const [adults, setAdults] = useState(stored.adults ?? 2);
   const [children, setChildren] = useState(stored.children ?? 0);
+  const [owned] = useState(() => ownedHref() !== null);
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLHeadingElement>(null);
 
@@ -139,7 +141,8 @@ export default function OfferLanding() {
   const check: HouseholdCheck = { ...stored, adults, children };
   // Kept on this device only once the visitor asked for the list.
   useEffect(() => {
-    if (open) saveCheck({ ...stored, adults, children });
+    // With a folder already started, its own check stays as it is.
+    if (open && !hasFolder()) saveCheck({ ...stored, adults, children });
   }, [open, stored, adults, children]);
 
   const showList = () => {
@@ -308,7 +311,7 @@ export default function OfferLanding() {
         </div>
       </nav>
       <Footer />
-      <PriceBar price={price} />
+      {!owned && <PriceBar price={price} />}
     </div>
   );
 }

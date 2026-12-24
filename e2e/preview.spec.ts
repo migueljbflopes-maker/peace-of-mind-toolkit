@@ -145,7 +145,7 @@ test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-conte
     "They are never uploaded to us",
     "you lose your statutory 14-day right of withdrawal once the PDF is unlocked for download",
     "We will fix it or refund you.",
-    "email welcome@am-i-ready.com within 14 days of paying, from the address on your receipt, and we refund the full price",
+    "email welcome@am-i-ready.com within 14 days of paying, ideally from the address on your receipt, and we refund the full price",
     "One purchase covers two homes",
     "It is not medical, legal or financial advice, and it is not an official emergency service",
   ]) {

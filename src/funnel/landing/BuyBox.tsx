@@ -7,6 +7,9 @@ import { track } from "@/analytics/track";
 import { useMarket } from "../markets";
 import { activeEditAccess } from "../edit/editAccess";
 import { loadUnlock } from "../unlockStorage";
+import { hasFolder } from "../folderPresence";
+import { isCheckComplete } from "../householdCheck";
+import { loadCheck } from "../storage";
 import { PREVIEW_PATH } from "../paths";
 import { PREVIEW, REFUND } from "../copy/en";
 import { OFFER } from "../copy/offer";
@@ -16,8 +19,10 @@ import { mono } from "./editorial";
 const CONSENT_ID = "digital-delivery-consent";
 
 /** Where this device downloads a Red Folder it has already paid for, or null. */
-function ownedHref(): string | null {
+export function ownedHref(): string | null {
   if (!activeEditAccess()) return null;
+  // A filled-in folder opens on /preview, which also works without a network.
+  if (hasFolder() && isCheckComplete(loadCheck())) return PREVIEW_PATH;
   const unlock = loadUnlock();
   return unlock ? `/unlock?token=${encodeURIComponent(unlock.token)}` : PREVIEW_PATH;
 }
@@ -139,6 +144,7 @@ export function BuyBox() {
             </p>
           )}
           <p className="text-[15px] font-medium leading-6 text-ink">{REFUND.line}</p>
+          <p className="text-xs leading-5 text-ink-muted">{OFFER.seller}</p>
         </div>
         <ul className="border-t border-rule text-sm text-ink">
           {OFFER.terms.map((line) => (

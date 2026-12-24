@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { verifyPurchase, type SurveyQuestion } from "../leads";
 import { loadUnlock, saveUnlock } from "../unlockStorage";
 import { MARKETS, rememberMarket, useMarket } from "../markets";
-import { DownloadPanel } from "../success/DownloadPanel";
+import { DownloadPanel, hasAnswers } from "../success/DownloadPanel";
 import { InAppNotice } from "../success/InAppNotice";
 import { Survey } from "../success/Survey";
 import { PREVIEW_PATH } from "../paths";
@@ -114,7 +114,7 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
             {state.canEdit ? (
               <div className={`space-y-4 ${mode === "success" ? "" : "mt-6"}`}>
                 <DownloadPanel market={market} />
-                {state.editableUntil && <EditDetailsLink editableUntil={state.editableUntil} />}
+                {state.editableUntil && hasAnswers() && <EditDetailsLink editableUntil={state.editableUntil} />}
                 <BackupLink />
               </div>
             ) : (

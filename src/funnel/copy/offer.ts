@@ -23,14 +23,14 @@ export const OFFER = {
   bridgeCta: "Put the rest on paper",
 
   index: { offer: "The Red Folder", how: "How it works", inside: "What prints" },
-  title: (price: string) => `Your household's emergency folder. ${price}, once.`,
-  intro: "Print it tonight and fill it in with a pen, or type it in on your phone first. Anyone at home can use it without a signal.",
+  title: (price: string) => `Your household's emergency folder, as a PDF you print. ${price}, once.`,
+  intro: "Print it tonight and fill it in with a pen, or type it in on your phone first. Anyone at home can use it without a signal. About a dozen A4 pages; binder not included.",
   contentsTitle: "In the PDF",
   contents: [
-    "Fridge sheet for sitters and paramedics, in Dutch and English",
+    "Fridge sheet for sitters, with the medical table for paramedics in Dutch and English",
     "An ICE wallet card for each person",
     "Plan A (stay) and Plan B (leave), with meeting points",
-    "Contacts, allergies, medication and doses",
+    "Your contacts, allergies, medication and doses, as you fill them in",
     "72-hour supply list, calculated for your household",
     "Where the documents and shut-offs are",
     "EVACUATED door sign and binder label",
@@ -38,6 +38,7 @@ export const OFFER = {
   twoHomes: "For two homes: yours and one other, such as your parents'. Open the link in your receipt on their device within 30 days.",
   buy: (price: string) => `Get the Red Folder: ${price}`,
   terms: ["One payment, no subscription", "Edit and download again for 30 days", "What you write in it never leaves your device"],
+  seller: "Sold by Shire NL B.V., the Netherlands. Payment by Stripe.",
   fillFirst: "Rather fill it in first? Do that free, and pay only to download",
   cancelled: "You left the payment page. Nothing was charged.",
   ownedTitle: "You've already bought the Red Folder on this device.",
@@ -45,18 +46,18 @@ export const OFFER = {
 
   how: [
     { title: "Pay once", text: "Stripe takes the payment. We email you a receipt with your download link." },
-    { title: "Print it, or fill it in first", text: "Print it blank straight away, or answer the questions on your phone and print it filled in. About 10 minutes." },
+    { title: "Print it, or fill it in first", text: "Print it blank straight away, or answer the questions on your phone and print it filled in. Allow about 20 minutes for the essentials." },
     { title: "Fridge, wallet, folder", text: "One sheet on the fridge, a card in each wallet, the rest with your kit." },
   ],
 
   emailTitle: "Not today? Keep the list.",
-  emailText: "We'll email you this 72-hour list. One email, no newsletter.",
+  emailText: "One email with this 72-hour list, no newsletter. We keep only your email, country and household size, up to 12 months.",
 
   printedTitle: "Would you rather have it printed, in a red binder, at your door?",
   printedText: (price: string) =>
     `Not on sale yet. We're counting who would want it. Planned price ${price}, with blank pages you fill in by pen, so your details never pass through us.`,
   printedCta: "I'd buy the printed one",
-  printedThanks: "Counted, thank you. Nothing was ordered or charged, and we kept no details about you.",
+  printedThanks: "Thank you. Nothing was ordered or charged, and we didn't ask for your contact details.",
 
   barLabel: (price: string) => `Red Folder · ${price} once`,
   barCta: "Get it",
@@ -65,7 +66,7 @@ export const OFFER = {
 /** /success and /unlock on a device with no answers: print it blank, or fill it in. */
 export const BLANK = {
   title: "Print it blank now, or fill it in first",
-  text: "Nothing is filled in on this device yet. Print the pages now and write on them by hand, or type your answers in and download it again.",
+  text: "Your folder isn't filled in on this device yet. Print the pages now and write on them by hand, or type your answers in and download it again.",
   elsewhere: "Already filled it in on another device? Your answers stay there, so open this link on that device.",
   download: "Download the blank Red Folder (PDF)",
   onDevice: "Made on this device. Nothing was sent to us.",

@@ -134,7 +134,7 @@ describe("SuccessPage / UnlockPage", () => {
     localStorage.removeItem("amiready.funnel.folder.v1");
     localStorage.removeItem("amiready.funnel.check.v1");
     renderAt(`/unlock?token=${"T".repeat(43)}`);
-    expect(await screen.findByText(/Nothing is filled in on this device yet/)).toBeTruthy();
+    expect(await screen.findByText(/isn't filled in on this device yet/)).toBeTruthy();
     const link = await screen.findByRole("link", { name: "Download the blank Red Folder (PDF)" }, { timeout: 20_000 });
     expect(link.getAttribute("download")).toBe("Red-Folder-blank.pdf");
     // The counts size this PDF only; nothing is stored as an answer.

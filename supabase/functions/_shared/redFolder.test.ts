@@ -78,7 +78,7 @@ describe("Red Folder purchase helpers (C10)", () => {
 
   it("the receipt explains the 30 days of free edits and re-downloads on the same device (feedback 2026-12-16)", () => {
     const email = purchaseEmail({ amount: 2900, currency: "eur", paidAt: new Date("2026-12-16T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
-    const step = "Need to fix something? For 30 days, the download link above lets you edit your answers and download the updated PDF free, on the same device.";
+    const step = "Need to fix something? For 30 days, the download link above lets you edit your answers and download the updated PDF free, on the device where you typed them.";
     expect(email.text).toContain(step);
     expect(email.html).toContain(step);
   });

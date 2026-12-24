@@ -126,7 +126,7 @@ export const NEXT_STEPS = [
   "Print every page on A4 or US Letter.",
   "Put them in a red ring binder.",
   "Stick the fridge sheet on the fridge and cut out the ICE wallet cards.",
-  `Need to fix something? For ${EDIT_WINDOW_DAYS} days, the download link above lets you edit your answers and download the updated PDF free, on the same device.`,
+  `Need to fix something? For ${EDIT_WINDOW_DAYS} days, the download link above lets you edit your answers and download the updated PDF free, on the device where you typed them.`,
 ] as const;
 
 /** Durable-medium confirmation of the consent given before payment (CRD art. 8(7)). */
