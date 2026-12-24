@@ -14,6 +14,8 @@ export interface SessionConfig {
   market: MarketId;
   /** The buyer ticked the immediate-delivery box on /preview (EU digital content). */
   consent?: boolean;
+  /** Opened from the pay-first landing, which is where cancelling returns. */
+  fromLanding?: boolean;
   /**
    * Purchase measurement (_shared/adMeasurement.ts measurementMetadata):
    * ad_consent and the UTM parameters, the masked IP and user agent for
@@ -30,17 +32,22 @@ export interface SessionConfig {
  * 14-day withdrawal right (Consumer Rights Directive art. 16(m)).
  */
 export const CONSENT_NOTICE =
-  "You asked for your Red Folder PDF to be delivered immediately, and acknowledged that the 14-day right of withdrawal ends once it is unlocked for download. If the PDF won't download or print, email welcome@am-i-ready.com and we'll fix it or refund you.";
+  "You asked for your Red Folder PDF to be delivered immediately, and acknowledged that the statutory 14-day right of withdrawal ends once it is unlocked for download. Our own refund still applies: email welcome@am-i-ready.com within 14 days of paying for a full refund, no reason needed.";
 
 /** Whether the request body carries the ticked consent box. */
 export function consentOf(body: unknown): boolean {
   return (body as { consent?: unknown } | null)?.consent === true;
 }
 
-export function checkoutSessionParams({ priceId, appUrl, market, consent = false, measurement = {} }: SessionConfig) {
+/** Whether the request says it came from the pay-first landing; any other value is /preview. */
+export function fromLandingOf(body: unknown): boolean {
+  return (body as { from?: unknown } | null)?.from === "landing";
+}
+
+export function checkoutSessionParams({ priceId, appUrl, market, consent = false, fromLanding = false, measurement = {} }: SessionConfig) {
   const base = appUrl.replace(/\/+$/, "");
   const metadata: Record<string, string> = consent
-    ? { funnel: FUNNEL, market, digital_consent: "immediate_delivery_v1" }
+    ? { funnel: FUNNEL, market, digital_consent: "immediate_delivery_v2" }
     : { funnel: FUNNEL, market };
   // Our own keys win over anything in `measurement`.
   const sessionMetadata: Record<string, string> = { ...measurement, ...metadata };
@@ -50,7 +57,8 @@ export function checkoutSessionParams({ priceId, appUrl, market, consent = false
     // Stripe collects the email on its page; we send it no personal data.
     // `m` keeps the market when the browser comes back (src/funnel/markets).
     success_url: `${base}/success?session_id={CHECKOUT_SESSION_ID}&m=${market}`,
-    cancel_url: `${base}/preview?checkout=cancelled&m=${market}`,
+    // A pay-first buyer has no folder yet, and /preview would send them away.
+    cancel_url: fromLanding && market === "nl" ? `${base}/?checkout=cancelled` : `${base}/preview?checkout=cancelled&m=${market}`,
     locale: "en" as const,
     // Stripe Tax (owner decision 2026-12-16). The three Prices are
     // tax-inclusive, so the total charged stays the price shown and

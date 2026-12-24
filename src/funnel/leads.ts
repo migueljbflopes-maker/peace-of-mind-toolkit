@@ -57,15 +57,16 @@ export async function sendSupplyList(lead: LeadInput, market: MarketId): Promise
  */
 export async function startCheckout(
   market: MarketId,
-  { consent = false }: { consent?: boolean } = {},
+  { consent = false, from }: { consent?: boolean; from?: "landing" } = {},
 ): Promise<{ ok: true; url: string } | { ok: false }> {
   const price = MARKET_PRICES[market];
   try {
-    // `consent`: the buyer ticked the immediate-delivery box on /preview (EU digital content).
+    // `consent`: the buyer ticked the immediate-delivery box (EU digital content).
+    // `from`: which of our two pages opened the payment, so cancelling returns there.
     const { data, error } = await supabase.functions.invoke("create-red-folder-checkout", {
       // `attribution`: where the visit came from, for purchase measurement
       // (src/analytics/attribution.ts). Never anything from the check or the folder.
-      body: { market, amount: price.amount, currency: price.currency, consent, attribution: attributionForCheckout() },
+      body: { market, amount: price.amount, currency: price.currency, consent, ...(from ? { from } : {}), attribution: attributionForCheckout() },
     });
     const url = (data as { url?: unknown } | null)?.url;
     if (error || typeof url !== "string" || !url.startsWith("https://")) return { ok: false };

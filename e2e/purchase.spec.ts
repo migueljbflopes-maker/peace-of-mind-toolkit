@@ -83,7 +83,7 @@ test("the email link unlocks another device, which fills in its own answers", as
   await page.route(VERIFY_FN, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, purchaseId: "p-1", market: "uk" }) }));
   await page.goto(`/unlock?token=${TOKEN}&m=uk`);
   await expect(page.getByRole("heading", { name: "Your Red Folder is unlocked on this device." })).toBeVisible();
-  await expect(page.getByText(/Your answers are not on this device/)).toBeVisible();
+  await expect(page.getByText(/Nothing is filled in on this device yet/)).toBeVisible();
   await page.getByRole("link", { name: "Fill in my Red Folder" }).click();
   await expect(page).toHaveURL(/\/start$/);
 });

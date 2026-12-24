@@ -38,7 +38,7 @@ export default function Terms() {
     <div className="flex min-h-[100dvh] flex-col bg-paper text-ink">
       <Navbar />
       <main className="mx-auto w-full max-w-[760px] flex-1 px-4 py-10 md:py-16">
-        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Last updated: 16 December 2026</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Last updated: 24 December 2026</p>
         <h1 className="mt-3 text-[30px] font-semibold leading-[1.15] tracking-[-0.015em] md:text-[44px]">Terms of sale</h1>
         <p className={p}>
           These terms cover the Red Folder sold on am-i-ready.com: what you buy, how you pay, your right of withdrawal, and
@@ -60,11 +60,18 @@ export default function Terms() {
               The Red Folder is a printable PDF (A4, or US Letter in the United States) whose length depends on your
               household: a cover and a start page, the household folder in six sections, a section for children, pets or
               support needs when they apply, a fridge sheet, and a cut-out kit with an ICE wallet card for each person (at
-              least 3), an EVACUATED door sign and a spine label. The preview shows the number of pages of your PDF before
-              you pay.
+              least 3), an EVACUATED door sign and a spine label. If you fill it in before you pay, the
+              preview shows its number of pages.
             </p>
             <ul className={ul}>
-              <li>You fill it in and preview it for free, in your browser. No account is needed.</li>
+              <li>
+                You can pay first and print it blank or fill it in afterwards, or fill it in and preview it for free and pay to
+                download. No account is needed.
+              </li>
+              <li>
+                One purchase covers two homes: your own and one other, such as your parents'. Open the link in your receipt on
+                their device within 30 days of paying.
+              </li>
               <li>
                 Your answers and the PDF are made and kept on your device. They are never uploaded to us. See the{" "}
                 <Link to="/privacy" className="text-ink underline underline-offset-4">
@@ -85,7 +92,7 @@ export default function Terms() {
           <section className={section}>
             <h2 className={h2}>3. Price and payment</h2>
             <p className={p}>
-              The price is shown on the preview page, next to your filled-in folder, before you pay. It is a one-time price in
+              The price is shown next to the payment button before you pay. It is a one-time price in
               euros, pounds or US dollars depending on your market, and it includes VAT where VAT applies. Payment is handled
               by Stripe; we never see your card details. The contract is made when Stripe confirms your payment.
             </p>
@@ -101,9 +108,13 @@ export default function Terms() {
             </p>
             <p className={p}>
               Before you pay, you tick a box to ask for this immediate delivery and to acknowledge that, under EU consumer law
-              (Directive 2011/83/EU, article 16(m)), you lose your 14-day right of withdrawal once the PDF is unlocked for
+              (Directive 2011/83/EU, article 16(m)), you lose your statutory 14-day right of withdrawal once the PDF is unlocked for
               download. We confirm this in your receipt email. If the PDF is not unlocked after payment, your right of
               withdrawal is not affected.
+            </p>
+            <p className={p}>
+              On top of the law, we offer our own refund: email <Mail /> within 14 days of paying, from the address on your
+              receipt, and we refund the full price. You do not have to give a reason. We send it back to the way you paid.
             </p>
           </section>
 
@@ -140,8 +151,8 @@ export default function Terms() {
           <section className={section}>
             <h2 className={h2}>7. Using your PDF</h2>
             <p className={p}>
-              You may print and copy your Red Folder as often as you like for your household and the people who look after it,
-              such as carers and babysitters. You may not resell the Red Folder or its design, or offer it as a product or
+              You may print and copy your Red Folder as often as you like for your household, one other home, and
+              the people who look after them, such as carers and babysitters. You may not resell the Red Folder or its design, or offer it as a product or
               service of your own.
             </p>
           </section>

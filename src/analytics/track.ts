@@ -81,7 +81,7 @@ export function onTrack(listener: Listener): () => void {
  * Events that only say a page opened. Sent as non-interactive: otherwise
  * every landing counts as an engaged visit and the bounce rate reads ~0 %.
  */
-const PAGE_VIEW_EVENTS: ReadonlySet<TrackedEvent> = new Set<TrackedEvent>(["landing_view", "continuity_view"]);
+const PAGE_VIEW_EVENTS: ReadonlySet<TrackedEvent> = new Set<TrackedEvent>(["landing_view", "continuity_view", "offer_viewed"]);
 
 export function track<E extends TrackedEvent>(event: E, ...[props]: TrackedEvents[E] extends Record<string, never> ? [] : [TrackedEvents[E]]) {
   const market = getMarket();

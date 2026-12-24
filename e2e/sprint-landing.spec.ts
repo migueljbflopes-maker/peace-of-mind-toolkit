@@ -65,10 +65,9 @@ test("on a phone, the menu holds How it works, What's included and Start my Red 
   await expect(page.getByText(/Log in|Unlock Premium|Features|Be Prepared|Preparação|Entrar/)).toHaveCount(0);
 });
 
-test("the landing page has one call to action, and every button on it leads to the household check", async ({ page }) => {
-  await page.goto("/");
+test("the UK landing page has one call to action, and every button on it leads to the household check", async ({ page }) => {
+  await page.goto("/uk");
   const main = page.locator("main");
-  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Your household's emergency plan, on paper, in 10 minutes.");
   const targets = await main.locator("a[href]").evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
   expect([...new Set(targets)]).toEqual([START]);
   await expect(main.getByRole("link", { name: /Panic|Toolkit|Risk Check/i })).toHaveCount(0);
@@ -126,8 +125,10 @@ test("the banned-string check itself: it catches each phrase and allows the disc
 
 // Post-launch CRO: "Build free, pay to download". The landing names no
 // price and no refund promise; /preview shows the price (src/config/pricing.ts).
-test("the landing page names no price, says it is free to build, and /pricing shows €29, never €49", async ({ page }) => {
-  await page.goto("/");
+// Since Board #3 (2026-12-24) this holds for the UK and the US only: the
+// Dutch page sells with its price (e2e/offer-landing.spec.ts).
+test("the UK landing page names no price, says it is free to build, and /pricing shows €29, never €49", async ({ page }) => {
+  await page.goto("/uk");
   await expect(page.getByText("Free to build and preview. One-time fee only when you download the PDF.")).toBeVisible();
   const included = page.locator("section#pricing");
   await expect(included.getByRole("heading", { level: 2 })).toHaveText("Free to build. One-time fee to download.");
@@ -137,14 +138,14 @@ test("the landing page names no price, says it is free to build, and /pricing sh
   await expect(included.getByRole("listitem")).toHaveCount(3 + 8);
   await expect(page.getByText("What exactly do I get?")).toBeAttached();
   const body = await page.locator("body").innerText();
-  expect(body).not.toMatch(/€\s?\d/);
+  expect(body).not.toMatch(/[€£]\s?\d/);
   expect(body).not.toMatch(/no questions|14-day refund/i);
 
   // The nav's "What's included" item lands on that block.
-  await page.goto("/#pricing");
+  await page.goto("/uk#pricing");
   await expect(included).toBeInViewport();
 
-  await page.goto("/pricing");
+  await page.goto("/pricing?m=nl");
   await expect(page.locator("main").getByText("€29", { exact: true })).toBeVisible();
   expect(await page.locator("body").innerText()).not.toMatch(/€\s?49|49\s?€/);
 });

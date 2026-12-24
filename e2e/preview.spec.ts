@@ -111,8 +111,8 @@ test("EU digital content: the payment page opens only after the immediate-delive
   await page.goto("/preview");
   const box = page.getByRole("checkbox", { name: /delivered immediately/ });
   await expect(box).not.toBeChecked();
-  await expect(page.getByText(/lose my 14-day right of withdrawal once it is unlocked for download/)).toBeVisible();
-  await expect(page.getByText("email welcome@am-i-ready.com and we'll fix it or refund you", { exact: false })).toBeVisible();
+  await expect(page.getByText(/lose my statutory 14-day right of withdrawal once it is unlocked for download/)).toBeVisible();
+  await expect(page.getByText("Email welcome@am-i-ready.com within 14 days of paying for a full refund. No reason needed.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
   await expect(box).toBeFocused();
@@ -143,8 +143,10 @@ test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-conte
     "operated by Shire NL B.V., a company registered in the Netherlands",
     "printable PDF (A4, or US Letter in the United States) whose length depends on your household",
     "They are never uploaded to us",
-    "you lose your 14-day right of withdrawal once the PDF is unlocked for download",
+    "you lose your statutory 14-day right of withdrawal once the PDF is unlocked for download",
     "We will fix it or refund you.",
+    "email welcome@am-i-ready.com within 14 days of paying, from the address on your receipt, and we refund the full price",
+    "One purchase covers two homes",
     "It is not medical, legal or financial advice, and it is not an official emergency service",
   ]) {
     expect(text, line).toContain(line);

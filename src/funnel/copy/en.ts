@@ -149,8 +149,14 @@ export const FOLDER = {
   checkOnUs: (n: number) => `Who checks on us ${n}`,
 };
 
+/** Our own refund, on top of the law (Board #3): the same promise in Terms, Stripe and the receipt. */
+export const REFUND = {
+  line: "Not for you? Email us within 14 days for a full refund. No reason needed.",
+};
+
 export const PREVIEW = {
   title: "Your Red Folder is ready.",
+  ownedSubtitle: "It's paid. Download the clean, printable PDF.",
   subtitle: (market: Market) => `Download the clean, printable PDF for ${market.price.label} — once.`,
   checkout: (market: Market) => `Download my Red Folder — ${market.price.label}`,
   opening: "Opening secure payment…",
@@ -161,10 +167,10 @@ export const PREVIEW = {
    * once the PDF is unlocked. Ticked before the payment page opens.
    */
   consent:
-    "I want my Red Folder PDF delivered immediately, and I understand that I lose my 14-day right of withdrawal once it is unlocked for download.",
+    "I want my Red Folder PDF delivered immediately, and I understand that I lose my statutory 14-day right of withdrawal once it is unlocked for download. The 14-day refund below still applies.",
   consentRequired: "Tick the box above to continue to payment.",
   support:
-    "If the PDF won't download or print properly, email welcome@am-i-ready.com and we'll fix it or refund you.",
+    "Not for you? Email welcome@am-i-ready.com within 14 days of paying for a full refund. No reason needed.",
   termsLink: "Terms",
   paymentNote: "Payment by Stripe. The PDF is made on this device after payment; your answers are never sent to us.",
   closed: "Payment is not open yet. Your folder stays saved on this device until it is.",
@@ -219,7 +225,6 @@ export const DOWNLOAD = {
   retry: "Try again",
   printTip: "Print every page. The last two bonus sheets are the fridge sheet and the cut-out kit.",
   onDevice: "Made on this device from your answers. Nothing was sent to us.",
-  noFolder: "Your answers are not on this device. They stay where you typed them. Fill in your folder here, then download it.",
   noFolderCta: "Fill in my Red Folder",
 };
 
@@ -402,7 +407,12 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
   const paper = market.pdfFormat === "letter" ? "US Letter" : "A4";
   const unit = market.water.unitName[1];
   return [
-    {
+    market.id === "nl"
+      ? {
+          q: "Isn't there a free government plan?",
+          a: "Yes, a good one: three pages at english.denkvooruit.nl. If that's enough for you, use it. The Red Folder also calculates the supply list for your household and prints a Dutch and English fridge sheet, a wallet card for each person, a door sign and separate pages for staying and leaving.",
+        }
+      : {
       q: `Is this the same as ${market.landing.sameAs}?`,
       a: `No. ${market.landing.guidanceShort} tells you what to prepare. The Red Folder is your ${market.landing.household}'s filled-in version: names, doses, numbers, meeting points, and a supply list sized in ${unit}.`,
     },
@@ -424,11 +434,11 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
     },
     {
       q: "What exactly do I get?",
-      a: `A printable PDF (${paper}) whose length depends on your household: the Red Folder, a fridge sheet for sitters and paramedics, an ICE card for each person's wallet or bag, an EVACUATED door sign and a spine label. Building and previewing is free; you pay once, only to download. No renewal.`,
+      a: `A printable PDF (${paper}) whose length depends on your household: the Red Folder, a fridge sheet for sitters and paramedics, an ICE card for each person's wallet or bag, an EVACUATED door sign and a spine label. ${market.id === "nl" ? "Pay first and print it blank, or fill it in free and pay to download. One payment, no renewal." : "Building and previewing is free; you pay once, only to download. No renewal."}`,
     },
     {
-      q: "What if the PDF doesn't work or won't print?",
-      a: "Email welcome@am-i-ready.com and we'll fix it or refund you.",
+      q: "What if it's not for me, or the PDF won't print?",
+      a: "Email welcome@am-i-ready.com within 14 days of paying and we refund you in full, no reason needed. If something doesn't work, we'll fix it or refund you.",
     },
     ...(market.prioritySupport
       ? [
@@ -440,34 +450,6 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
       : []),
   ];
 }
-
-/**
- * /continuity: the Offer B smoke test (BOARD_DECISIONS 3.6). A fake door,
- * said plainly: nothing is live, nothing is charged.
- */
-export const CONTINUITY = {
-  h1: "If something happens to you, would your family know where everything is?",
-  sub: "A yearly check that your Red Folder is current, and a notice to the people you choose if you stop responding for months. Your documents stay with you, not on our servers.",
-  bullets: [
-    "A yearly reminder to review your Red Folder, so the numbers, doses and meeting points stay current.",
-    "A notice to up to 3 trusted contacts, only after a multi-step confirmation: several reminders to you, and a verifier you choose who can stop it.",
-    "We send only a short message you write, never your documents.",
-  ],
-  cta: (priceLabel: string) => `Reserve founder price — ${priceLabel}/year`,
-  notLive: "Not live yet. Nothing is charged; reserving only puts you on the list.",
-  disclaimer: "Not a will or legal estate planning.",
-  waitlistTitle: "Reserve the founder price",
-  waitlistText: "Not live yet. Leave your email and we'll tell you when it is. No charge.",
-  emailLabel: "Email",
-  emailPlaceholder: "you@example.com",
-  join: "Tell me when it's live",
-  joining: "Saving…",
-  joined: (email: string) => `Thanks. We'll email ${email} when it's live. Nothing was charged.`,
-  failed: "That didn't save. Check your connection and try again.",
-  invalid: "Please enter a valid email address.",
-  waitlistNote: "We keep only this email, to tell you if it goes live, for up to 12 months. Email welcome@am-i-ready.com and we delete it straight away.",
-  back: "Back",
-};
 
 /** The pillar guides' fixed words (S2.1); each guide's content is in copy/guides/. */
 export const GUIDE_UI = {

@@ -83,7 +83,7 @@ async function phonePhoto(page: Page): Promise<Buffer> {
 
 /** /start (the check, as the check stores it) and every section of /folder, with a marker in each field and one photo. */
 async function fillStartAndFolder(page: Page) {
-  await page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first().click();
+  await page.locator("main").getByRole("link", { name: /Rather fill it in first/ }).click();
   await expect(page).toHaveURL(/\/start$/);
   await expect(page.getByRole("heading", { name: "Household check" })).toBeVisible();
   await page.evaluate((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify(CHECK));
@@ -298,7 +298,7 @@ test("the banner: two answers of the same size and look, the page usable under i
     });
   expect(await look(essential)).toBe(await look(allow));
   // No overlay: the landing's call to action can still be clicked.
-  await page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first().click();
+  await page.locator("main").getByRole("link", { name: /Rather fill it in first/ }).click();
   await expect(page).toHaveURL(/\/start$/);
   await expect(banner).toHaveCount(0);
   await page.goto("/folder");
@@ -318,7 +318,7 @@ for (const [width, height, path] of [
     await page.goto(path);
     const banner = page.getByTestId("consent-banner");
     await expect(banner).toBeVisible();
-    const cta = page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first();
+    const cta = page.locator("main").getByRole("button", { name: "Show my full list, free" });
     const [button, question] = [(await cta.boundingBox())!, (await banner.boundingBox())!];
     expect(button.y + button.height).toBeLessThanOrEqual(question.y);
   });

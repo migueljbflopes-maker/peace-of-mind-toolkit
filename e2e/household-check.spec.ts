@@ -25,7 +25,7 @@ test("the landing CTA leads to the eight-question check, which ends on /result",
   });
 
   await page.goto("/");
-  await page.getByRole("link", { name: /Start my Red Folder/ }).first().click();
+  await page.getByRole("link", { name: /Rather fill it in first/ }).click();
   await expect(page).toHaveURL(/\/start$/);
 
   const progress = page.getByText(/^\d \/ 8$/);

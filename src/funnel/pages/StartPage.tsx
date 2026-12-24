@@ -6,7 +6,7 @@ import { track } from "@/analytics/track";
 import { InAppNotice } from "../success/InAppNotice";
 import { Button } from "@/components/ui/button";
 import WizardProgress from "@/components/riskWizard/WizardProgress";
-import { HOUSEHOLD_STEPS, applyAnswer, isStepAnswered, type HouseholdCheck } from "../householdCheck";
+import { HOUSEHOLD_STEPS, applyAnswer, isCheckComplete, isStepAnswered, type HouseholdCheck } from "../householdCheck";
 import { CheckStep, withShownDefault } from "../check/CheckStep";
 import { CheckLivePanel, LiveBar } from "../live/LivePanel";
 import { unlocks } from "../live/unlocks";
@@ -37,9 +37,12 @@ export default function StartPage() {
 
   const [saved, setSaved] = useState(true);
   useEffect(() => setSaved(saveCheck(check)), [check]);
+  // The landing's hero may already have answered the first questions, so a
+  // check can start at a later one; a finished check reopened is not a start.
+  const [unfinished] = useState(() => !isCheckComplete(check));
   useEffect(() => {
-    if (index === 0) track("check_started");
-  }, [index]);
+    if (unfinished) track("check_started");
+  }, [unfinished]);
 
   const update = useCallback((key: string, value: string | string[]) => {
     setCheck((current) => applyAnswer(current, key, value));

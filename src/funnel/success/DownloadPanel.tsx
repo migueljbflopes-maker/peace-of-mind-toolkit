@@ -1,34 +1,46 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Download, ExternalLink, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Market } from "../markets";
+import type { Folder } from "../folder";
 import { loadFolder } from "../folderStorage";
 import { loadCheck } from "../storage";
-import { canBuildFolder } from "../householdCheck";
+import { canBuildFolder, type HouseholdCheck } from "../householdCheck";
 import { pdfFileName } from "./fileName";
 import { buildRedFolderBlob } from "../pdf/lazy";
-import { FOLDER_PATH, START_PATH } from "../paths";
+import { BlankPanel } from "./BlankPanel";
 import { DOWNLOAD } from "../copy/en";
 
 type State = { kind: "building" } | { kind: "ready"; url: string; file: File } | { kind: "failed" };
 
+/** The download, once the server has said this purchase is real (C11): filled in, or blank when this device has no answers. */
+export function DownloadPanel({ market, label = DOWNLOAD.download }: { market: Market; label?: string }) {
+  const [folder] = useState(loadFolder);
+  const [check] = useState(() => loadCheck(market.defaultCountry));
+  const fileName = useMemo(() => pdfFileName(folder?.people[0]?.name ?? ""), [folder]);
+  if (!folder || !canBuildFolder(check)) return <BlankPanel market={market} />;
+  return <PdfDownload folder={folder} check={check} market={market} fileName={fileName} label={label} note={DOWNLOAD.onDevice} />;
+}
+
+interface PdfDownloadProps {
+  folder: Folder;
+  check: HouseholdCheck;
+  market: Market;
+  fileName: string;
+  label: string;
+  note: string;
+}
+
 /**
- * The download, once the server has said this purchase is real (C11).
  * The PDF is built here, in this browser, before any button is pressed, so
  * the click itself does nothing but follow a link: that keeps the download
  * working in Safari, which drops a download started after an `await`.
  */
-export function DownloadPanel({ market, label = DOWNLOAD.download }: { market: Market; label?: string }) {
-  const [folder] = useState(loadFolder);
-  const [check] = useState(() => loadCheck(market.defaultCountry));
+export function PdfDownload({ folder, check, market, fileName, label, note }: PdfDownloadProps) {
   const [state, setState] = useState<State>({ kind: "building" });
   const [attempt, setAttempt] = useState(0);
-  const hasAnswers = !!folder && canBuildFolder(check);
-  const fileName = useMemo(() => pdfFileName(folder?.people[0]?.name ?? ""), [folder]);
 
   useEffect(() => {
-    if (!hasAnswers || !folder) return;
     let url = "";
     let cancelled = false;
     setState({ kind: "building" });
@@ -43,18 +55,7 @@ export function DownloadPanel({ market, label = DOWNLOAD.download }: { market: M
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [hasAnswers, folder, check, market, fileName, attempt]);
-
-  if (!hasAnswers) {
-    return (
-      <div className="rounded-[4px] border border-rule-strong bg-paper-raised p-5">
-        <p className="text-sm text-foreground">{DOWNLOAD.noFolder}</p>
-        <Link to={folder ? FOLDER_PATH : START_PATH} className="inline-block mt-3">
-          <Button variant="cta">{DOWNLOAD.noFolderCta}</Button>
-        </Link>
-      </div>
-    );
-  }
+  }, [folder, check, market, fileName, attempt]);
 
   if (state.kind === "failed") {
     return (
@@ -102,7 +103,7 @@ export function DownloadPanel({ market, label = DOWNLOAD.download }: { market: M
         </div>
       )}
       <p className="text-xs text-ink-muted">{DOWNLOAD.printTip}</p>
-      <p className="text-xs text-ink-muted">{DOWNLOAD.onDevice}</p>
+      <p className="text-xs text-ink-muted">{note}</p>
     </div>
   );
 }
