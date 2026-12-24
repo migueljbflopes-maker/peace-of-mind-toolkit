@@ -17,7 +17,6 @@ const FOLDER = {
 };
 
 for (const [path, eyebrow, proof, faqs] of [
-  ["/", "The 72-hour booklet told you what to prepare. This is the part you fill in.", "english.denkvooruit.nl", 7],
   ["/uk", "Be Ready tells you what to prepare. This is the part you fill in.", "beready.campaign.gov.uk", 8],
   ["/us", "Ready.gov says make a plan. This is the plan, filled in for your family.", "ready.gov/kit", 7],
 ] as const) {
@@ -40,7 +39,7 @@ test("on a phone, the landing page fits 375 px with the call to action above the
   await page.goto("/");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  const cta = page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first();
+  const cta = page.locator("main").getByRole("button", { name: "Show my full list, free" });
   const box = (await cta.boundingBox())!;
   expect(box.y + box.height).toBeLessThan(812);
   expect(box.height).toBeGreaterThanOrEqual(44);

@@ -96,7 +96,7 @@ export default function Privacy() {
     <div className="flex min-h-[100dvh] flex-col bg-paper text-ink">
       <Navbar />
       <main className="mx-auto w-full max-w-[760px] flex-1 px-4 py-10 md:py-16">
-        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Last updated: 17 December 2026</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-ink-muted">Last updated: 24 December 2026</p>
         <h1 className="mt-3 text-[30px] font-semibold leading-[1.15] tracking-[-0.015em] md:text-[44px]">Privacy policy</h1>
         <p className={p}>
           The Red Folder is made in your browser. What you type about your household stays on your device. This page says
@@ -171,7 +171,7 @@ export default function Privacy() {
               and browser type, which Plausible uses to count unique visitors without storing them. It receives the page
               address without its query (only campaign tags are kept), the other website you came from (its domain only),
               your market, which of our ad designs brought you (if any), how far you scrolled and how long you stayed, and for some steps a section number and whether you
-              chose to fill that section in by hand, a survey yes or no, or which of our guides you were reading when you clicked its button. Never an answer from your folder.
+              chose to fill that section in by hand, a survey yes or no, which of our pages the payment button was on, a click on "I'd buy the printed one", or which of our guides you were reading when you clicked its button. Never an answer from your folder.
             </p>
             <p className={p}>
               When a payment completes, our server (not your browser) tells Plausible about the sale: the amount, the

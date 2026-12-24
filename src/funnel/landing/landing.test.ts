@@ -10,13 +10,13 @@ import { textLog } from "../pdf/layout";
 
 describe("landing copy by market", () => {
   it("names each market's own guidance, unit and paper", () => {
-    expect(landingFaq(MARKETS.nl)[0].q).toBe("Is this the same as the government's 72-hour booklet?");
+    expect(landingFaq(MARKETS.nl)[0].q).toBe("Isn't there a free government plan?");
     expect(landingFaq(MARKETS.us)[0].a).toContain("sized in gallons");
     expect(landingFaq(MARKETS.us)[5].a).toContain("(US Letter)");
     // Post-launch CRO: the landing names no price; /preview shows it.
     for (const market of Object.values(MARKETS)) {
       expect(JSON.stringify(landingFaq(market)), market.id).not.toContain(market.price.label);
-      expect(JSON.stringify(landingFaq(market)), market.id).not.toMatch(/no questions|within 14 days/i);
+      expect(JSON.stringify(landingFaq(market)), market.id).not.toMatch(/no questions/i);
     }
   });
 

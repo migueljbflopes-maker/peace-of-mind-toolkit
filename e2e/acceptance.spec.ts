@@ -4,7 +4,7 @@ import { test, expect } from "./fixtures";
 // C15 acceptance (docs/PHASE_A_AUDIT.md section 6, BOARD_DECISIONS 6): one
 // visitor goes through the whole funnel. Every request the page makes, to
 // any host, is recorded, and no builder answer may appear in any of them.
-// Every one of the 11 analytics events fires, each with the market.
+// Every one of the 12 analytics events fires, each with the market.
 // The servers (Supabase functions and tables, Stripe) are stood in for.
 
 const CHECK = { country: "NL", adults: 2, children: 1, pets: ["dog"], medication: true, home: "house", hasGas: true, hasCar: false };
@@ -26,7 +26,7 @@ async function events(page: Page): Promise<{ event: string; props: Record<string
   return page.evaluate(() => JSON.parse(sessionStorage.getItem("acceptance.events") ?? "[]"));
 }
 
-test("the whole funnel: no builder answer in any request, and all 11 events with the market", async ({ page }) => {
+test("the whole funnel: no builder answer in any request, and all 12 events with the market", async ({ page }) => {
   test.setTimeout(90_000);
   const traffic: string[] = [];
   page.on("request", (r) => traffic.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`));
@@ -55,7 +55,7 @@ test("the whole funnel: no builder answer in any request, and all 11 events with
 
   // Landing, then the household check (its eight answers stored as the check would).
   await page.goto("/?utm_source=acceptance&utm_campaign=c15");
-  await page.locator("main").getByRole("link", { name: "Start my Red Folder — free to fill" }).first().click();
+  await page.locator("main").getByRole("link", { name: /Rather fill it in first/ }).click();
   await expect(page).toHaveURL(/\/start$/);
   await expect(page.getByRole("heading", { name: "Household check" })).toBeVisible();
   await page.evaluate((check) => localStorage.setItem("amiready.funnel.check.v1", check), JSON.stringify(CHECK));
@@ -100,12 +100,13 @@ test("the whole funnel: no builder answer in any request, and all 11 events with
   const leaks = traffic.filter((line) => /QZX\d{3}WV/.test(line));
   expect(leaks).toEqual([]);
 
-  // All 11 events, each with the market.
+  // All 12 events, each with the market.
   const seen = await events(page);
   const names = [...new Set(seen.map((e) => e.event))].sort();
   expect(names).toEqual(
     [
       "builder_section_completed",
+      "buy_clicked",
       "check_completed",
       "check_started",
       "checkout_started",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, priceMatches, shownPriceOf } from "./session";
+import { CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, fromLandingOf, priceMatches, shownPriceOf } from "./session";
 import { cleanAttribution, measurementMetadata } from "../_shared/adMeasurement";
 
 describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 multi-currency)", () => {
@@ -30,11 +30,21 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
     expect(consentOf({ consent: "true" })).toBe(false);
     expect(consentOf(null)).toBe(false);
     const ticked = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", consent: true });
-    expect(ticked.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v1" });
+    expect(ticked.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v2" });
     expect(ticked.payment_intent_data.metadata).toEqual(ticked.metadata);
     expect(params.custom_text.submit.message).toBe(CONSENT_NOTICE);
     expect(CONSENT_NOTICE).toMatch(/14-day right of withdrawal ends once it is unlocked/);
-    expect(CONSENT_NOTICE).not.toMatch(/no questions/i);
+    expect(CONSENT_NOTICE).toContain("Our own refund still applies: email welcome@am-i-ready.com within 14 days of paying");
+  });
+
+  it("cancelling returns to the page that opened the payment: the Dutch landing only when it says so", () => {
+    expect(fromLandingOf({ from: "landing" })).toBe(true);
+    for (const body of [null, {}, { from: "https://evil.example" }, { from: ["landing"] }]) expect(fromLandingOf(body)).toBe(false);
+    const cancel = (market: "nl" | "uk", fromLanding: boolean) =>
+      checkoutSessionParams({ priceId: "p", appUrl: "https://am-i-ready.com/", market, fromLanding }).cancel_url;
+    expect(cancel("nl", true)).toBe("https://am-i-ready.com/?checkout=cancelled");
+    expect(cancel("nl", false)).toBe("https://am-i-ready.com/preview?checkout=cancelled&m=nl");
+    expect(cancel("uk", true)).toBe("https://am-i-ready.com/preview?checkout=cancelled&m=uk");
   });
 
   it("sends Stripe no customer data", () => {
@@ -77,7 +87,7 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
       const measurement = measurementMetadata(cleanAttribution({ ad_consent: true, fbc: FBC, fbp: FBP, utm_campaign: "nl" }), visitor);
       const p = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", consent: true, measurement });
       expect(p.metadata).toMatchObject({ ad_consent: "true", fbc: FBC, fbp: FBP, ua: "Mozilla/5.0 Buyer", utm_campaign: "nl" });
-      expect(p.payment_intent_data.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v1" });
+      expect(p.payment_intent_data.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v2" });
     });
 
     it("never lets measurement overwrite the funnel tag or the market", () => {

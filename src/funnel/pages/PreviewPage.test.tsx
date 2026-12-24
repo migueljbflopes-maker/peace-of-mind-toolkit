@@ -69,12 +69,12 @@ describe("PreviewPage checkout", () => {
   it("does not open the payment page until the immediate-delivery consent is ticked (EU digital content)", async () => {
     server.result = { ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" };
     renderPage(true);
-    expect(screen.getByText(/lose my 14-day right of withdrawal once it is unlocked/)).toBeTruthy();
+    expect(screen.getByText(/lose my statutory 14-day right of withdrawal once it is unlocked/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tick the box above to continue to payment.");
     expect(server.calls).toEqual([]);
     expect(assign).not.toHaveBeenCalled();
-    expect(screen.queryByText(/no questions/i)).toBeNull();
+    expect(screen.getByText(/within 14 days of paying for a full refund/)).toBeTruthy();
   });
 
   it("with the flag off, the button does nothing", () => {
@@ -101,6 +101,8 @@ describe("PreviewPage checkout", () => {
     renderPage(true);
     expect(await screen.findByText("Paid Red Folder active until 15 January 2099 — edit anything and re-download free")).toBeTruthy();
     expect(await screen.findByRole("link", { name: /Generate & download updated PDF/ })).toBeTruthy();
+    // Nothing left to pay: no price on the page.
+    expect(screen.queryByText(/€29/)).toBeNull();
     expect(screen.queryByRole("checkbox", { name: /delivered immediately/ })).toBeNull();
   });
 
@@ -123,6 +125,8 @@ describe("PreviewPage checkout", () => {
     URL.revokeObjectURL = vi.fn();
     renderPage(true);
     expect(await screen.findByRole("link", { name: /Generate & download updated PDF/ })).toBeTruthy();
+    // Nothing left to pay: no price on the page.
+    expect(screen.queryByText(/€29/)).toBeNull();
   });
 });
 

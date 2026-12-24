@@ -101,7 +101,7 @@ test("?angle=fridge leads with the fridge sheet, and later funnel events carry t
   await page.goto("/?angle=fridge");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The one sheet on your fridge that tells anyone what to do.");
   await expect(page.getByRole("img", { name: /The fridge sheet of the Red Folder/ }).locator("visible=true")).toHaveAttribute("src", "/mockup/page-7-hero.webp");
-  await page.locator("main").getByRole("link", { name: /Start my Red Folder/ }).first().click();
+  await page.locator("main").getByRole("link", { name: /Rather fill it in first/ }).click();
   await expect(page).toHaveURL(/\/start$/);
   await expect(page.getByRole("heading", { name: "Which country do you live in?" })).toBeVisible();
   const seen = await events(page);

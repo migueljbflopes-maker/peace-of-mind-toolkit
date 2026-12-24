@@ -126,12 +126,12 @@ export const NEXT_STEPS = [
   "Print every page on A4 or US Letter.",
   "Put them in a red ring binder.",
   "Stick the fridge sheet on the fridge and cut out the ICE wallet cards.",
-  `Need to fix something? For ${EDIT_WINDOW_DAYS} days, the download link above lets you edit your answers and download the updated PDF free, on the same device.`,
+  `Need to fix something? For ${EDIT_WINDOW_DAYS} days, the download link above lets you edit your answers and download the updated PDF free, on the device where you typed them.`,
 ] as const;
 
 /** Durable-medium confirmation of the consent given before payment (CRD art. 8(7)). */
 export const CONSENT_CONFIRMATION =
-  "You asked for immediate delivery of this digital content and acknowledged that the 14-day right of withdrawal ends once it is unlocked for download.";
+  "You asked for immediate delivery of this digital content and acknowledged that the statutory 14-day right of withdrawal ends once it is unlocked for download. Our own 14-day refund still applies.";
 
 /**
  * The purchase email: a receipt, the unlock link and what to do next,
@@ -150,8 +150,8 @@ export function purchaseEmail(p: { amount: number; currency: string; paidAt: Dat
     ["Issued by", SELLER],
   ];
   const privacy =
-    "For your privacy, your answers stay on the device where you filled them in. Open this link on that device to download your PDF; on a new device you fill the folder in again.";
-  const support = `Problem downloading or printing? Email ${SUPPORT_EMAIL} and we'll fix it or refund you.`;
+    "Print it blank and fill it in with a pen, or fill it in on screen first. What you type stays on that device, so download your PDF there. Your purchase covers your home and one other, such as your parents': open this link on their device within 30 days.";
+  const support = `Not for you? Email ${SUPPORT_EMAIL} within 14 days of paying for a full refund, no reason needed. If it won't download or print, we'll fix it or refund you.`;
 
   const text = [
     "AM-I-READY.COM · THE RED FOLDER",
@@ -220,7 +220,7 @@ export function purchaseEmail(p: { amount: number; currency: string; paidAt: Dat
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1px solid ${rule};">${steps}</table>
 </td></tr>
 <tr><td style="padding:32px 32px 28px 32px;">
-<p style="margin:0;${font}font-size:13px;line-height:20px;color:${ink};">Problem downloading or printing? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:${ink};">${SUPPORT_EMAIL}</a> and we'll fix it or refund you.</p>
+<p style="margin:0;${font}font-size:13px;line-height:20px;color:${ink};">Not for you? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:${ink};">${SUPPORT_EMAIL}</a> within 14 days of paying for a full refund, no reason needed. If it won't download or print, we'll fix it or refund you.</p>
 <p style="margin:12px 0 0 0;${font}font-size:11px;line-height:17px;color:${muted};">${escape(CONSENT_CONFIRMATION)}</p>
 <p style="margin:12px 0 0 0;${mono}font-size:11px;line-height:17px;color:${muted};">${escape(SELLER)} · am-i-ready.com</p>
 </td></tr>

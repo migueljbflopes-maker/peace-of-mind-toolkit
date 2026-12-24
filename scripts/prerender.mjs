@@ -70,6 +70,12 @@ function page(pathname, { headPath = pathname, dossier = true } = {}) {
   let html = template
     .replace(SEO_BLOCK, `<!--seo-->\n    ${renderHeadHtml(headPath)}\n    <!--/seo-->`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+  if (pathname === "/") {
+    // The landing's own chunk, fetched alongside the app instead of after it.
+    const chunk = fs.readdirSync(path.join(dist, "assets")).find((f) => /^OfferLanding-.+\.js$/.test(f));
+    if (!chunk) throw new Error("prerender: no OfferLanding chunk in dist/assets");
+    html = html.replace("</head>", `  <link rel="modulepreload" crossorigin href="/assets/${chunk}">\n  </head>`);
+  }
   if (!dossier) html = html.replace('<html lang="en" class="dossier">', '<html lang="en">');
   return html;
 }

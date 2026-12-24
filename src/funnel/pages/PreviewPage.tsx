@@ -31,14 +31,14 @@ const CONSENT_ID = "digital-delivery-consent";
 
 const label = "font-mono text-[11px] uppercase leading-4 tracking-[0.12em] text-ink-muted";
 
-function Heading({ market }: { market: Market }) {
+function Heading({ market, owned }: { market: Market; owned: boolean }) {
   return (
     <>
       <h1 className="text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[48px]">
         {PREVIEW.title}
       </h1>
       <p className="mt-3 text-lg text-ink-muted">
-        {PREVIEW.subtitle(market)}
+        {owned ? PREVIEW.ownedSubtitle : PREVIEW.subtitle(market)}
       </p>
     </>
   );
@@ -64,7 +64,7 @@ export default function PreviewPage({
   const [consentMissing, setConsentMissing] = useState(false);
   // Bought already on this device: the server re-checks the stored token. Since the
   // feedback of 2026-12-16 only inside the 30-day window; `editableUntil` dates the banner.
-  const [owned, setOwned] = useState<{ editableUntil?: string } | null>(null);
+  const [owned, setOwned] = useState<{ editableUntil?: string } | null>(() => activeEditAccess());
 
   const ready = isCheckComplete(check) && !!folder;
   useEffect(() => {
@@ -80,10 +80,7 @@ export default function PreviewPage({
   useEffect(() => {
     const unlock = loadUnlock();
     const local = activeEditAccess();
-    if (!unlock) {
-      if (local) setOwned({ editableUntil: local.editableUntil });
-      return;
-    }
+    if (!unlock) return;
     let live = true;
     void verifyPurchase({ token: unlock.token }).then((r) => {
       if (!live) return;
@@ -105,6 +102,7 @@ export default function PreviewPage({
 
   const checkout = async () => {
     if (!checkoutEnabled) return;
+    track("buy_clicked", { from: "preview" });
     if (!consent) {
       setConsentMissing(true);
       document.getElementById(CONSENT_ID)?.focus();
@@ -115,7 +113,7 @@ export default function PreviewPage({
     sendAdEvent("InitiateCheckout", market.id);
     const result = await startCheckout(market.id, { consent: true });
     if (result.ok) {
-      track("checkout_started");
+      track("checkout_started", {});
       onCheckoutStarted?.();
       window.location.assign(result.url);
     } else setState("failed");
@@ -132,7 +130,7 @@ export default function PreviewPage({
         )}
 
         <div className="mb-6 md:hidden">
-          <Heading market={market} />
+          <Heading market={market} owned={!!owned} />
         </div>
 
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
@@ -162,16 +160,18 @@ export default function PreviewPage({
           {/* Right: the checkout, as a ruled form. */}
           <aside className="lg:sticky lg:top-24 lg:col-span-5" aria-label={PREVIEW.checkoutLabel}>
             <div className="hidden md:block">
-              <Heading market={market} />
+              <Heading market={market} owned={!!owned} />
             </div>
 
             <div className="mt-6 border border-ink bg-paper-raised">
               <div className="flex items-baseline justify-between border-b border-rule px-5 py-4">
                 <span className={label}>{PREVIEW.checkoutLabel}</span>
-                <span className="flex items-baseline gap-2">
-                  <span className="font-mono text-[34px] font-medium leading-none tabular-nums text-ink">{market.price.label}</span>
-                  <span className={label}>{PREVIEW.once}</span>
-                </span>
+                {!owned && (
+                  <span className="flex items-baseline gap-2">
+                    <span className="font-mono text-[34px] font-medium leading-none tabular-nums text-ink">{market.price.label}</span>
+                    <span className={label}>{PREVIEW.once}</span>
+                  </span>
+                )}
               </div>
 
               <div className="px-5 py-5">

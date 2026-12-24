@@ -12,6 +12,11 @@ import ContinuityPage from "./funnel/organic/ContinuityPage";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import { CONTINUITY_PATH } from "./funnel/paths";
+import OfferLanding from "./funnel/landing/OfferLanding";
+import { setOfferLanding } from "./funnel/landing/offerRoute";
+
+// renderToString cannot wait for a lazy chunk.
+setOfferLanding(OfferLanding);
 
 /**
  * Server-side render of the public pages, used only at build time by

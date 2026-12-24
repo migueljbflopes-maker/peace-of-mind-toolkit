@@ -180,6 +180,26 @@ Also set up Google Ads conversion on `purchase`.
 - [ ] All 11 events (section 6) visible in analytics from a test run.
 - [ ] Lighthouse mobile performance ≥ 80 on `/`.
 
+## 7b. Board #3 (2026-12-24): pay first on the Dutch landing
+
+Miguel asked for a deep change of offer: 536 landing visitors, 12 starts, no
+real sale. For `/` only; `/uk` and `/us` keep the build-first page.
+
+- **The landing shows the price and sells.** This replaces "no price on the
+  landing" (2026-12-16) for `/`. €29 once, the same Stripe Price.
+- **Value before the form:** adults and children in the hero give the 72-hour
+  water, meals and cash. The full list opens in place, free, with no email.
+- **Pay first, fill in later or by pen.** `/success` and `/unlock` offer the
+  blank PDF when the device has no answers. Filling in first stays free.
+- **14-day refund, no reason needed,** in every market, on top of the statutory
+  waiver. The consent box stays (`immediate_delivery_v2`).
+- **One purchase covers two homes.**
+- **Printed version:** a click counter only (`printed_interest`), planned €59,
+  said to be not on sale. Nothing is built or charged.
+- Not chosen: a subscription, €19, an upsell.
+- Main metric: `list_opened`, then `buy_clicked` and `checkout_started`, of
+  visitors from Facebook and Instagram feeds (not Audience Network).
+
 ## 8. Out of scope
 **Smoke test only (measure, don't build):** client-side PDF compiler · Offer B subscription · Dead Man's Switch / inactivity sender · expiry radar.
 

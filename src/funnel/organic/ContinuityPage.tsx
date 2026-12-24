@@ -7,7 +7,7 @@ import { CONTINUITY_PRICE_LABEL } from "@/config/pricing";
 import { useMarket } from "../markets";
 import { isValidEmail, joinWaitlist } from "../leads";
 import { CONTINUITY_PATH, WAITLIST_PATH } from "../paths";
-import { CONTINUITY } from "../copy/en";
+import { CONTINUITY } from "../copy/continuity";
 
 const h1 = "text-[30px] font-semibold leading-[1.15] tracking-[-0.015em] text-ink md:text-[44px]";
 

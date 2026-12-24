@@ -9,7 +9,8 @@ export interface FunnelEvents {
   check_completed: Record<string, never>;
   builder_section_completed: { n: 1 | 2 | 3 | 4 | 5; skipped?: "true" };
   preview_viewed: Record<string, never>;
-  checkout_started: Record<string, never>;
+  /** `from`: the pay-first landing; absent on /preview. */
+  checkout_started: { from?: "landing" };
   purchase: { value: number };
   survey_answered: { q: "compiler" | "continuity"; a: "yes" | "no" };
   continuity_view: Record<string, never>;
@@ -42,7 +43,22 @@ export interface OrganicEvents {
   guide_cta_click: { slug: string };
 }
 
-export type TrackedEvents = FunnelEvents & OrganicEvents;
+/**
+ * The pay-first landing (Board #3, 2026-12-24). Same rules: no answer, not
+ * even the number of people chosen in the hero, is ever a property.
+ */
+export interface OfferEvents {
+  /** The free 72-hour list was opened from the hero. */
+  list_opened: Record<string, never>;
+  /** The buy box was at least half on screen for a second. */
+  offer_viewed: Record<string, never>;
+  /** The buy button was pressed, before the consent box is checked. */
+  buy_clicked: { from: "landing" | "preview" };
+  /** "I'd buy the printed one": a count of interest, no contact details. */
+  printed_interest: Record<string, never>;
+}
+
+export type TrackedEvents = FunnelEvents & OrganicEvents & OfferEvents;
 export type TrackedEvent = keyof TrackedEvents;
 
 /** UTM parameters kept from the landing URL for the rest of the visit. */

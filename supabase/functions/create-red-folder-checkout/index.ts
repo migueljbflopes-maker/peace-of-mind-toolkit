@@ -5,7 +5,8 @@
  * immediate-delivery box was ticked and the visit's attribution
  * (`{ "market": "uk", "amount": 25, "currency": "GBP", "consent": true,
  * "attribution": { "ad_consent": false, "utm_source": "..." } }`; an unknown
- * market is "nl"). The attribution, a masked IP and the user agent of this
+ * market is "nl"). An optional `from` ("landing") only changes the page that
+ * cancelling returns to. The attribution, a masked IP and the user agent of this
  * request go into the session metadata for purchase measurement
  * (_shared/adMeasurement.ts, docs/data-inventory.md 1); fbc, fbp and the
  * user agent for Meta only when ad_consent is true. It refuses (409) when the Stripe price differs from the price
@@ -17,7 +18,7 @@
  */
 import Stripe from "stripe";
 import { PRICE_SECRET, marketOf } from "../_shared/redFolder.ts";
-import { checkoutSessionParams, consentOf, priceMatches, shownPriceOf } from "./session.ts";
+import { checkoutSessionParams, consentOf, fromLandingOf, priceMatches, shownPriceOf } from "./session.ts";
 import { cleanAttribution, clientIp, measurementMetadata } from "../_shared/adMeasurement.ts";
 
 const cors = {
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
       ua: req.headers.get("user-agent"),
     });
     const session = await stripe.checkout.sessions.create(
-      checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body), measurement }),
+      checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body), fromLanding: fromLandingOf(body), measurement }),
     );
     if (!session.url) throw new Error("no session url");
     return json({ url: session.url }, 200);

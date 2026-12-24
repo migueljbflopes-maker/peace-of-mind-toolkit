@@ -40,7 +40,8 @@ export function usePageTracking() {
         const user = data.session?.user ?? null;
         await supabase.from('page_views').insert({
           path: location.pathname,
-          referrer: document.referrer || null,
+          // Without its query: /unlock and /success carry the purchase's token there.
+          referrer: document.referrer.split(/[?#]/)[0] || null,
           user_agent: navigator.userAgent,
           session_id: getSessionId(),
           user_id: user?.id || null,

@@ -130,11 +130,16 @@ describe("SuccessPage / UnlockPage", () => {
     expect(screen.queryByText(/merge your scanned passports/)).toBeNull();
   });
 
-  it("on a device without the answers, sends the buyer to fill them in", async () => {
+  it("on a device without the answers (paid first, or a second home), offers the blank PDF now and the way to fill it in", async () => {
     localStorage.removeItem("amiready.funnel.folder.v1");
     localStorage.removeItem("amiready.funnel.check.v1");
     renderAt(`/unlock?token=${"T".repeat(43)}`);
-    expect(await screen.findByText(/Your answers are not on this device./)).toBeTruthy();
+    expect(await screen.findByText(/isn't filled in on this device yet/)).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Download the blank Red Folder (PDF)" }, { timeout: 20_000 });
+    expect(link.getAttribute("download")).toBe("Red-Folder-blank.pdf");
+    // The counts size this PDF only; nothing is stored as an answer.
+    fireEvent.click(screen.getByRole("button", { name: "More children" }));
+    expect(localStorage.getItem("amiready.funnel.check.v1")).toBeNull();
     expect(screen.getByRole("link", { name: "Fill in my Red Folder" }).getAttribute("href")).toBe("/start");
   });
 

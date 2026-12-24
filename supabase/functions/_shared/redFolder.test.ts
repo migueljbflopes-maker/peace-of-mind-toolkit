@@ -52,13 +52,13 @@ describe("Red Folder purchase helpers (C10)", () => {
     expect(email.text).toContain("Date:        15 December 2026");
     expect(email.text).toContain("Issued by:   Shire NL B.V., Netherlands");
     expect(email.text).toContain("https://am-i-ready.com/unlock?token=abc");
-    expect(email.text).toContain("your answers stay on the device where you filled them in");
+    expect(email.text).toContain("What you type stays on that device");
     expect(email.html).toContain('href="https://am-i-ready.com/unlock?token=abc"');
     expect(email.text + email.html).not.toMatch(/\.pdf|attachment|<img/i);
     expect(formatAmount(2900, "usd")).toBe("$29.00");
   });
 
-  it("the receipt names the VAT Stripe collected, the next steps and support, and promises no refund without questions", () => {
+  it("the receipt names the VAT Stripe collected, the next steps support, and our own 14-day refund beside the statutory waiver (Board #3)", () => {
     const email = purchaseEmail({ amount: 2900, amountTax: 503, currency: "eur", paidAt: new Date("2026-12-16T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
     for (const part of [email.text, email.html]) {
       expect(part).toContain("AM-I-READY.COM · THE RED FOLDER");
@@ -68,16 +68,17 @@ describe("Red Folder purchase helpers (C10)", () => {
       expect(part).toContain("Stick the fridge sheet on the fridge and cut out the ICE wallet cards.");
       expect(part).not.toMatch(/8 pages|8-page/);
       expect(part).toContain("welcome@am-i-ready.com");
-      expect(part).toContain("and we'll fix it or refund you.");
+      expect(part).toContain("we'll fix it or refund you.");
       expect(part).toContain("14-day right of withdrawal ends once it is unlocked");
-      expect(part).not.toMatch(/no questions/i);
+      expect(part).toContain("within 14 days of paying for a full refund, no reason needed");
+      expect(part).toContain("Our own 14-day refund still applies.");
     }
     expect(email.html).toContain('href="https://am-i-ready.com/unlock?token=abc&amp;m=nl"');
   });
 
   it("the receipt explains the 30 days of free edits and re-downloads on the same device (feedback 2026-12-16)", () => {
     const email = purchaseEmail({ amount: 2900, currency: "eur", paidAt: new Date("2026-12-16T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
-    const step = "Need to fix something? For 30 days, the download link above lets you edit your answers and download the updated PDF free, on the same device.";
+    const step = "Need to fix something? For 30 days, the download link above lets you edit your answers and download the updated PDF free, on the device where you typed them.";
     expect(email.text).toContain(step);
     expect(email.html).toContain(step);
   });

@@ -73,6 +73,9 @@ export const MARKET_PRICES: Record<MarketId, MarketPrice> = {
  */
 export const CONTINUITY_PRICE_LABEL: Record<MarketId, string> = { nl: "€49", uk: "£49", us: "$49" };
 
+/** The printed binder asked about on the pay-first landing: a planned price, nothing is sold at it. */
+export const PRINTED_BINDER_PRICE_LABEL = "€59";
+
 /**
  * The legacy /riskfunnel wallet checkout charges a fixed amount set in
  * supabase/functions/create-payment-intent (4900 cents). Its screens show
