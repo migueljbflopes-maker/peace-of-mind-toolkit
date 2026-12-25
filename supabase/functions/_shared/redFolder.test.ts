@@ -58,8 +58,8 @@ describe("Red Folder purchase helpers (C10)", () => {
     expect(formatAmount(2900, "usd")).toBe("$29.00");
   });
 
-  it("the receipt names the VAT Stripe collected, the next steps support, and our own 14-day refund beside the statutory waiver (Board #3)", () => {
-    const email = purchaseEmail({ consent: true, amount: 2900, amountTax: 503, currency: "eur", paidAt: new Date("2026-12-16T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
+  it("the receipt names the VAT Stripe collected, the next steps support, and the 14 days to cancel", () => {
+    const email = purchaseEmail({ amount: 2900, amountTax: 503, currency: "eur", paidAt: new Date("2026-12-16T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
     for (const part of [email.text, email.html]) {
       expect(part).toContain("AM-I-READY.COM · THE RED FOLDER");
       expect(part).toContain("€29.00 · incl. €5.03 VAT");
@@ -69,17 +69,15 @@ describe("Red Folder purchase helpers (C10)", () => {
       expect(part).not.toMatch(/8 pages|8-page/);
       expect(part).toContain("welcome@am-i-ready.com");
       expect(part).toContain("we'll fix it or refund you.");
-      expect(part).toContain("14-day right of withdrawal ends once it is unlocked");
       expect(part).toContain("within 14 days of paying for a full refund, no reason needed");
-      expect(part).toContain("Our own 14-day refund still applies.");
     }
     expect(email.html).toContain('href="https://am-i-ready.com/unlock?token=abc&amp;m=nl"');
   });
 
-  it("without the box, the receipt confirms the statutory 14 days and never says they ended (owner, 2026-12-25)", () => {
+  it("the receipt confirms the 14 days in every market and never says they ended (owner, 2026-12-25)", () => {
     const email = purchaseEmail({ amount: 2900, currency: "eur", paidAt: new Date("2026-12-25T10:00:00Z"), unlockUrl: "https://am-i-ready.com/unlock?token=abc&m=nl" });
     for (const part of [email.text, email.html]) {
-      expect(part).toContain("You have the legal right to cancel this purchase within 14 days of paying");
+      expect(part).toContain("You have the right to cancel this purchase within 14 days of paying");
       expect(part).not.toMatch(/right of withdrawal ends|acknowledged/);
     }
   });

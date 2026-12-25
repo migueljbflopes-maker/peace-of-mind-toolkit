@@ -93,9 +93,9 @@ test("four taps, the finished pages, the payment, then the same pages to print",
   expect(readFileSync((await download.path())!).toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(14);
 
   expect(bodies).toHaveLength(1);
-  expect(bodies[0]).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: false, from: "builder" });
+  expect(bodies[0]).toMatchObject({ market: "nl", amount: 29, currency: "EUR", from: "builder" });
   // The four answers stay here: nothing sent names them, and no event carries them.
-  expect(Object.keys(bodies[0]).sort()).toEqual(["amount", "attribution", "consent", "currency", "from", "market"]);
+  expect(Object.keys(bodies[0]).sort()).toEqual(["amount", "attribution", "currency", "from", "market"]);
   expect(sent.filter((line) => /medication|"pets"|"adults"/.test(line.split(" ").slice(1).join(" ")))).toEqual([]);
   const seen = await events(page);
   for (const e of ["build_started", "build_done", "buy_opened"]) {

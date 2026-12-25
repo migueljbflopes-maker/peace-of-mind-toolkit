@@ -192,7 +192,7 @@ real sale. For `/` only; `/uk` and `/us` keep the build-first page.
 - **Pay first, fill in later or by pen.** `/success` and `/unlock` offer the
   blank PDF when the device has no answers. Filling in first stays free.
 - **14-day refund, no reason needed,** in every market, on top of the statutory
-  waiver. The consent box stays (`immediate_delivery_v2`).
+  waiver. (The consent box was removed on 2026-12-25, see below.)
 - **One purchase covers two homes.**
 - **Printed version:** a click counter only (`printed_interest`), planned €59,
   said to be not on sale. Nothing is built or charged.
@@ -208,11 +208,12 @@ conversion. Still true facts only: no countdown, no invented buyers, no popup.
 - **Two Dutch sheets in the Netherlands PDF**, included in the €29: alerts & 112
   in Dutch, and the 72-hour list by shop. The Dutch waits for a native review
   (`src/funnel/pdf/i18n/nlSheets.ts`).
-- **No consent box and no "Not for you?" line in the Dutch payment panel**
-  (Miguel, 2026-12-25, later the same day). This replaces the line about the
-  consent box above for NL. Dutch buyers therefore keep the statutory 14 days;
-  the panel links to it, and Terms, Stripe's page and the receipt say so. UK
-  and US keep the box on `/preview`.
+- **No consent box and no "Not for you?" line at the payment, in any market**
+  (Miguel, 2026-12-25, later the same day: first NL, then UK and US). This
+  replaces the line about the consent box above. Every buyer keeps 14 days to
+  cancel; the payment links to it, and Terms, Stripe's page and the receipt say
+  so. The online withdrawal form EU law asks for was built and set aside at his
+  request (#44).
 - **The hero sells.** Its red button opens the payment panel; the free check is
   the second choice. The same panel opens from every other buy button.
 - **"What is your home missing tonight?"** replaces the plain list. Ticks are

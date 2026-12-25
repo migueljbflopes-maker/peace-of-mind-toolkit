@@ -28,8 +28,6 @@ const Showcase = lazy(() => import("../preview/Showcase"));
 
 type State = "idle" | "opening" | "failed";
 
-const CONSENT_ID = "digital-delivery-consent";
-
 const label = "font-mono text-[11px] uppercase leading-4 tracking-[0.12em] text-ink-muted";
 
 function Heading({ market, owned }: { market: Market; owned: boolean }) {
@@ -60,9 +58,6 @@ export default function PreviewPage({
   const [folder] = useState(loadFolder);
   const [updatedAt] = useState(() => new Date());
   const [state, setState] = useState<State>("idle");
-  // EU digital content: express consent to immediate delivery, before payment.
-  const [consent, setConsent] = useState(false);
-  const [consentMissing, setConsentMissing] = useState(false);
   // Bought already on this device: the server re-checks the stored token. Since the
   // feedback of 2026-12-16 only inside the 30-day window; `editableUntil` dates the banner.
   const [owned, setOwned] = useState<{ editableUntil?: string } | null>(() => activeEditAccess());
@@ -101,21 +96,13 @@ export default function PreviewPage({
   if (!isCheckComplete(check)) return <Navigate to={START_PATH} replace />;
   if (!folder) return <Navigate to={FOLDER_PATH} replace />;
 
-  // NL has no consent box (owner, 2026-12-25): its buyers keep the statutory 14 days.
-  const asksConsent = market.id !== "nl";
-
   const checkout = async () => {
     if (!checkoutEnabled) return;
     track("buy_clicked", { from: "preview" });
-    if (asksConsent && !consent) {
-      setConsentMissing(true);
-      document.getElementById(CONSENT_ID)?.focus();
-      return;
-    }
     setState("opening");
     // Meta InitiateCheckout, only after "Allow ad measurement"; never waited for.
     sendAdEvent("InitiateCheckout", market.id);
-    const result = await startCheckout(market.id, { consent: asksConsent });
+    const result = await startCheckout(market.id);
     if (result.ok) {
       track("checkout_started", {});
       onCheckoutStarted?.();
@@ -192,33 +179,6 @@ export default function PreviewPage({
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {asksConsent && (
-                      <div className="flex items-start gap-3">
-                        <input
-                          id={CONSENT_ID}
-                          type="checkbox"
-                          checked={consent}
-                          onChange={(e) => {
-                            setConsent(e.target.checked);
-                            if (e.target.checked) setConsentMissing(false);
-                          }}
-                          aria-invalid={consentMissing || undefined}
-                          aria-describedby={consentMissing ? `${CONSENT_ID}-error` : undefined}
-                          className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[2px] border border-ink accent-[var(--ink)]"
-                        />
-                        <label htmlFor={CONSENT_ID} className="cursor-pointer text-[13px] leading-5 text-ink">
-                          {PREVIEW.consent}{" "}
-                          <Link to="/terms#digital-content" className="underline underline-offset-2">
-                            {PREVIEW.termsLink}
-                          </Link>
-                        </label>
-                      </div>
-                    )}
-                    {consentMissing && (
-                      <p id={`${CONSENT_ID}-error`} role="alert" className="text-sm text-destructive">
-                        {PREVIEW.consentRequired}
-                      </p>
-                    )}
                     <Button
                       variant="cta"
                       size="lg"
@@ -238,13 +198,9 @@ export default function PreviewPage({
                       <>
                         <p className="text-xs leading-5 text-ink-muted">{PREVIEW.paymentNote}</p>
                         <p className="text-xs leading-5 text-ink-muted">
-                          {asksConsent ? (
-                            PREVIEW.support
-                          ) : (
-                            <Link to="/terms#digital-content" className="text-ink underline underline-offset-2">
-                              {PREVIEW.cancelTerms}
-                            </Link>
-                          )}
+                          <Link to="/terms#digital-content" className="text-ink underline underline-offset-2">
+                            {PREVIEW.cancelTerms}
+                          </Link>
                         </p>
                       </>
                     ) : (

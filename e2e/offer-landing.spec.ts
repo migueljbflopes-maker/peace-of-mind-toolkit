@@ -96,7 +96,7 @@ test("every buy button opens the payment panel, which pays from there and gives 
   await expect(sheet.getByRole("link", { name: "Terms and your 14-day right to cancel" })).toHaveAttribute("href", "/terms#digital-content");
   await sheet.getByRole("button", { name: "Pay €29 and download" }).click();
   await expect(page).toHaveURL(/checkout\.stripe\.com/);
-  expect(body).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: false, from: "landing" });
+  expect(body).toMatchObject({ market: "nl", amount: 29, currency: "EUR", from: "landing" });
 });
 
 for (const [angle, h1, first] of [
@@ -173,8 +173,8 @@ test("pay first: price, Stripe, then the blank PDF for this household or the fre
 
   await expect(page.getByRole("heading", { name: "Payment received. Your Red Folder is unlocked." })).toBeVisible();
   expect(bodies).toHaveLength(1);
-  expect(bodies[0]).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: false, from: "landing" });
-  expect(Object.keys(bodies[0] as object).sort()).toEqual(["amount", "attribution", "consent", "currency", "from", "market"]);
+  expect(bodies[0]).toMatchObject({ market: "nl", amount: 29, currency: "EUR", from: "landing" });
+  expect(Object.keys(bodies[0] as object).sort()).toEqual(["amount", "attribution", "currency", "from", "market"]);
 
   // The builder needs the check first: its edit link waits until there are answers.
   await expect(page.getByText("Edit details & regenerate PDF")).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CANCEL_NOTICE, CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, payPageOf, priceMatches, shownPriceOf } from "./session";
+import { CANCEL_NOTICE, FUNNEL, checkoutSessionParams, payPageOf, priceMatches, shownPriceOf } from "./session";
 import { cleanAttribution, measurementMetadata } from "../_shared/adMeasurement";
 
 describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 multi-currency)", () => {
@@ -25,20 +25,14 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
     expect(params.automatic_tax).toEqual({ enabled: true });
   });
 
-  it("records the immediate-delivery consent only when /preview sent the ticked box, and shows it on Stripe's page", () => {
-    expect(consentOf({ consent: true })).toBe(true);
-    expect(consentOf({ consent: "true" })).toBe(false);
-    expect(consentOf(null)).toBe(false);
-    const ticked = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", consent: true });
-    expect(ticked.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v2" });
-    expect(ticked.payment_intent_data.metadata).toEqual(ticked.metadata);
-    expect(ticked.custom_text.submit.message).toBe(CONSENT_NOTICE);
-    // No box ticked (the Dutch pages): Stripe's page says the 14 days stand.
-    expect(params.custom_text.submit.message).toBe(CANCEL_NOTICE);
+  it("asks for and records no waiver in any market: Stripe's page says the 14 days stand (owner, 2026-12-25)", () => {
+    for (const market of ["nl", "uk", "us"] as const) {
+      const p = checkoutSessionParams({ priceId: "p", appUrl: "https://am-i-ready.com", market });
+      expect(p.metadata).toEqual({ funnel: FUNNEL, market });
+      expect(p.custom_text.submit.message).toBe(CANCEL_NOTICE);
+    }
     expect(CANCEL_NOTICE).toContain("cancel within 14 days of paying");
     expect(CANCEL_NOTICE).not.toMatch(/acknowledged|ends once/);
-    expect(CONSENT_NOTICE).toMatch(/14-day right of withdrawal ends once it is unlocked/);
-    expect(CONSENT_NOTICE).toContain("Our own refund still applies: email welcome@am-i-ready.com within 14 days of paying");
   });
 
   it("cancelling returns to the page that opened the payment: a Dutch pay-first page only when it says so", () => {
@@ -97,9 +91,9 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
 
     it("with consent: fbc, fbp and the user agent too, on the session and never on the payment", () => {
       const measurement = measurementMetadata(cleanAttribution({ ad_consent: true, fbc: FBC, fbp: FBP, utm_campaign: "nl" }), visitor);
-      const p = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", consent: true, measurement });
+      const p = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", measurement });
       expect(p.metadata).toMatchObject({ ad_consent: "true", fbc: FBC, fbp: FBP, ua: "Mozilla/5.0 Buyer", utm_campaign: "nl" });
-      expect(p.payment_intent_data.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v2" });
+      expect(p.payment_intent_data.metadata).toEqual({ funnel: FUNNEL, market: "nl" });
     });
 
     it("never lets measurement overwrite the funnel tag or the market", () => {

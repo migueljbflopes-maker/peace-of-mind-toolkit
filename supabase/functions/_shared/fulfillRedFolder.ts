@@ -22,8 +22,6 @@ export interface PaidSession {
   currency: string;
   /** The VAT inside `amount`, as Stripe Tax worked it out (0 where none was collected). */
   amountTax?: number;
-  /** The buyer ticked the immediate-delivery box, so the receipt confirms that and not the 14 days. */
-  consent?: boolean;
 }
 
 /**
@@ -51,7 +49,6 @@ export function paidRedFolderSession(session: {
     amount: session.amount_total ?? 0,
     currency: session.currency ?? "eur",
     amountTax: session.total_details?.amount_tax ?? 0,
-    consent: !!session.metadata?.digital_consent,
   };
 }
 

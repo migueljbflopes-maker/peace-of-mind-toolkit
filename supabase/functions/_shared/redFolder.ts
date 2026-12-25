@@ -129,13 +129,9 @@ export const NEXT_STEPS = [
   `Need to fix something? For ${EDIT_WINDOW_DAYS} days, the download link above lets you edit your answers and download the updated PDF free, on the device where you typed them.`,
 ] as const;
 
-/** Durable-medium confirmation of the consent given before payment (CRD art. 8(7)). */
-export const CONSENT_CONFIRMATION =
-  "You asked for immediate delivery of this digital content and acknowledged that the statutory 14-day right of withdrawal ends once it is unlocked for download. Our own 14-day refund still applies.";
-
-/** The same place in the receipt when no box was ticked: the statutory right stands. */
+/** In every receipt: the buyer keeps the right to cancel, in every market. */
 export const CANCEL_CONFIRMATION =
-  "You have the legal right to cancel this purchase within 14 days of paying, without giving a reason. Email us and we refund the full price to the way you paid.";
+  "You have the right to cancel this purchase within 14 days of paying, without giving a reason. Email us and we refund the full price to the way you paid.";
 
 /**
  * The purchase email: a receipt, the unlock link and what to do next,
@@ -144,8 +140,7 @@ export const CANCEL_CONFIRMATION =
  * images, so Gmail and Outlook render it alike and spam filters have
  * nothing to object to.
  */
-export function purchaseEmail(p: { amount: number; currency: string; paidAt: Date; unlockUrl: string; amountTax?: number; consent?: boolean }): Email {
-  const rights = p.consent ? CONSENT_CONFIRMATION : CANCEL_CONFIRMATION;
+export function purchaseEmail(p: { amount: number; currency: string; paidAt: Date; unlockUrl: string; amountTax?: number }): Email {
   const amount = amountLine(p.amount, p.currency, p.amountTax);
   const date = receiptDate(p.paidAt);
   const rows: [string, string][] = [
@@ -176,7 +171,7 @@ export function purchaseEmail(p: { amount: number; currency: string; paidAt: Dat
     "",
     "--",
     support,
-    rights,
+    CANCEL_CONFIRMATION,
     `${SELLER} · ${SUPPORT_EMAIL}`,
   ].join("\n");
 
@@ -226,7 +221,7 @@ export function purchaseEmail(p: { amount: number; currency: string; paidAt: Dat
 </td></tr>
 <tr><td style="padding:32px 32px 28px 32px;">
 <p style="margin:0;${font}font-size:13px;line-height:20px;color:${ink};">Not for you? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:${ink};">${SUPPORT_EMAIL}</a> within 14 days of paying for a full refund, no reason needed. If it won't download or print, we'll fix it or refund you.</p>
-<p style="margin:12px 0 0 0;${font}font-size:11px;line-height:17px;color:${muted};">${escape(rights)}</p>
+<p style="margin:12px 0 0 0;${font}font-size:11px;line-height:17px;color:${muted};">${escape(CANCEL_CONFIRMATION)}</p>
 <p style="margin:12px 0 0 0;${mono}font-size:11px;line-height:17px;color:${muted};">${escape(SELLER)} · am-i-ready.com</p>
 </td></tr>
 </table>

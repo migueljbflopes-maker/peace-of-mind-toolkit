@@ -87,7 +87,7 @@ test("the payment button asks for a checkout in the visitor's market, with the p
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("heading", { name: "Stripe test page" })).toBeVisible();
   // No campaign link and no ad-measurement answer: the attribution says only that.
-  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR", consent: false, attribution: { ad_consent: false } }]);
+  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR", attribution: { ad_consent: false } }]);
   expect(JSON.stringify(bodies)).not.toContain("Anna");
 });
 
@@ -99,32 +99,15 @@ test("when the server refuses (for example a price that no longer matches), the 
   await expect(page.getByRole("alert")).toContainText("The payment page did not open.");
 });
 
-test("the UK page keeps the consent box: the payment page opens only after the immediate-delivery box is ticked", async ({ page }) => {
+test("no market has a box to tick; the right to cancel is one link away", async ({ page }) => {
   await withAnswers(page);
-  let calls = 0;
-  await page.route(CHECKOUT_FN, async (route) => {
-    calls++;
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_e2e" }) });
-  });
-  await page.goto("/preview?m=uk");
-  const box = page.getByRole("checkbox", { name: /delivered immediately/ });
-  await expect(box).not.toBeChecked();
-  await expect(page.getByText(/lose my statutory 14-day right of withdrawal once it is unlocked for download/)).toBeVisible();
-  await expect(page.getByText("Email welcome@am-i-ready.com within 14 days of paying for a full refund. No reason needed.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Download my Red Folder — £25" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
-  await expect(box).toBeFocused();
-  expect(calls).toBe(0);
-  await expect(page.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms#digital-content");
-});
-
-test("the Dutch preview has no box to tick; the right to cancel is one link away", async ({ page }) => {
-  await withAnswers(page);
-  await page.goto("/preview");
-  await expect(page.getByRole("button", { name: "Download my Red Folder — €29" })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /delivered immediately/ })).toHaveCount(0);
-  await expect(page.getByText("Not for you?")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Terms and your 14-day right to cancel" })).toHaveAttribute("href", "/terms#digital-content");
+  for (const [market, price] of [["nl", "€29"], ["uk", "£25"], ["us", "$29"]]) {
+    await page.goto(`/preview?m=${market}`);
+    await expect(page.getByRole("button", { name: `Download my Red Folder — ${price}` })).toBeVisible();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.getByText("Not for you?")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Terms and your 14-day right to cancel" })).toHaveAttribute("href", "/terms#digital-content");
+  }
 });
 
 test("back from Stripe without paying: nothing charged, folder still here", async ({ page }) => {
@@ -140,7 +123,7 @@ test("without a folder, /preview sends the visitor to the builder", async ({ pag
   await expect(page).toHaveURL(/\/folder$/);
 });
 
-test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-content clause and the not-advice note", async ({ page }) => {
+test("/terms sells only the Red Folder, by Shire NL B.V., with the 14 days to cancel and the not-advice note", async ({ page }) => {
   await page.goto("/terms#digital-content");
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Terms of sale");
