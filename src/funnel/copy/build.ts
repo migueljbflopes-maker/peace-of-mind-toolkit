@@ -1,4 +1,4 @@
-import type { Pet } from "../householdCheck";
+import type { HouseholdCheck, Pet } from "../householdCheck";
 
 /**
  * /build (2026-12-25): the second Dutch selling page, on trial beside /.
@@ -10,13 +10,15 @@ const PET_TEXT: Record<Pet, string> = { none: "", dog: "a dog", cat: "a cat", ot
 
 /** "2 adults, 1 child and a dog". */
 export function householdLabel(adults: number, children: number, pets: Pet[]): string {
-  const count = (n: number, one: string, many: string) => `${n === 6 ? "6 or more" : n} ${n === 1 ? one : many}`;
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   return list([
     count(adults, "adult", "adults"),
     ...(children ? [count(children, "child", "children")] : []),
     ...pets.map((p) => PET_TEXT[p]).filter(Boolean),
   ]);
 }
+
+type Kept = Pick<HouseholdCheck, "adults" | "children" | "medication"> & { pets: Pet[] | null };
 
 export const BUILD = {
   sub: (price: string) => `Four taps set up your home's emergency folder. See it free, print it for ${price}.`,
@@ -50,6 +52,17 @@ export const BUILD = {
   doneTitle: "Your Red Folder is set up.",
   doneText: (pages: number | null, household: string) => `${pages ? `${pages} pages` : "Every page"} for ${household}.`,
   change: "Change an answer",
+  /** The four answers, as the buttons that change them. */
+  answer: {
+    adults: (a: Kept) => householdLabel(a.adults ?? 0, 0, []),
+    children: (a: Kept) => (a.children ? `${a.children} ${a.children === 1 ? "child" : "children"}` : "No children"),
+    medication: (a: Kept) => (a.medication ? "Daily medication" : "No medication"),
+    pets: (a: Kept) => (a.pets ?? []).map((p) => ({ none: "No pets", dog: "Dog", cat: "Cat", other: "Other pets" })[p]).join(" and "),
+  },
+  /** MAX_COUNT is the most the folder has room for. */
+  most: (n: number) => `Sized for ${n}. If there are more of you, add water, meals and cash for each extra person.`,
+  /** A folder is already started on this device: that one prints, not a blank one. */
+  filled: "You already started a folder on this device. That is the one you'll print.",
   cta: (pages: number | null, price: string) => (pages ? `Print my ${pages} pages: ${price}` : `Print my folder: ${price}`),
   ctaNote: "One payment. Full refund within 14 days, no reason needed.",
   fillFirst: "Fill it in on screen first, free",
@@ -69,7 +82,15 @@ export const BUILD = {
   writeTitle: "What you add, by pen or on screen",
   write: ["Names and phone numbers", "Where you meet", "Allergies, medication and doses", "Where the documents and shut-offs are"],
   writeTime: "Allow about 20 minutes for the essentials.",
-  twoHomes: "One purchase covers two homes: yours and one other, such as your parents'.",
+  twoHomes: "One purchase covers two homes: yours and one other, such as your parents'. Open the link in your receipt on their device within 30 days.",
+
+  /** After leaving Stripe, by the reason tapped (OFFER.cancelledReasons). */
+  cancelledThanks: {
+    price: "Thank you. Setting up your folder and filling it in stay free.",
+    see_first: "Fair. Fill it in free and look through your own pages before you pay.",
+    method: "Thank you. Email welcome@am-i-ready.com with the method you use and we'll see if we can add it.",
+    later: "No problem. Your four answers stay on this device for when you come back.",
+  },
 
   sheetText: (pages: number | null, household: string) =>
     pages ? `${pages} A4 pages for ${household}. The download opens as soon as you've paid.` : undefined,

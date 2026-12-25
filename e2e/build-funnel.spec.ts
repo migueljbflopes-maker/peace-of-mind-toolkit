@@ -136,14 +136,47 @@ test("back from Stripe without paying: the finished folder is still there, and o
   await expect(page.getByText(/^Thank you\./)).toBeFocused();
 });
 
-test("an answer can be changed, and the folder follows", async ({ page }) => {
+test("each answer can be changed on its own, and a second visit finds the folder as it was", async ({ page }) => {
+  await recordEvents(page);
   await page.goto("/build");
   await fourTaps(page);
-  await page.getByRole("button", { name: "Change an answer" }).click();
-  await tap(page, "4");
-  await expect(page.getByTestId("build-summary")).toContainText("4 adults, 1 child and a dog");
-  await page.getByRole("button", { name: "Change an answer" }).click();
-  await expect(page.getByRole("heading", { name: /How many adults/ })).toBeVisible();
+  const summary = page.getByTestId("build-summary");
+  await tap(page, "Dog");
+  await expect(page.getByRole("heading", { name: "Any pets?" })).toBeVisible();
+  await tap(page, "None");
+  await expect(summary).toHaveText(/pages for 2 adults and 1 child\.$/);
+  await tap(page, "1 child");
+  await tap(page, "Back");
+  await tap(page, "1 child");
+  await tap(page, "None");
+  await expect(summary).toHaveText("13 pages for 2 adults.");
+  await expect(page.getByTestId("build-contents")).not.toContainText("A page for your");
+  await tap(page, "2 adults");
+  await tap(page, "6+");
+  await expect(page.getByText("Sized for 6.", { exact: false })).toBeVisible();
+  expect((await events(page)).filter((e) => e.event === "build_done")).toHaveLength(1);
+  await page.reload();
+  await expect(summary).toContainText("6 adults");
+});
+
+test("if the page-drawing code cannot load, /build still asks, sums up and sells", async ({ page }) => {
+  await page.route(/\/assets\/LivePages-.+\.js$/, (route) => route.abort());
+  await page.goto("/build");
+  await expect(page.getByText("Your browser can't draw the pages here.", { exact: false })).toBeVisible();
+  await fourTaps(page);
+  await expect(page.getByTestId("build-summary")).toHaveText("Every page for 2 adults, 1 child and a dog.");
+  await page.getByRole("button", { name: "Print my folder: €29" }).first().click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Pay €29 and download" })).toBeVisible();
+});
+
+test("with a folder already started here, /build shows that household and says which folder prints", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("amiready.funnel.check.v1", JSON.stringify({ country: "NL", adults: 4, children: 0, pets: ["none"], medication: false, home: "house", hasGas: true, hasCar: false }));
+    localStorage.setItem("amiready.funnel.folder.v1", JSON.stringify({ people: [{ name: "Anna" }] }));
+  });
+  await page.goto("/build");
+  await expect(page.getByTestId("build-summary")).toContainText("for 4 adults.");
+  await expect(page.getByText("That is the one you'll print.", { exact: false })).toBeVisible();
 });
 
 test("/build is out of search engines and the sitemap", async ({ page }) => {

@@ -30,14 +30,16 @@ function Canvas({ recording, index, width, sharp }: { recording: Recording; inde
   return <canvas ref={ref} aria-hidden className="pointer-events-none block !h-auto !w-full select-none bg-white" />;
 }
 
-export default function LivePages({ check, market, all, onPages, onFail }: {
+export interface LivePagesProps {
   check: HouseholdCheck;
   market: Market;
   /** All four questions answered: every page is shown. */
   all: boolean;
   onPages: (n: number) => void;
   onFail: () => void;
-}) {
+}
+
+export default function LivePages({ check, market, all, onPages, onFail }: LivePagesProps) {
   const [built, setBuilt] = useState<{ recording: Recording; plan: PagePlan } | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [width, setWidth] = useState(0);

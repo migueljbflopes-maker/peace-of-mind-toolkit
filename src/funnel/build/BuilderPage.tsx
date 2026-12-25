@@ -18,9 +18,16 @@ import { Cancelled, Compare, PriceBar, red } from "../landing/offerParts";
 import { SupplyListEmail } from "../landing/SupplyListEmail";
 import { useStartTarget } from "../landing/StartCta";
 import { mono, wrap } from "../landing/editorial";
+import type { LivePagesProps } from "./LivePages";
 
 // The PDF code (about 290 KB) loads after the first question is on screen.
-const LivePages = lazy(() => import("./LivePages"));
+// If it cannot be fetched, the page sells without them.
+const LivePages = lazy(() => import("./LivePages").catch(() => ({ default: NoPages })));
+
+function NoPages({ onFail }: LivePagesProps) {
+  useEffect(onFail, [onFail]);
+  return null;
+}
 
 const STEPS = ["adults", "children", "medication", "pets"] as const;
 type Step = (typeof STEPS)[number];
@@ -31,6 +38,9 @@ const BUY_SPOTS = ["hero-cta", "build-cta"] as const;
 // No filled hover: after a tap the pointer rests on the next question, where it would look like an answer already given.
 const option =
   "flex min-h-14 items-center justify-center rounded-[4px] border border-ink bg-paper-raised px-2 text-center text-lg font-semibold text-ink transition-colors duration-150 [@media(hover:hover)]:hover:bg-paper-sunk active:bg-ink active:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+const chip =
+  "inline-flex min-h-11 items-center rounded-[4px] border border-rule-strong bg-paper-raised px-3 text-[15px] text-ink transition-colors duration-150 [@media(hover:hover)]:hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 const nextOpen = (a: Answers): Step | "done" => STEPS.find((s) => a[s] === null) ?? "done";
 
@@ -87,12 +97,12 @@ export default function BuilderPage() {
   const start = useStartTarget();
   const [stored] = useState(() => loadCheck(market.defaultCountry));
   const [owned] = useState(ownedHref);
-  // Back from Stripe, the finished folder is still there; an ad's visitor starts at question 1.
-  const [answers, setAnswers] = useState<Answers>(() =>
-    cancelled && stored.adults !== null && stored.children !== null
-      ? { adults: stored.adults, children: stored.children, medication: stored.medication, pets: stored.pets.length ? stored.pets : null }
-      : { adults: null, children: null, medication: null, pets: null },
-  );
+  const [filled] = useState(hasFolder);
+  // Back from Stripe or on a second visit, the finished folder is still there; anyone else starts at question 1.
+  const [answers, setAnswers] = useState<Answers>(() => {
+    const kept = { adults: stored.adults, children: stored.children, medication: stored.medication, pets: stored.pets.length ? stored.pets : null };
+    return nextOpen(kept) === "done" ? kept : { adults: null, children: null, medication: null, pets: null };
+  });
   const [step, setStep] = useState<Step | "done">(() => nextOpen(answers));
   const [pages, setPages] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -101,6 +111,8 @@ export default function BuilderPage() {
   const started = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const done = step === "done";
+  // One finished answer is being corrected: any answer, or Back, returns to the finished folder.
+  const editing = !done && nextOpen(answers) === "done";
 
   useEffect(() => {
     rememberAngle(search);
@@ -131,7 +143,7 @@ export default function BuilderPage() {
     setAnswers(next);
     setStep(to);
     if (to !== "done") return;
-    track("build_done");
+    if (nextOpen(answers) !== "done") track("build_done");
     // Kept on this device only once all four are answered. A folder already started keeps its own check.
     if (!hasFolder()) saveCheck({ ...stored, adults: next.adults, children: next.children, medication: next.medication, pets: next.pets ?? [] });
   };
@@ -166,7 +178,7 @@ export default function BuilderPage() {
     <div className="min-h-screen bg-paper text-ink">
       <Navbar />
       <main>
-        {cancelled && <Cancelled startHref={start.href} />}
+        {cancelled && <Cancelled startHref={start.href} thanks={BUILD.cancelledThanks} />}
         <section className="pb-10 pt-4 md:pb-20 md:pt-12">
           <div className={`${wrap} grid gap-y-6 md:grid-cols-12 md:gap-x-10`}>
             <div className="md:col-span-6 lg:col-span-7">
@@ -188,19 +200,31 @@ export default function BuilderPage() {
                       <Link to={start.href} className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
                         {start.resumeLabel ?? BUILD.fillFirst}
                       </Link>
-                      <button type="button" onClick={() => setStep("adults")} className="inline-flex min-h-11 items-center text-base text-ink underline underline-offset-4">
-                        {BUILD.change}
-                      </button>
                     </div>
+                    {filled ? (
+                      <p className="mt-1 text-sm leading-5 text-ink-muted">{BUILD.filled}</p>
+                    ) : (
+                      <div className="mt-2">
+                        <p className="text-sm leading-5 text-ink-muted">{BUILD.change}</p>
+                        <div className="mt-1 flex flex-wrap gap-2">
+                          {STEPS.map((s) => (
+                            <button key={s} type="button" onClick={() => setStep(s)} className={chip}>
+                              {BUILD.answer[s](answers)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {Math.max(adults, children) === MAX_COUNT && <p className="mt-2 text-sm leading-5 text-ink-muted">{BUILD.most(MAX_COUNT)}</p>}
                   </>
                 ) : (
                   <div className="max-w-[460px]">
                     <div className="flex min-h-6 items-center justify-between">
-                      <p className={mono}>{BUILD.step(STEPS.indexOf(step) + 1)}</p>
-                      {step !== "adults" && (
+                      <p className={mono}>{editing ? BUILD.change : BUILD.step(STEPS.indexOf(step) + 1)}</p>
+                      {(editing || step !== "adults") && (
                         <button
                           type="button"
-                          onClick={() => setStep(STEPS[STEPS.indexOf(step) - 1])}
+                          onClick={() => setStep(editing ? "done" : STEPS[STEPS.indexOf(step) - 1])}
                           className="-my-3 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-ink underline-offset-4 hover:underline"
                         >
                           <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden />

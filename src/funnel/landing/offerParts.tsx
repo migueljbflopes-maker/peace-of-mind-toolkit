@@ -10,7 +10,9 @@ export const red =
   "inline-flex items-center justify-center rounded-[4px] bg-dossier px-6 text-center text-base font-semibold text-white transition-colors duration-150 hover:bg-dossier-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 /** Back from Stripe without paying: nothing was charged, and one tap on why. */
-export function Cancelled({ startHref }: { startHref: string }) {
+type Thanks = Record<keyof typeof OFFER.cancelledThanks, string>;
+
+export function Cancelled({ startHref, thanks: texts = OFFER.cancelledThanks }: { startHref: string; thanks?: Thanks }) {
   const [reason, setReason] = useState<keyof typeof OFFER.cancelledThanks | null>(null);
   // The pressed button is gone: the focus goes to its answer.
   const thanks = useRef<HTMLParagraphElement>(null);
@@ -23,7 +25,7 @@ export function Cancelled({ startHref }: { startHref: string }) {
         <p className="font-medium">{OFFER.cancelled}</p>
         {reason ? (
           <p ref={thanks} tabIndex={-1} className="outline-none">
-            {OFFER.cancelledThanks[reason]}{" "}
+            {texts[reason]}{" "}
             {reason === "see_first" && (
               <Link to={startHref} className="font-medium underline underline-offset-4">
                 {OFFER.cancelledStart}

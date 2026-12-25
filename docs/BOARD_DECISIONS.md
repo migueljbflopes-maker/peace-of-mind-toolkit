@@ -244,6 +244,9 @@ the same one independently.
   Plausible, `page` in the Stripe metadata). A lead of 4 or more decides. Zero
   sales in about 170 real visitors stops cold ads at €29, whichever page led.
   EUR 150 of traffic cannot prove which page sells more.
+- **Reading it:** count unique visitors with the campaign's UTM on both pages (`/`
+  also gets organic visits). Someone who fills the folder in first pays on
+  `/preview`, which counts for neither page. `offer_viewed` is not comparable.
 - Not chosen: a score quiz, a free printable with emails (the fallback if this
   fails), a cheaper product, a printed pre-order.
 
