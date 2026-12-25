@@ -73,15 +73,15 @@ describe("startCheckout (C10: one checkout per market)", () => {
     server.answer = { data: { url: "https://checkout.stripe.com/c/pay/cs_test_1" }, error: null };
     expect(await startCheckout("uk")).toEqual({ ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" });
     expect(server.calls).toEqual([
-      { name: "create-red-folder-checkout", body: { market: "uk", amount: MARKET_PRICES.uk.amount, currency: MARKET_PRICES.uk.currency, consent: false, attribution: { ad_consent: false } } },
+      { name: "create-red-folder-checkout", body: { market: "uk", amount: MARKET_PRICES.uk.amount, currency: MARKET_PRICES.uk.currency, attribution: { ad_consent: false } } },
     ]);
   });
 
-  it("passes the immediate-delivery consent ticked on /preview", async () => {
+  it("sends the market and its price, and claims no consent", async () => {
     server.answer = { data: { url: "https://checkout.stripe.com/c/pay/cs_test_1" }, error: null };
-    await startCheckout("nl", { consent: true });
+    await startCheckout("nl");
     expect(server.calls).toEqual([
-      { name: "create-red-folder-checkout", body: { market: "nl", amount: MARKET_PRICES.nl.amount, currency: MARKET_PRICES.nl.currency, consent: true, attribution: { ad_consent: false } } },
+      { name: "create-red-folder-checkout", body: { market: "nl", amount: MARKET_PRICES.nl.amount, currency: MARKET_PRICES.nl.currency, attribution: { ad_consent: false } } },
     ]);
   });
 

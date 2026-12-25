@@ -1,9 +1,8 @@
 /**
  * create-red-folder-checkout — PUBLIC (no caller authentication, on purpose).
  *
- * Its input is the market, the price the page showed, whether the
- * immediate-delivery box was ticked and the visit's attribution
- * (`{ "market": "uk", "amount": 25, "currency": "GBP", "consent": true,
+ * Its input is the market, the price the page showed and the visit's
+ * attribution (`{ "market": "uk", "amount": 25, "currency": "GBP",
  * "attribution": { "ad_consent": false, "utm_source": "..." } }`; an unknown
  * market is "nl"). An optional `from` ("landing") only changes the page that
  * cancelling returns to. The attribution, a masked IP and the user agent of this
@@ -18,7 +17,7 @@
  */
 import Stripe from "stripe";
 import { PRICE_SECRET, marketOf } from "../_shared/redFolder.ts";
-import { checkoutSessionParams, consentOf, payPageOf, priceMatches, shownPriceOf } from "./session.ts";
+import { checkoutSessionParams, payPageOf, priceMatches, shownPriceOf } from "./session.ts";
 import { cleanAttribution, clientIp, measurementMetadata } from "../_shared/adMeasurement.ts";
 
 const cors = {
@@ -55,7 +54,7 @@ Deno.serve(async (req) => {
       ua: req.headers.get("user-agent"),
     });
     const session = await stripe.checkout.sessions.create(
-      checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body), from: payPageOf(body), measurement }),
+      checkoutSessionParams({ priceId, appUrl, market, from: payPageOf(body), measurement }),
     );
     if (!session.url) throw new Error("no session url");
     return json({ url: session.url }, 200);

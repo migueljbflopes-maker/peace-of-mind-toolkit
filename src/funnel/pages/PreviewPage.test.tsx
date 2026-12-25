@@ -51,7 +51,7 @@ describe("PreviewPage checkout", () => {
     renderPage(true);
     fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://checkout.stripe.com/c/pay/cs_test_1"));
-    expect(server.calls).toEqual([["nl", { consent: false }]]);
+    expect(server.calls).toEqual([["nl"]]);
     expect(screen.getByText(/The PDF is made on this device after payment/)).toBeTruthy();
   });
 
@@ -64,23 +64,14 @@ describe("PreviewPage checkout", () => {
     expect((screen.getByRole("button", { name: /Download my Red Folder/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("does not open the payment page until the immediate-delivery consent is ticked (UK)", async () => {
-    server.result = { ok: true, url: "https://checkout.stripe.com/c/pay/cs_test_1" };
-    renderPage(true, "/preview?m=uk");
-    expect(screen.getByText(/lose my statutory 14-day right of withdrawal once it is unlocked/)).toBeTruthy();
-    sessionStorage.removeItem("amiready.funnel.market.v1");
-    fireEvent.click(screen.getByRole("button", { name: /Download my Red Folder/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Tick the box above to continue to payment.");
-    expect(server.calls).toEqual([]);
-    expect(assign).not.toHaveBeenCalled();
-    expect(screen.getByText(/within 14 days of paying for a full refund/)).toBeTruthy();
-  });
-
-  it("asks Dutch buyers for no consent, and links to their right to cancel", () => {
-    renderPage(true);
-    expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByText(/Not for you/)).toBeNull();
-    expect(screen.getByRole("link", { name: "Terms and your 14-day right to cancel" }).getAttribute("href")).toBe("/terms#digital-content");
+  it("asks for no consent in any market, and links to the right to cancel", () => {
+    for (const url of ["/preview", "/preview?m=uk", "/preview?m=us"]) {
+      const { unmount } = renderPage(true, url);
+      expect(screen.queryByRole("checkbox"), url).toBeNull();
+      expect(screen.queryByText(/Not for you/), url).toBeNull();
+      expect(screen.getByRole("link", { name: "Terms and your 14-day right to cancel" }).getAttribute("href")).toBe("/terms#digital-content");
+      unmount();
+    }
   });
 
   it("with the flag off, the button does nothing", () => {

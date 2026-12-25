@@ -27,7 +27,6 @@ describe("verify-purchase (BOARD_DECISIONS 3.5)", () => {
     expect(paidRedFolderSession(paid)).toEqual({
       email: "buyer@example.com",
       market: "us",
-      consent: false,
       paidAt: new Date(1_797_000_000_000),
       amount: 2900,
       currency: "usd",

@@ -28,7 +28,7 @@ function Mail() {
 
 export default function Terms() {
   // The page is loaded lazily, so the browser's own jump to #digital-content
-  // (the link next to the consent box on /preview) happens before it exists.
+  // (the link under the pay button on /preview) happens before it exists.
   const { hash } = useLocation();
   useEffect(() => {
     if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
@@ -116,13 +116,8 @@ export default function Terms() {
               refund you within 14 days of your email, to the way you paid, and it costs you nothing.
             </p>
             <p className={p}>
-              If you buy on our Dutch page, this is your statutory right of withdrawal under EU consumer law (Directive
-              2011/83/EU), and downloading the PDF does not end it.
-            </p>
-            <p className={p}>
-              On our UK and US pages, you tick a box before you pay to ask for immediate delivery and to acknowledge that any
-              statutory 14-day right of withdrawal ends once the PDF is unlocked for download. We confirm this in your receipt
-              email. Our own refund above applies all the same.
+              This holds for everyone, wherever you buy, and downloading the PDF does not end it. For consumers in the EU it is
+              also the statutory right of withdrawal (Directive 2011/83/EU).
             </p>
           </section>
 
