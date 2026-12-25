@@ -113,7 +113,6 @@ async function fillStartAndFolder(page: Page) {
 }
 
 async function buy(page: Page) {
-  await page.getByRole("checkbox", { name: /delivered immediately/ }).check();
   await page.getByRole("button", { name: /Download my Red Folder — €29/ }).click();
   await expect(page.getByRole("heading", { name: "Stripe test page" })).toBeVisible();
 }

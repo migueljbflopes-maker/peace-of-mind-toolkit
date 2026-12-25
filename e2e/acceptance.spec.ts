@@ -83,7 +83,6 @@ test("the whole funnel: no builder answer in any request, and all 12 events with
 
   // Preview, checkout (stood in for), success, survey.
   await expect(page.getByRole("heading", { name: "Your Red Folder is ready." })).toBeVisible();
-  await page.getByRole("checkbox", { name: /delivered immediately/ }).check();
   await page.getByRole("button", { name: /Download my Red Folder — €29/ }).click();
   await expect(page.getByRole("heading", { name: "Payment received. Your Red Folder is unlocked." })).toBeVisible();
   await page.getByRole("button", { name: "Yes, I'd use this" }).click();

@@ -144,11 +144,6 @@ export const FOLDER = {
   checkOnUs: (n: number) => `Who checks on us ${n}`,
 };
 
-/** Our own refund, on top of the law (Board #3): the same promise in Terms, Stripe and the receipt. */
-export const REFUND = {
-  line: "Not for you? Email welcome@am-i-ready.com within 14 days for a full refund. No reason needed.",
-};
-
 export const PREVIEW = {
   title: "Your Red Folder is ready.",
   ownedSubtitle: "It's paid. Download the clean, printable PDF.",
@@ -159,7 +154,8 @@ export const PREVIEW = {
   /**
    * EU digital content (Consumer Rights Directive art. 16(m)): the buyer asks
    * for immediate delivery and acknowledges the 14-day withdrawal right ends
-   * once the PDF is unlocked. Ticked before the payment page opens.
+   * once the PDF is unlocked. Ticked before the payment page opens, in the UK
+   * and the US only: Dutch buyers are not asked and keep that right.
    */
   consent:
     "I want my Red Folder PDF delivered immediately, and I understand that I lose my statutory 14-day right of withdrawal once it is unlocked for download. The 14-day refund below still applies.",
@@ -167,6 +163,8 @@ export const PREVIEW = {
   support:
     "Not for you? Email welcome@am-i-ready.com within 14 days of paying for a full refund. No reason needed.",
   termsLink: "Terms",
+  /** Where there is no consent box: the buyer must still be able to read about the right before paying. */
+  cancelTerms: "Terms and your 14-day right to cancel",
   paymentNote: "Payment by Stripe. The PDF is made on this device after payment; your answers are never sent to us.",
   closed: "Payment is not open yet. Your folder stays saved on this device until it is.",
   cancelled: "You left the payment page. Nothing was charged, and your folder is still saved on this device.",

@@ -90,13 +90,13 @@ test("every buy button opens the payment panel, which pays from there and gives 
   await expect(hero).toBeFocused();
 
   await hero.click();
-  await sheet.getByRole("button", { name: "Pay €29 and download" }).click();
-  await expect(sheet.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
-  expect(body).toBeUndefined();
-  await sheet.getByRole("checkbox").check();
+  // Owner, 2026-12-25: no box to tick and no refund line; the right to cancel is one link away.
+  await expect(sheet.getByRole("checkbox")).toHaveCount(0);
+  await expect(sheet).not.toContainText("Not for you");
+  await expect(sheet.getByRole("link", { name: "Terms and your 14-day right to cancel" })).toHaveAttribute("href", "/terms#digital-content");
   await sheet.getByRole("button", { name: "Pay €29 and download" }).click();
   await expect(page).toHaveURL(/checkout\.stripe\.com/);
-  expect(body).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: true, from: "landing" });
+  expect(body).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: false, from: "landing" });
 });
 
 for (const [angle, h1, first] of [
@@ -147,7 +147,7 @@ test("the list can be emailed: only the email, the country, the household size a
   expect(sent).toEqual({ email: "offer@example.nl", country: "NL", householdSize: 2, market: "nl" });
 });
 
-test("pay first: price, consent, Stripe, then the blank PDF for this household or the free way to fill it in", async ({ page }) => {
+test("pay first: price, Stripe, then the blank PDF for this household or the free way to fill it in", async ({ page }) => {
   await recordEvents(page);
   const bodies: unknown[] = [];
   await page.route("**/functions/v1/create-red-folder-checkout", (route) => {
@@ -168,16 +168,12 @@ test("pay first: price, consent, Stripe, then the blank PDF for this household o
   await page.goto("/");
   const box = page.getByTestId("buy-box");
   await expect(box).toContainText("€29");
-  await expect(box).toContainText("Not for you? Email welcome@am-i-ready.com within 14 days for a full refund. No reason needed.");
-  await box.getByRole("button", { name: "Pay €29 and download" }).click();
-  await expect(box.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
-  expect(bodies).toEqual([]);
-  await box.getByRole("checkbox", { name: /delivered immediately/ }).check();
+  await expect(box.getByRole("checkbox")).toHaveCount(0);
   await box.getByRole("button", { name: "Pay €29 and download" }).click();
 
   await expect(page.getByRole("heading", { name: "Payment received. Your Red Folder is unlocked." })).toBeVisible();
   expect(bodies).toHaveLength(1);
-  expect(bodies[0]).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: true, from: "landing" });
+  expect(bodies[0]).toMatchObject({ market: "nl", amount: 29, currency: "EUR", consent: false, from: "landing" });
   expect(Object.keys(bodies[0] as object).sort()).toEqual(["amount", "attribution", "consent", "currency", "from", "market"]);
 
   // The builder needs the check first: its edit link waits until there are answers.
@@ -212,7 +208,7 @@ test("pay first: price, consent, Stripe, then the blank PDF for this household o
   await expect(page.getByTestId("buy-box")).toHaveCount(0);
 
   const seen = await events(page);
-  expect(seen.filter((e) => e.event === "buy_clicked").map((e) => e.props)).toEqual([{ from: "landing", market: "nl" }, { from: "landing", market: "nl" }]);
+  expect(seen.filter((e) => e.event === "buy_clicked").map((e) => e.props)).toEqual([{ from: "landing", market: "nl" }]);
   expect(seen.find((e) => e.event === "checkout_started")?.props).toEqual({ from: "landing", market: "nl" });
 });
 
@@ -244,7 +240,6 @@ test("closing the panel while the payment page opens keeps the visitor here", as
   await page.goto("/");
   await page.locator("#hero-cta").click();
   const sheet = page.getByRole("dialog", { name: "Your Red Folder" });
-  await sheet.getByRole("checkbox").check();
   await sheet.getByRole("button", { name: "Pay €29 and download" }).click();
   await page.getByRole("button", { name: "Close" }).click();
   const answered = page.waitForResponse("**/functions/v1/create-red-folder-checkout");

@@ -61,7 +61,7 @@ export async function startCheckout(
 ): Promise<{ ok: true; url: string } | { ok: false }> {
   const price = MARKET_PRICES[market];
   try {
-    // `consent`: the buyer ticked the immediate-delivery box (EU digital content).
+    // `consent`: the buyer ticked the immediate-delivery box (UK and US; NL has none).
     // `from`: which of our two pages opened the payment, so cancelling returns there.
     const { data, error } = await supabase.functions.invoke("create-red-folder-checkout", {
       // `attribution`: where the visit came from, for purchase measurement

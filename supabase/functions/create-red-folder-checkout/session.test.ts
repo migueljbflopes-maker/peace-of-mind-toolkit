@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, fromLandingOf, priceMatches, shownPriceOf } from "./session";
+import { CANCEL_NOTICE, CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, fromLandingOf, priceMatches, shownPriceOf } from "./session";
 import { cleanAttribution, measurementMetadata } from "../_shared/adMeasurement";
 
 describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 multi-currency)", () => {
@@ -32,7 +32,11 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
     const ticked = checkoutSessionParams({ priceId: "price_nl", appUrl: "https://am-i-ready.com", market: "nl", consent: true });
     expect(ticked.metadata).toEqual({ funnel: FUNNEL, market: "nl", digital_consent: "immediate_delivery_v2" });
     expect(ticked.payment_intent_data.metadata).toEqual(ticked.metadata);
-    expect(params.custom_text.submit.message).toBe(CONSENT_NOTICE);
+    expect(ticked.custom_text.submit.message).toBe(CONSENT_NOTICE);
+    // No box ticked (the Dutch pages): Stripe's page says the 14 days stand.
+    expect(params.custom_text.submit.message).toBe(CANCEL_NOTICE);
+    expect(CANCEL_NOTICE).toContain("cancel within 14 days of paying");
+    expect(CANCEL_NOTICE).not.toMatch(/acknowledged|ends once/);
     expect(CONSENT_NOTICE).toMatch(/14-day right of withdrawal ends once it is unlocked/);
     expect(CONSENT_NOTICE).toContain("Our own refund still applies: email welcome@am-i-ready.com within 14 days of paying");
   });
