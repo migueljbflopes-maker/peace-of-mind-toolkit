@@ -10,7 +10,7 @@ export interface FunnelEvents {
   builder_section_completed: { n: 1 | 2 | 3 | 4 | 5; skipped?: "true" };
   preview_viewed: Record<string, never>;
   /** `from`: the pay-first landing; absent on /preview. */
-  checkout_started: { from?: "landing" };
+  checkout_started: { from?: "landing" | "builder" };
   purchase: { value: number };
   survey_answered: { q: "compiler" | "continuity"; a: "yes" | "no" };
   continuity_view: Record<string, never>;
@@ -58,8 +58,12 @@ export interface OfferEvents {
   cancel_reason: { a: "price" | "see_first" | "method" | "later" };
   /** The buy box was at least half on screen for a second. */
   offer_viewed: Record<string, never>;
-  /** The buy button was pressed, before the consent box is checked. */
-  buy_clicked: { from: "landing" | "preview" };
+  /** The buy button was pressed (on /preview outside NL, before the consent box is checked). */
+  buy_clicked: { from: "landing" | "builder" | "preview" };
+  /** /build: the first of the four questions was answered; never which answer. */
+  build_started: Record<string, never>;
+  /** /build: all four are answered and the finished pages are shown. */
+  build_done: Record<string, never>;
   /** "I'd buy the printed one": a count of interest, no contact details. */
   printed_interest: Record<string, never>;
 }

@@ -133,8 +133,9 @@ export default defineConfig({
         // answered with the shell: anything under /.well-known/, and any path
         // whose last segment has an extension (robots.txt, og-image.png,
         // sw.js). The pattern is tested against path + query string; a dot in
-        // the query (/auth/callback?code=a.b) does not count.
-        navigateFallbackDenylist: [/^\/\.well-known\//, /^[^?]*\/[^/?]+\.[^/?]+(\?.*)?$/],
+        // the query (/auth/callback?code=a.b) does not count. /go is a real page
+        // too: it sends an ad's visitor to one of two pages (public/go.html).
+        navigateFallbackDenylist: [/^\/\.well-known\//, /^\/go(\?|$)/, /^[^?]*\/[^/?]+\.[^/?]+(\?.*)?$/],
         cleanupOutdatedCaches: true,
         // No runtimeCaching on purpose. Supabase (API, auth, edge functions)
         // and Stripe responses are never stored by the service worker; data

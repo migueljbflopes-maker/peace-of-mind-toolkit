@@ -168,8 +168,8 @@ describe("the banner", () => {
 
   it("shows only on the landings and /preview", async () => {
     vi.stubEnv("VITE_AD_MEASUREMENT", "on");
-    expect(BANNER_PATHS).toEqual(["/", "/uk", "/us", "/preview"]);
-    for (const path of ["/", "/uk", "/us", "/preview"]) {
+    expect(BANNER_PATHS).toEqual(["/", "/uk", "/us", "/build", "/preview"]);
+    for (const path of ["/", "/uk", "/us", "/build", "/preview"]) {
       const { unmount } = at(path);
       expect(await screen.findByTestId("consent-banner")).toBeTruthy();
       unmount();

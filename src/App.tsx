@@ -107,6 +107,7 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/uk" element={<Index />} />
               <Route path="/us" element={<Index />} />
+              <Route path="/build" element={<Index />} />
               <Route path={START_PATH} element={<StartPage />} />
               <Route path={RESULT_PATH} element={<ResultPage />} />
               <Route path={FOLDER_PATH} element={<FolderPage />} />

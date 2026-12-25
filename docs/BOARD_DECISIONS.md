@@ -226,6 +226,30 @@ conversion. Still true facts only: no countdown, no invented buyers, no popup.
 - **After leaving Stripe:** one tap on why (`cancel_reason`).
 - Main metric: `buy_opened`, then `checkout_started`.
 
+### Third round (2026-12-25): a different funnel, on trial
+
+Miguel: "temos de ser mais arrojados, converter. No limite pode ser necessario
+ter um funil diferente". Three board agents (strategy, buyer, finance) picked
+the same one independently.
+
+- **`/build` (NL only, noindex):** the product builds itself in front of the
+  visitor. No start button, no typing, no email. Four taps redraw a real page;
+  then every page, the price and the payment panel. `/` stays as it is.
+- **One exception to the 2026-12-17 blur:** the supply list is shown sharp on
+  `/build`. Its content is already free on `/`. Every other page keeps the blur.
+- **`/go` splits the ads' visitors 50/50** between `/` and `/build` and
+  remembers the page on the device (`public/go.html`). Ads link to
+  `/go?angle=...` with their UTM parameters.
+- **What decides:** visitors who reach Stripe, by page (`checkout_started` in
+  Plausible, `page` in the Stripe metadata). A lead of 4 or more decides. Zero
+  sales in about 170 real visitors stops cold ads at €29, whichever page led.
+  EUR 150 of traffic cannot prove which page sells more.
+- **Reading it:** count unique visitors with the campaign's UTM on both pages (`/`
+  also gets organic visits). Someone who fills the folder in first pays on
+  `/preview`, which counts for neither page. `offer_viewed` is not comparable.
+- Not chosen: a score quiz, a free printable with emails (the fallback if this
+  fails), a cheaper product, a printed pre-order.
+
 ## 8. Out of scope
 **Smoke test only (measure, don't build):** client-side PDF compiler · Offer B subscription · Dead Man's Switch / inactivity sender · expiry radar.
 

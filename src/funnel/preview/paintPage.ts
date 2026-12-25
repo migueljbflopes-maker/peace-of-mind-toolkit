@@ -217,7 +217,9 @@ function paintOp(ctx: CanvasRenderingContext2D, op: DrawOp, scale: number, photo
  * Paints page `index` (0-based) of `recording` at `widthPx` CSS pixels wide:
  * the page itself, then its lower 55 % blurred into the pixels
  * (blurLowerPart), then the preview marks on top, sharp. Every page, no
- * exceptions. `photos`: the blurred copies (blurredCopy) by catalog entry id.
+ * exceptions but one: `sharp` is only for /build's supply list, whose content
+ * is free on / anyway. `photos`: the blurred copies (blurredCopy) by catalog
+ * entry id.
  */
 export function paintPage(
   canvas: HTMLCanvasElement,
@@ -226,6 +228,7 @@ export function paintPage(
   widthPx: number,
   pixelRatio = 1,
   photos?: ReadonlyMap<string, CanvasImageSource>,
+  sharp = false,
 ) {
   const scale = (widthPx * pixelRatio) / recording.width;
   canvas.width = Math.round(recording.width * scale);
@@ -241,7 +244,7 @@ export function paintPage(
   const marksFrom = recording.overlayFrom[index] ?? ops.length;
   ops.slice(0, marksFrom).forEach((op) => paintOp(ctx, op, scale, photos));
   ctx.setLineDash([]);
-  blurLowerPart(ctx, canvas);
+  if (!sharp) blurLowerPart(ctx, canvas);
   ops.slice(marksFrom).forEach((op) => paintOp(ctx, op, scale, photos));
   ctx.setLineDash([]);
 }

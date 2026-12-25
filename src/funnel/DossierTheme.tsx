@@ -8,7 +8,7 @@ import { useLocation } from "react-router-dom";
  */
 const DOSSIER_PATHS = [
   /^\/(uk|us)?\/?$/,
-  /^\/(start|result|folder|preview|success|unlock|pricing|privacy|terms)\/?$/,
+  /^\/(build|start|result|folder|preview|success|unlock|pricing|privacy|terms)\/?$/,
   /^\/continuity(\/.*)?$/,
   /^\/72-hour-kit-[a-z-]+\/?$/,
 ];

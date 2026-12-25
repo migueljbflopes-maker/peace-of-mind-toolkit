@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { OFFER } from "../copy/offer";
-import { BuyBox } from "./BuyBox";
+import { BuyBox, type BuyFrom } from "./BuyBox";
 
 /**
- * The payment panel every buy button opens: price, consent and payment in
+ * The payment panel every buy button opens: price and payment in
  * one place, a bottom sheet on phones. The browser's own <dialog> keeps the
  * focus inside, closes on Escape and gives the focus back.
  */
-export function BuySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function BuySheet({ open, onClose, from = "landing", text = OFFER.sheetText }: { open: boolean; onClose: () => void; from?: BuyFrom; text?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -36,7 +36,7 @@ export function BuySheet({ open, onClose }: { open: boolean; onClose: () => void
             <h2 id="buy-sheet-title" className="text-[22px] font-semibold leading-7 tracking-[-0.01em]">
               {OFFER.sheetTitle}
             </h2>
-            <p className="mt-0.5 text-sm leading-5 text-ink-muted">{OFFER.sheetText}</p>
+            <p className="mt-0.5 text-sm leading-5 text-ink-muted">{text}</p>
           </div>
           <button
             type="button"
@@ -47,7 +47,7 @@ export function BuySheet({ open, onClose }: { open: boolean; onClose: () => void
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </div>
-        <BuyBox sheet />
+        <BuyBox sheet from={from} />
       </div>
     </dialog>
   );
