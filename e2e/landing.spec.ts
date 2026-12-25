@@ -39,7 +39,7 @@ test("on a phone, the landing page fits 375 px with the call to action above the
   await page.goto("/");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  const cta = page.locator("main").getByRole("button", { name: "Show my full list, free" });
+  const cta = page.locator("main").getByRole("button", { name: "Get my Red Folder: €29" }).first();
   const box = (await cta.boundingBox())!;
   expect(box.y + box.height).toBeLessThan(812);
   expect(box.height).toBeGreaterThanOrEqual(44);

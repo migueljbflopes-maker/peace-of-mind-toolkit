@@ -1,10 +1,10 @@
 /**
- * Banner message match (C15e): `?angle=gov|fridge|blackout|kit|hackers` on /, /uk
+ * Banner message match (C15e): `?angle=gov|fridge|blackout|kit|hackers|alert|parents` on /, /uk
  * and /us picks the hero, and the angle is kept in the tab's session storage
  * so every later funnel event says which banner angle the visit came from.
- * Only these five fixed values are read or sent; anything else is ignored.
+ * Only these fixed values are read or sent; anything else is ignored.
  */
-export const ANGLES = ["gov", "fridge", "blackout", "kit", "hackers"] as const;
+export const ANGLES = ["gov", "fridge", "blackout", "kit", "hackers", "alert", "parents"] as const;
 export type Angle = (typeof ANGLES)[number];
 
 export const ANGLE_STORAGE_KEY = "amiready.analytics.angle.v1";

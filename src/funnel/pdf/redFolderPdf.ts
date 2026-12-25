@@ -6,6 +6,19 @@ import { MARKETS } from "../markets/registry";
 import { householdCapabilities, type HouseholdCapabilities } from "../capabilities";
 import type { Market } from "../markets/types";
 import { NL, type BilingualString } from "./i18n/nl";
+import {
+  ALERT_PHRASES,
+  ALERT_WORDS,
+  CALL_ADDRESS,
+  CALL_ASKED,
+  CALL_FIRST,
+  CALL_PHRASES,
+  DUTCH_SHEETS,
+  NEIGHBOUR_PHRASES,
+  SHOPS,
+  SHOP_PHRASES,
+  type ShopItem,
+} from "./i18n/nlSheets";
 import { recordDrawing, type Recorder, type Recording } from "./record";
 import { LOCAL_DATA_CHECKED, regionForPostcode, type SafetyRegion } from "../data/nl/regions";
 import {
@@ -129,8 +142,11 @@ const START = -1;
 const MODULES = 6;
 const FRIDGE = 7;
 const CUT_OUT = 8;
+/** Netherlands only: the two Dutch sheets (i18n/nlSheets.ts), after the cut-out kit. */
+const DUTCH = 9;
+const SHOPPING = 10;
 /** Document copies (2026-12-17): after the bonus sheets, numbered on their own. */
-const APPENDIX = 9;
+const APPENDIX = 11;
 
 const isNumbered = (section: number) => section >= START && section <= MODULES;
 
@@ -147,7 +163,7 @@ function sectionTitle(c: Ctx, section: number): { badge: string; title: string; 
   if (section === START) return { badge: "00", title: START_HERE.title, short: START_HERE.short };
   if (section === MODULES) return { badge: "07", title: modulesTitle(c), short: modulesTitle(c) };
   if (section === APPENDIX) return { badge: "A", title: APPENDIX_TITLE, short: APPENDIX_TITLE };
-  if (section >= FRIDGE) return { badge: `B${section - FRIDGE + 1}`, ...BONUS_SHEETS[section - FRIDGE] };
+  if (section >= FRIDGE) return { badge: `B${section - FRIDGE + 1}`, ...[...BONUS_SHEETS, ...DUTCH_SHEETS][section - FRIDGE] };
   return { badge: pad(section + 1), ...SECTIONS[section] };
 }
 
@@ -158,7 +174,7 @@ function sectionTitle(c: Ctx, section: number): { badge: string; title: string; 
  */
 function pageRef(c: Ctx, section: number): string {
   if (section === APPENDIX) return "appendix 1";
-  const kind = isNumbered(section) ? isNumbered : (s: number) => s >= FRIDGE && s <= CUT_OUT;
+  const kind = isNumbered(section) ? isNumbered : (s: number) => s >= FRIDGE && s <= SHOPPING;
   const pages = c.pages.filter((m) => m && kind(m.section));
   const n = pages.findIndex((m) => m.section === section && !m.continued) + 1;
   return isNumbered(section) ? `p. ${pad(n)}` : `bonus ${n}`;
@@ -190,7 +206,7 @@ function runningHeader(c: Ctx, continued: boolean) {
 /** The right-hand page labels, once the number of pages is known: "PAGE 03 / 06 · PLANS", "BONUS 1 / 2 · FRIDGE SHEET". */
 function pageLabels(c: Ctx) {
   const core = c.pages.filter((p) => p && isNumbered(p.section)).length;
-  const bonus = c.pages.filter((p) => p && p.section >= FRIDGE && p.section <= CUT_OUT).length;
+  const bonus = c.pages.filter((p) => p && p.section >= FRIDGE && p.section <= SHOPPING).length;
   const appendix = c.pages.filter((p) => p && p.section === APPENDIX).length;
   let coreN = 0;
   let bonusN = 0;
@@ -358,14 +374,16 @@ function cover(c: Ctx) {
   // The contents, with page numbers: written once every page exists.
   c.later.push(() => {
     doc.setPage(1);
-    const sections = [START, 0, 1, 2, 3, 4, 5, ...(modulesTitle(c) ? [MODULES] : []), FRIDGE, CUT_OUT, ...(copiesOf(c).length ? [APPENDIX] : [])];
+    const sections = [START, 0, 1, 2, 3, 4, 5, ...(modulesTitle(c) ? [MODULES] : []), FRIDGE, CUT_OUT, ...(c.market.id === "nl" ? [DUTCH, SHOPPING] : []), ...(copiesOf(c).length ? [APPENDIX] : [])];
+    // Up to 13 lines share the space above the dates.
+    const pitch = Math.min(8.6, (f.bottom - 12 - top) / (sections.length - 1));
     sections.forEach((section, i) => {
       const { badge, title } = sectionTitle(c, section);
-      const ry = top + i * 8.6;
+      const ry = top + i * pitch;
       text(doc, badge, X(c), ry, { face: "monoBold", size: 10, color: section === START ? COLOR.red : COLOR.ink });
       text(doc, title, X(c) + 12, ry, { face: section === START ? "sansBold" : "sans", size: 11 });
       text(doc, pageRef(c, section).replace("p. ", "page "), f.right, ry, { face: "mono", size: 10, align: "right", color: COLOR.ink2 });
-      rule(doc, X(c), f.right, ry + 3);
+      rule(doc, X(c), f.right, ry + pitch * 0.35);
     });
   });
 
@@ -2220,6 +2238,117 @@ function pageEight(c: Ctx) {
   c.y = f.bottom;
 }
 
+// ---- bonus 3 and 4, Netherlands: Dutch for an emergency ---------------------------
+
+/** Dutch, large, then the English under it, in a column of width `w`. Returns the next baseline. */
+function phraseList(c: Ctx, phrases: readonly BilingualString[], x: number, y: number, w: number): number {
+  for (const s of phrases) {
+    text(c.doc, s.nl, x, y, { face: "sansSemi", size: 10.5 });
+    text(c.doc, s.en, x, y + 4.4, { size: 8.6, color: COLOR.ink2 });
+    rule(c.doc, x, x + w, y + 6.4);
+    y += 11.2;
+  }
+  return y;
+}
+
+/** B3: what an NL-Alert or a neighbour says, and what to say to 112. */
+function dutchSheet(c: Ctx) {
+  const { doc, f } = c;
+  newSection(c, DUTCH);
+  const gap = 10;
+  const half = (W(c) - gap) / 2;
+  const rx = X(c) + half + gap;
+  const note = "NL-Alerts are written in Dutch, sometimes with a line of English. The wording varies: these are common phrases with our translation, not official text.";
+  const lines = wrap(doc, note, W(c), "sans", 8.6);
+  text(doc, lines, X(c), c.y, { size: 8.6, color: COLOR.ink2 });
+  c.y += lines.length * lh(8.6) + 3;
+
+  const top = c.y;
+  rule(doc, X(c), X(c) + half, top, "strong");
+  caps(doc, "If the alert says", X(c), top + 4.8, { color: COLOR.ink });
+  let y = phraseList(c, ALERT_PHRASES, X(c), top + 11.4, half);
+  y += 1;
+  rule(doc, X(c), X(c) + half, y - 4, "strong");
+  caps(doc, "Words to know", X(c), y + 0.8, { color: COLOR.ink });
+  y += 7;
+  for (const s of ALERT_WORDS) {
+    text(doc, s.nl, X(c), y, { face: "sansSemi", size: 9.5 });
+    text(doc, s.en, X(c) + half, y, { size: 8.6, color: COLOR.ink2, align: "right" });
+    rule(doc, X(c), X(c) + half, y + 2);
+    y += 6.2;
+  }
+
+  // Calling 112, with this home's own address to read out.
+  fill(doc, COLOR.red);
+  doc.rect(rx, top, half, 1, "F");
+  text(doc, `Calling ${c.emergency}`, rx, top + 8, { face: "sansBold", size: 13 });
+  text(doc, "Ask for English first. If that fails, read these out.", rx, top + 13, { size: 8.6, color: COLOR.ink2 });
+  let ry = phraseList(c, [CALL_FIRST], rx, top + 20.5, half);
+  caps(doc, "They will ask", rx, ry - 0.6, { color: COLOR.ink });
+  text(doc, CALL_ASKED.nl, rx, ry + 4.6, { face: "sansSemi", size: 9 });
+  text(doc, CALL_ASKED.en, rx, ry + 8.8, { size: 8.6, color: COLOR.ink2 });
+  rule(doc, rx, rx + half, ry + 10.8);
+  ry += 16;
+  text(doc, CALL_ADDRESS.nl, rx, ry, { face: "sansSemi", size: 10.5 });
+  text(doc, CALL_ADDRESS.en, rx + half, ry, { size: 8.6, color: COLOR.ink2, align: "right" });
+  if (c.input.folder.homeAddress.trim()) {
+    const address = fitAddress(c, half, [12, 11, 10, 9]);
+    text(doc, address.lines, rx, ry + 6.4, { face: "sansBold", size: address.size });
+    ry += 6.4 + address.lines.length * lh(address.size);
+  } else {
+    penLine(doc, rx, ry + PEN, half);
+    penLine(doc, rx, ry + 2 * PEN, half);
+    ry += 2 * PEN + 4;
+  }
+  text(doc, "Not at home? Give the address where you are.", rx, ry, { size: 8.6, color: COLOR.ink2 });
+  ry += 7.5;
+  ry = phraseList(c, CALL_PHRASES, rx, ry, half) + 1;
+  rule(doc, rx, f.right, ry - 4, "strong");
+  caps(doc, "Asking a neighbour", rx, ry + 0.8, { color: COLOR.ink });
+  phraseList(c, NEIGHBOUR_PHRASES, rx, ry + 7.6, half);
+  c.y = f.bottom;
+}
+
+/** B4: the 72-hour list by shop, with the Dutch name on the shelf first. */
+function shoppingSheet(c: Ctx) {
+  const { doc, f, cap, market } = c;
+  newSection(c, SHOPPING);
+  text(doc, `For ${composition(c.input.check, petsOf(c))}. Dutch name first, as on the shelf. Foods are our suggestions.`, X(c), c.y, { size: 8.6, color: COLOR.ink2 });
+  // A blank folder has no answer about pets yet: keep the line, and say so.
+  const petsUnknown = !c.input.check.pets.length;
+  const needed = (i: ShopItem) => (i.when === "baby" ? cap.babySupplies : i.when === "pets" ? cap.hasPets || petsUnknown : i.when === "medication" ? cap.hasMedication : true);
+  const cash = market.cashAdvice ? `€${market.cashAdvice.perAdult * cap.adults + market.cashAdvice.perChild * cap.children}` : "";
+  const amounts = { water: `${waterTotal(cap.people, market)} ${market.water.unit}`, meals: `${cap.people * MEALS_PER_PERSON_PER_DAY * DAYS} meals`, cash };
+  const gap = 10;
+  const half = (W(c) - gap) / 2;
+  const top = c.y + 6;
+  const column = (shops: typeof SHOPS, x: number) => {
+    let y = top;
+    for (const { shop, items } of shops) {
+      rule(doc, x, x + half, y, "strong");
+      text(doc, shop.nl, x, y + 6, { face: "sansBold", size: 12 });
+      text(doc, shop.en, x + half, y + 6, { size: 8.6, color: COLOR.ink2, align: "right" });
+      y += 13.4;
+      for (const it of items.filter(needed)) {
+        checkbox(doc, x, y);
+        text(doc, it.nl, x + 5.5, y, { face: "sansSemi", size: 10 });
+        if (it.amount) text(doc, amounts[it.amount], x + half, y, { face: "monoBold", size: 10, align: "right" });
+        text(doc, it.when === "pets" && petsUnknown ? `${it.en}, if you have pets` : it.en, x + 5.5, y + 4, { size: 8.4, color: COLOR.ink2 });
+        rule(doc, x, x + half, y + 6);
+        y += 10.4;
+      }
+      y += 2;
+    }
+    return y;
+  };
+  const left = column(SHOPS.slice(0, 1), X(c));
+  const right = column(SHOPS.slice(1), X(c) + half + gap);
+  rule(doc, X(c), X(c) + half, left, "strong");
+  caps(doc, "Ask in the shop", X(c), left + 4.8, { color: COLOR.ink });
+  phraseList(c, SHOP_PHRASES, X(c), left + 11.4, half);
+  c.y = Math.min(Math.max(left + 34, right), f.bottom);
+}
+
 // ---- build ------------------------------------------------------------------------
 
 /**
@@ -2281,6 +2410,10 @@ function build(input: RedFolderInput, options: BuildOptions & { record?: boolean
   modules(c);
   pageSeven(c);
   pageEight(c);
+  if (market.id === "nl") {
+    dutchSheet(c);
+    shoppingSheet(c);
+  }
   appendix(c);
   pageLabels(c);
   for (const draw of c.later) draw();
@@ -2305,13 +2438,13 @@ function watermark(c: Ctx) {
 
 // ---- the page plan (/preview) -------------------------------------------------------
 
-export type PlannedKind = "cover" | "start" | "core" | "modules" | "fridge" | "cutout" | "appendix";
+export type PlannedKind = "cover" | "start" | "core" | "modules" | "fridge" | "cutout" | "dutch" | "shopping" | "appendix";
 
 export interface PlannedPage {
   /** 1-based, as printed. */
   n: number;
   kind: PlannedKind;
-  /** "01" … "07", "B1", "B2", "A" (document copies) or "" for the cover. */
+  /** "01" … "07", "B1" … "B4", "A" (document copies) or "" for the cover. */
   badge: string;
   title: string;
   continued: boolean;
@@ -2332,7 +2465,7 @@ function planOf(c: Ctx): PagePlan {
   const pages = c.pages.map((m, i): PlannedPage => {
     const section = m?.section ?? COVER;
     const kind: PlannedKind =
-      section === COVER ? "cover" : section === START ? "start" : section === MODULES ? "modules" : section === FRIDGE ? "fridge" : section === CUT_OUT ? "cutout" : section === APPENDIX ? "appendix" : "core";
+      section === COVER ? "cover" : section === START ? "start" : section === MODULES ? "modules" : section === FRIDGE ? "fridge" : section === CUT_OUT ? "cutout" : section === DUTCH ? "dutch" : section === SHOPPING ? "shopping" : section === APPENDIX ? "appendix" : "core";
     const t = section === COVER ? { badge: "", title: "Cover" } : sectionTitle(c, section);
     return { n: i + 1, kind, badge: t.badge, title: t.title, continued: !!m?.continued };
   });

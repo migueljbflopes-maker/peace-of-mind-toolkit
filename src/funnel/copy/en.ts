@@ -1,3 +1,4 @@
+import type { Angle } from "@/analytics/angle";
 import type { Market } from "../markets";
 import { MEALS_PER_PERSON_PER_DAY } from "../supplyList";
 import { RED_FOLDER_CONTENTS } from "@/config/redFolder";
@@ -23,7 +24,6 @@ export const START = {
 export const LIVE = {
   title: "Your Red Folder — Live",
   barLabel: "Live",
-  kit: "Red Folder",
   savedLocally: "Saved locally",
   /** The phone bar below 400 px. */
   savedShort: "Saved",
@@ -35,7 +35,6 @@ export const LIVE = {
   medication: "Medication reserve",
   added: "Added",
   notYet: "—",
-  pagesTitle: "What's inside",
   people: (n: number) => (n === 1 ? "1 person" : `${n} people`),
   pagesReady: (n: number, total: number) => `${n} of ${total} sections with your answers`,
   bar: (n: number, total: number) => `${n}/${total} sections`,
@@ -44,9 +43,6 @@ export const LIVE = {
   callFirst: "Call first",
   medicalAlerts: "Medical alerts",
   noAlerts: "None entered yet",
-  statusFilled: "Filled",
-  statusAuto: "Made for you",
-  statusOpen: "To fill",
   /** True: what is typed in the builder never leaves the browser (docs/data-inventory.md). */
   localOnly: "Stored only on this device · none of it is sent",
   /** /start: true, except the country and household size if the visitor asks for the list by email. */
@@ -95,7 +91,6 @@ export const RESULT = {
   /** The report's spec line (C15f). */
   fiche: { household: "Household", country: "Country", water: "Water", meals: "Meals", duration: "Duration", hours: "72 hours" },
   gapLabel: (n: number) => `Gap ${String(n).padStart(2, "0")}`,
-  listTitle: "The list",
   cta: "Fill in your Red Folder (10 min)",
   /** CRO 4, endowed progress: the check already counts. */
   endowed: "Already done: your household and your 72-hour list. 5 short sections left.",
@@ -223,7 +218,7 @@ export const DOWNLOAD = {
   open: "Open the PDF",
   failed: "The PDF could not be made in this browser. Try again, or open this page in Safari or Chrome.",
   retry: "Try again",
-  printTip: "Print every page. The last two bonus sheets are the fridge sheet and the cut-out kit.",
+  printTip: "Print every page.",
   onDevice: "Made on this device from your answers. Nothing was sent to us.",
   noFolderCta: "Fill in my Red Folder",
 };
@@ -289,7 +284,7 @@ export const ALREADY_BOUGHT = {
  * Banner message match (C15e): the hero for `?angle=fridge|blackout|kit|hackers`.
  * `gov` and no angle keep the market's own hero (src/funnel/markets).
  */
-export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | "kit" | "hackers") {
+export function landingAngleHero(market: Market, angle: Angle) {
   const units = market.water.unitName[1];
   const home = market.landing.household;
   switch (angle) {
@@ -322,6 +317,9 @@ export function landingAngleHero(market: Market, angle: "fridge" | "blackout" | 
         sub: `When accounts or the network go down, your ${home} still has its contacts, medication, meeting points and a 72-hour supply list in ${units}, printed and in a folder. Answer a few questions and see your own pages in 10 minutes. Works offline. Your answers stay on this device.`,
         subShort: "Your contacts, medication and 72-hour plan, printed. Fill it in free in 10 minutes.",
       };
+    // `gov` and the Dutch-only angles keep the market's own hero.
+    default:
+      return null;
   }
 }
 
@@ -347,9 +345,7 @@ export const LANDING = {
   ],
   getTitle: "This is what you get",
   getIntro: (market: Market) =>
-    `The Red Folder, sized to your household, and 2 bonus sheets, on ${market.pdfFormat === "letter" ? "US Letter" : "A4"}, filled in with your answers. Slip it into any ring binder.`,
-  coverLabel: "The Red Folder",
-  coverSub: "Emergency",
+    `The Red Folder, sized to your household, and bonus sheets, on ${market.pdfFormat === "letter" ? "US Letter" : "A4"}, filled in with your answers. Slip it into any ring binder.`,
   pageCaptions: [
     "Page 1 — Who's in the house",
     "Page 2 — Who to call, and the out-of-area contact",
@@ -410,7 +406,7 @@ export function landingFaq(market: Market): { q: string; a: string }[] {
     market.id === "nl"
       ? {
           q: "Isn't there a free government plan?",
-          a: "Yes, a good one: three pages at english.denkvooruit.nl. If that's enough for you, use it. The Red Folder also calculates the supply list for your household and prints a fridge sheet with the medical table in Dutch and English, a wallet card for each person, a door sign and separate pages for staying and leaving.",
+          a: "Yes, a good one: three pages at english.denkvooruit.nl. If that's enough for you, use it. The Red Folder also calculates the supply list for your household and prints a fridge sheet with a medical table headed in Dutch and English, a wallet card for each person, a door sign and separate pages for staying and leaving.",
         }
       : {
       q: `Is this the same as ${market.landing.sameAs}?`,
@@ -462,7 +458,6 @@ export const GUIDE_UI = {
   examplePageAlt: (family: string, n: number) => `Section ${n} of the example Red Folder for the fictional ${family} family`,
   printableA4: "Download A4 (PDF)",
   printableLetter: "Download US Letter (PDF)",
-  checklistBox: "Have it?",
   ctaNote: "Free to start. Your answers stay in your browser.",
   guidesLine: "Guides",
 };

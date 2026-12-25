@@ -6,7 +6,8 @@
 // The PDF's length depends on the household (Red Folder v2: a cover, Start
 // here, continuation pages, a section 07). The images are by section, not by
 // physical page: page-1..6 are the first page of core sections 01 to 06,
-// page-7 the fridge sheet and page-8 the cut-out kit, found by their running
+// page-7 the fridge sheet and page-8 the cut-out kit, and for NL page-9 and
+// page-10 the two Dutch sheets, found by their running
 // headers. Web images: page 1 at 560 px with its lower half blurred, the
 // others cut (see pageOne and cutPage). With --hires <dir>, it also writes 2400 px
 // wide WebPs to <dir>/{nl,uk,us}/ for banners and ads (not served by the app).
@@ -27,6 +28,7 @@ if (hiresAt >= 0 && !hires) throw new Error("--hires needs a directory");
 
 // The running header of the first page of each section, in mockup order.
 const SECTION_HEADERS = ["HOUSEHOLD", "CONTACTS", "PLANS", "SUPPLIES", "DOCUMENTS", "HOUSE", "FRIDGE SHEET", "CUT-OUT KIT"];
+const DUTCH_HEADERS = ["DUTCH IN AN EMERGENCY", "SHOPPING LIST"];
 
 const FAMILIES = [
   ["jansen", null, "public/mockup", "nl"],
@@ -105,7 +107,7 @@ for (const [name, flag, dir, market] of FAMILIES) {
     .sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)));
   // The running header of each physical page, from the PDF's own text.
   const headers = execFileSync("pdftotext", ["-layout", pdf, "-"]).toString().split("\f").map((t) => (t.match(/(?:PAGE \d+ \/ \d+|BONUS \d \/ \d) · ([A-Z &()-]+)/)?.[1] ?? "").trim());
-  const pages = SECTION_HEADERS.map((short) => {
+  const pages = [...SECTION_HEADERS, ...(market === "nl" ? DUTCH_HEADERS : [])].map((short) => {
     const i = headers.indexOf(short);
     if (i < 0) throw new Error(`${name}: no page with the header "${short}"`);
     return files[i];
@@ -119,6 +121,8 @@ for (const [name, flag, dir, market] of FAMILIES) {
     else cutPage(join(work, file), join(out, `page-${i + 1}.webp`));
     // The fridge sheet as a hero (?angle=fridge, C15e), treated like page 1.
     if (i === 6) pageOne(join(work, file), join(out, "page-7-hero.webp"));
+    // And the alerts sheet (?angle=alert).
+    if (i === 8) pageOne(join(work, file), join(out, "page-9-hero.webp"));
     if (big) webp(join(work, file), 2400, join(big, `page-${i + 1}.webp`), 90);
   });
 }

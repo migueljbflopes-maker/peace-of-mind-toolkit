@@ -1,52 +1,116 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Minus, Plus } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { mockupFor } from "@/components/RedFolderMockup";
 import { track } from "@/analytics/track";
-import { angleOf, rememberAngle } from "@/analytics/angle";
+import { angleOf, currentAngle, rememberAngle } from "@/analytics/angle";
 import { HOW_IT_WORKS_ANCHOR, PRICING_ANCHOR } from "@/config/routes";
 import { PRINTED_BINDER_PRICE_LABEL } from "@/config/pricing";
 import { useMarket } from "../markets";
-import { MAX_COUNT, type HouseholdCheck } from "../householdCheck";
+import type { HouseholdCheck } from "../householdCheck";
 import { hasFolder } from "../folderPresence";
 import { loadCheck, saveCheck } from "../storage";
-import { DAYS, MEALS_PER_PERSON_PER_DAY, supplyList, waterLabel } from "../supplyList";
-import { CHECK_CONTROLS, GUIDE_UI, LANDING, landingAngleHero, landingFaq } from "../copy/en";
-import { OFFER } from "../copy/offer";
+import { GUIDE_UI, LANDING, landingFaq } from "../copy/en";
+import { DEFAULT_HERO, HEROES, OFFER } from "../copy/offer";
 import { guidesForMarket } from "../copy/guides/meta";
 import { MockupStack, MockupStrip } from "./MockupStack";
 import { PageGallery } from "./PageGallery";
 import { BuyBox, ownedHref } from "./BuyBox";
-import { SupplyListEmail } from "./SupplyListEmail";
-import { Section, mono, wrap } from "./editorial";
+import { BuySheet } from "./BuySheet";
+import { HomeCheck } from "./HomeCheck";
+import { AlertTest } from "./AlertTest";
+import { useStartTarget } from "./StartCta";
+import { Section, h2, mono, wrap } from "./editorial";
 
-const LIST_ID = "your-list";
 const red =
   "inline-flex items-center justify-center rounded-[4px] bg-dossier px-6 text-center text-base font-semibold text-white transition-colors duration-150 hover:bg-dossier-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-function Count({ label, value, min, onChange }: { label: string; value: number; min: number; onChange: (n: number) => void }) {
-  const what = label.toLowerCase();
-  const button =
-    "flex h-11 w-11 shrink-0 items-center justify-center text-ink disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink";
+/** Back from Stripe without paying: nothing was charged, and one tap on why. */
+function Cancelled({ startHref }: { startHref: string }) {
+  const [reason, setReason] = useState<keyof typeof OFFER.cancelledThanks | null>(null);
+  // The pressed button is gone: the focus goes to its answer.
+  const thanks = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (reason) thanks.current?.focus({ preventScroll: true });
+  }, [reason]);
   return (
-    <div className="min-w-0 flex-1">
-      <p className="mb-1 text-sm font-medium leading-5 text-ink">{label}</p>
-      <div className="flex items-center justify-between rounded-[4px] border border-rule-strong bg-paper-raised">
-        <button type="button" className={button} aria-label={CHECK_CONTROLS.fewer(what)} disabled={value <= min} onClick={() => onChange(value - 1)}>
-          <Minus className="h-4 w-4" strokeWidth={1.75} />
-        </button>
-        <output aria-live="polite" aria-label={what} className="font-mono text-xl font-medium tabular-nums text-ink">
-          {value}
-          {value >= MAX_COUNT && "+"}
-        </output>
-        <button type="button" className={button} aria-label={CHECK_CONTROLS.more(what)} disabled={value >= MAX_COUNT} onClick={() => onChange(value + 1)}>
-          <Plus className="h-4 w-4" strokeWidth={1.75} />
-        </button>
+    <div className="border-b border-rule bg-paper-sunk">
+      <div role="status" className={`${wrap} py-3 text-[15px] leading-6 text-ink`}>
+        <p className="font-medium">{OFFER.cancelled}</p>
+        {reason ? (
+          <p ref={thanks} tabIndex={-1} className="outline-none">
+            {OFFER.cancelledThanks[reason]}{" "}
+            {reason === "see_first" && (
+              <Link to={startHref} className="font-medium underline underline-offset-4">
+                {OFFER.cancelledStart}
+              </Link>
+            )}
+          </p>
+        ) : (
+          <>
+            <p className="text-ink-muted">{OFFER.cancelledAsk}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {OFFER.cancelledReasons.map(({ a, text }) => (
+                <button
+                  key={a}
+                  type="button"
+                  className="min-h-11 rounded-[4px] border border-rule-strong bg-paper-raised px-3 text-sm font-medium hover:border-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+                  onClick={() => {
+                    track("cancel_reason", { a });
+                    setReason(a);
+                  }}
+                >
+                  {text}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+/** What the price adds to the free government plan, line by line. */
+function Compare({ price }: { price: string }) {
+  return (
+    <section data-testid="compare" className="border-t border-rule py-10 md:py-20">
+      <div className={wrap}>
+        <h2 className={`${h2} max-w-[24ch]`}>{OFFER.compareTitle(price)}</h2>
+        <p className="mt-3 text-[17px] leading-7 text-ink-muted">{OFFER.compareIntro}</p>
+        <table className="mt-6 w-full max-w-[860px] border-collapse text-left text-[15px] leading-5 text-ink md:text-base md:leading-6">
+          <thead>
+            <tr className="border-b border-rule-strong align-bottom">
+              <td />
+              {OFFER.compareHead.map((head) => (
+                <th key={head} scope="col" className="w-[24%] py-2 pl-3 text-[13px] font-semibold leading-4 md:text-base">
+                  {head}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {OFFER.compare.map(([what, free, ours]) => (
+              <tr key={what} className="border-b border-rule align-top">
+                <th scope="row" className="py-3 font-normal">
+                  {what}
+                </th>
+                <td className="py-3 pl-3 text-ink-muted">{free}</td>
+                <td className="py-3 pl-3 font-semibold">{ours}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-4 text-xs leading-5 text-ink-muted">
+          {OFFER.compareSource}{" "}
+          <a href="https://english.denkvooruit.nl/prepare-yourself/make-an-emergency-plan" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
+            english.denkvooruit.nl
+          </a>
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -84,7 +148,7 @@ function PrintedInterest() {
 }
 
 /** Phones: the price, one tap away, while neither the hero's button nor the buy box is on screen. */
-function PriceBar({ price }: { price: string }) {
+function PriceBar({ price, onBuy }: { price: string; onBuy: () => void }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const hero = document.getElementById("hero-cta");
@@ -106,32 +170,37 @@ function PriceBar({ price }: { price: string }) {
       className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-rule-strong bg-paper-raised px-4 py-2 pb-[max(8px,env(safe-area-inset-bottom))] print:hidden md:hidden"
     >
       <span className="text-[15px] font-medium tabular-nums text-ink">{OFFER.barLabel(price)}</span>
-      <a href={`#${PRICING_ANCHOR}`} className={`${red} h-11`}>
+      <button type="button" onClick={onBuy} className={`${red} h-11`}>
         {OFFER.barCta}
-      </a>
+      </button>
     </div>
   );
 }
 
 /**
- * The Dutch landing page since Board #3 (2026-12-24). The ads bring people
- * who will not start an eight-question form, so the page gives them their
- * own 72-hour numbers with two taps, then sells the Red Folder on the same
- * page with its price: pay first, print it blank or fill it in afterwards.
- * Filling it in first stays free and one link away.
+ * The Dutch landing page since Board #3 (2026-12-24; second round 2026-12-25).
+ * Every ad angle has its own hero and first section. Each buy button opens
+ * the payment panel in place; the free check shows what is missing at home,
+ * and five of those things are what the folder prints. Pay first, then print
+ * it blank or fill it in; filling it in first stays free and one link away.
  */
 export default function OfferLanding() {
   const market = useMarket();
   const { search } = useLocation();
-  const angle = angleOf(search);
-  const h1 = angle && angle !== "gov" ? landingAngleHero(market, angle).h1 : OFFER.h1;
+  const cancelled = new URLSearchParams(search).get("checkout") === "cancelled";
+  // Stripe sends people back without the ad's angle: they return to the page they left.
+  const angle = angleOf(search) ?? (cancelled ? currentAngle() : null);
+  const hero = (angle && HEROES[angle]) || DEFAULT_HERO;
   const price = market.price.label;
+  const start = useStartTarget();
   const [stored] = useState(() => loadCheck(market.defaultCountry));
   const [adults, setAdults] = useState(stored.adults ?? 2);
   const [children, setChildren] = useState(stored.children ?? 0);
-  const [owned] = useState(() => ownedHref() !== null);
-  const [open, setOpen] = useState(false);
-  const list = useRef<HTMLHeadingElement>(null);
+  const [owned] = useState(ownedHref);
+  const [used, setUsed] = useState(false);
+  const [counted, setCounted] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const checkHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     rememberAngle(search);
@@ -139,107 +208,84 @@ export default function OfferLanding() {
   useEffect(() => track("landing_view"), []);
 
   const check: HouseholdCheck = { ...stored, adults, children };
-  // Kept on this device only once the visitor asked for the list.
+  // Kept on this device only once the visitor changed a number.
   useEffect(() => {
     // With a folder already started, its own check stays as it is.
-    if (open && !hasFolder()) saveCheck({ ...stored, adults, children });
-  }, [open, stored, adults, children]);
+    if (counted && !hasFolder()) saveCheck({ ...stored, adults, children });
+  }, [counted, stored, adults, children]);
 
-  const showList = () => {
-    if (!open) track("list_opened");
-    setOpen(true);
-    window.setTimeout(() => {
-      list.current?.scrollIntoView();
-      list.current?.focus({ preventScroll: true });
-    });
+  const use = () => {
+    if (!used) track("list_opened");
+    setUsed(true);
+  };
+  const buy = () => {
+    track("buy_opened");
+    setBuying(true);
   };
 
-  const people = adults + children;
-  const cash = market.cashAdvice ? adults * market.cashAdvice.perAdult + children * market.cashAdvice.perChild : null;
-  const figures = [waterLabel(people, market), OFFER.meals(people * MEALS_PER_PERSON_PER_DAY * DAYS), ...(cash === null ? [] : [OFFER.cash(cash)])];
-  const sources = [...market.sources, ...(market.cashAdvice ? [market.cashAdvice.source] : [])];
-  const cancelled = new URLSearchParams(search).get("checkout") === "cancelled";
+  const sections = {
+    check: (
+      <HomeCheck
+        key="check"
+        ref={checkHeading}
+        market={market}
+        check={check}
+        adults={adults}
+        setAdults={setAdults}
+        kids={children}
+        setChildren={setChildren}
+        onUse={use}
+        onCount={() => setCounted(true)}
+        onBuy={buy}
+        sell={!owned}
+      />
+    ),
+    alert: <AlertTest key="alert" price={price} onBuy={buy} sell={!owned} />,
+    compare: <Compare key="compare" price={price} />,
+  };
+  const before = hero.lead === "check" ? (["check", "alert"] as const) : hero.lead === "alert" ? (["alert", "check"] as const) : (["compare", "check", "alert"] as const);
 
   return (
     <div className="min-h-screen bg-paper text-ink">
       <Navbar />
       <main>
-        {cancelled && (
-          <p role="status" className="border-b border-rule bg-paper-sunk">
-            <span className={`${wrap} block py-3 text-[15px] text-ink`}>{OFFER.cancelled}</span>
-          </p>
-        )}
-        <section className="pb-10 pt-3 md:pb-20 md:pt-14">
+        {cancelled && <Cancelled startHref={start.href} />}
+        <section className="pb-10 pt-4 md:pb-20 md:pt-14">
           <div className={`${wrap} grid gap-y-6 md:grid-cols-12 md:gap-x-8`}>
             <div className="md:col-span-7 md:pr-6">
-              <h1 className="max-w-[17ch] text-[30px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[60px]">{h1}</h1>
-              <p className="mt-2 max-w-[42ch] text-base leading-6 text-ink-muted md:mt-6 md:text-[19px] md:leading-[30px]">{OFFER.sub}</p>
-              <div className="mt-2 flex max-w-[460px] gap-3 md:mt-7">
-                <Count label={OFFER.adults} value={adults} min={1} onChange={setAdults} />
-                <Count label={OFFER.children} value={children} min={0} onChange={setChildren} />
-              </div>
-              <ul aria-label={OFFER.forDays} data-testid="figures" className="mt-2 flex max-w-[460px] justify-between gap-3 border-y border-rule py-2 font-mono text-[15px] font-medium tabular-nums leading-6 text-ink md:mt-5 md:py-3 md:text-lg">
-                {figures.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-              <button type="button" id="hero-cta" onClick={showList} className={`${red} mt-2 min-h-[52px] w-full max-w-[460px] md:mt-6 md:min-h-[56px] md:text-[17px]`}>
-                {open ? OFFER.heroCtaOpen : OFFER.heroCta}
+              <h1 className="max-w-[17ch] text-[32px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink md:text-[60px]">{hero.h1}</h1>
+              <p className="mt-3 max-w-[46ch] text-base leading-6 text-ink-muted md:mt-6 md:text-[19px] md:leading-[30px]">{hero.sub}</p>
+              {owned ? (
+                <Link id="hero-cta" to={owned} className={`${red} mt-4 min-h-[56px] w-full max-w-[460px] md:mt-8 md:text-[17px]`}>
+                  {OFFER.ownedCta}
+                </Link>
+              ) : (
+                <button type="button" id="hero-cta" onClick={buy} className={`${red} mt-4 min-h-[56px] w-full max-w-[460px] text-[17px] tabular-nums md:mt-8 md:text-lg`}>
+                  {OFFER.cta(price)}
+                </button>
+              )}
+              <p className="mt-2 text-sm leading-5 text-ink-muted">{OFFER.heroNote}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  use();
+                  checkHeading.current?.scrollIntoView();
+                  checkHeading.current?.focus({ preventScroll: true });
+                }}
+                className="mt-1 inline-flex min-h-11 items-center text-left text-base font-semibold text-ink underline underline-offset-4 md:mt-3"
+              >
+                {OFFER.heroCheck}
               </button>
-              <p className="mt-2 text-sm leading-5 tabular-nums text-ink-muted">{OFFER.heroNote(price)}</p>
-              <MockupStrip angle={angle} className="mt-4 md:hidden" />
+              <MockupStrip angle={angle} lead={hero.lead === "alert" ? OFFER.dutchHero : undefined} className="mt-3 md:hidden" />
             </div>
             <div className="hidden md:col-span-5 md:block">
-              <MockupStack angle={angle} className="mt-6 w-[70%] max-w-[340px]" />
+              <MockupStack angle={angle} lead={hero.lead === "alert" ? OFFER.dutchHero : undefined} className="mt-6 w-[70%] max-w-[340px]" />
               <p className="mt-12 text-center text-xs text-ink-muted">{LANDING.exampleNote(mockupFor(market).family)}</p>
             </div>
           </div>
         </section>
 
-        {open && (
-          <section aria-labelledby={LIST_ID} className="border-t border-rule py-10 md:py-16" data-testid="offer-list">
-            <div className={`${wrap} grid gap-y-8 lg:grid-cols-12 lg:gap-x-8`}>
-              <div className="lg:col-span-7">
-                <h2 id={LIST_ID} ref={list} tabIndex={-1} className="scroll-mt-20 text-[28px] font-semibold leading-[1.1] tracking-[-0.02em] text-ink outline-none md:text-[40px]">
-                  {OFFER.listTitle}
-                </h2>
-                <ul className="mt-5 border-t border-rule-strong">
-                  {supplyList(check, market).map((line) => (
-                    <li key={line.id} className="flex gap-3 border-b border-rule py-3 text-base leading-6 text-ink">
-                      <span aria-hidden className="mt-1.5 h-3 w-3 shrink-0 border border-ink" />
-                      <span>
-                        {line.item}
-                        {(line.amount || (line.id === "cash" && cash !== null)) && (
-                          <span className="block font-mono text-[13px] tabular-nums text-ink-muted">{line.amount ?? `€${cash}, in small notes and coins`}</span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-4 text-xs leading-5 text-ink-muted">
-                  {OFFER.listSource}{" "}
-                  {sources.map((s, i) => (
-                    <span key={s.href}>
-                      {i > 0 && ", "}
-                      <a href={s.href} target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
-                        {s.label}
-                      </a>
-                    </span>
-                  ))}
-                </p>
-              </div>
-              <div className="space-y-8 lg:col-span-5">
-                <div className="border-l-2 border-ink pl-5">
-                  <p className="text-[20px] font-medium leading-7 text-ink">{OFFER.bridge}</p>
-                  <a href={`#${PRICING_ANCHOR}`} className="mt-3 inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
-                    {OFFER.bridgeCta}
-                  </a>
-                </div>
-                <SupplyListEmail country={check.country} people={people} market={market.id} />
-              </div>
-            </div>
-          </section>
-        )}
+        {before.map((id) => sections[id])}
 
         <section id={PRICING_ANCHOR} className="scroll-mt-16 border-t border-rule bg-paper-sunk py-10 md:py-20">
           <div className={`${wrap} grid gap-y-8 md:grid-cols-12 md:gap-x-8`}>
@@ -262,10 +308,12 @@ export default function OfferLanding() {
           </div>
         </section>
 
+        {hero.lead !== "compare" && sections.compare}
+
         <section className="border-t border-rule py-10 md:py-20">
           <div className={wrap}>
             <h2 className={`${mono} mb-6`}>{OFFER.index.inside}</h2>
-            <PageGallery />
+            <PageGallery extra={OFFER.dutchPages} />
             <p className="mt-6 text-sm text-ink-muted">{LANDING.exampleNote(mockupFor(market).family)}</p>
           </div>
         </section>
@@ -311,7 +359,8 @@ export default function OfferLanding() {
         </div>
       </nav>
       <Footer />
-      {!owned && <PriceBar price={price} />}
+      {!owned && <PriceBar price={price} onBuy={buy} />}
+      <BuySheet open={buying} onClose={() => setBuying(false)} />
     </div>
   );
 }

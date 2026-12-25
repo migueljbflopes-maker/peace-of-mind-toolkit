@@ -312,13 +312,15 @@ for (const [width, height, path] of [
   [390, 664, "/"],
   [390, 664, "/?angle=hackers"],
   [360, 560, "/?angle=hackers"],
+  [390, 664, "/?angle=alert"],
+  [360, 560, "/?angle=parents"],
 ] as const) {
   test(`in an app's browser (${width}×${height}), the question leaves the button of ${path} in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(path);
     const banner = page.getByTestId("consent-banner");
     await expect(banner).toBeVisible();
-    const cta = page.locator("main").getByRole("button", { name: "Show my full list, free" });
+    const cta = page.locator("main").getByRole("button", { name: "Get my Red Folder: €29" }).first();
     const [button, question] = [(await cta.boundingBox())!, (await banner.boundingBox())!];
     expect(button.y + button.height).toBeLessThanOrEqual(question.y);
   });

@@ -59,7 +59,7 @@ test("after payment, /success verifies the session and saves the PDF made on thi
   const pdf = readFileSync((await download.path())!).toString("latin1");
   expect(pdf.startsWith("%PDF-")).toBe(true);
   // Cover, Start here, 6 core sections (03 on two pages), 07 Children & pets, fridge sheet, cut-out kit.
-  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(12);
+  expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(14);
 
   await page.getByRole("button", { name: "No" }).first().click();
   await expect(page.getByText("Thanks, noted.")).toBeVisible();

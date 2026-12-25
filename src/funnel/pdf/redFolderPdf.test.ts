@@ -33,9 +33,9 @@ function render(input: Parameters<typeof buildRedFolderPdf>[0]) {
 }
 
 describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)", () => {
-  it("is thirteen A4 pages for the Jansen family: cover, start here, six core sections (03 on two pages, V2-1), children & pets, the fridge sheet, and the cut-out kit on two pages (4 ICE cards, P0-5)", () => {
+  it("is fifteen A4 pages for the Jansen family: cover, start here, six core sections (03 on two pages, V2-1), children & pets, the fridge sheet, and the cut-out kit on two pages (4 ICE cards, P0-5), then the two Dutch sheets", () => {
     const { doc, page, physical } = render(JANSEN);
-    expect(doc.getNumberOfPages()).toBe(13);
+    expect(doc.getNumberOfPages()).toBe(15);
     expect(physical(1)).toContain("72-hour household emergency plan");
     expect(physical(2)).toContain("00 START HERE: 20 MINUTES");
     expect(physical(10)).toContain("07 CHILDREN & PETS");
@@ -46,6 +46,8 @@ describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)",
     expect(page(7)).toContain("PRINT TWICE — STICK THIS SHEET ON YOUR FRIDGE");
     expect(page(8)).toContain("CUT-OUT KIT & EVACUATION SIGN");
     expect(physical(13)).toContain("EVACUATED");
+    expect(physical(14)).toContain("B3 ALERTS & 112 IN DUTCH");
+    expect(physical(15)).toContain("B4 72-HOUR SHOPPING LIST IN DUTCH");
   });
 
   it("is twelve US Letter pages for the Smith family, in gallons and with 911", () => {
@@ -169,7 +171,7 @@ describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)",
   it("prints a long home address whole on the cover and the fridge sheet", () => {
     const address = "Flat 4B, The Old Granary Building, 117 Long Meadow Lane, Little Snoring on the Marsh, Fakenham, Norfolk NR21 0AB, United Kingdom (side door by the bins, ring twice)";
     const { doc, page, physical } = render({ ...JANSEN, folder: { ...JANSEN_FOLDER, homeAddress: address } });
-    expect(doc.getNumberOfPages()).toBe(13);
+    expect(doc.getNumberOfPages()).toBe(15);
     expect(physical(1)).toContain(address);
     expect(page(7)).toContain(address);
   });
@@ -207,21 +209,23 @@ describe("Red Folder PDF, Swiss field manual (C9c) with two bonus sheets (C9d)",
 
   it("prints the same header and footer on every page, numbered by the real number of pages (P0-4)", () => {
     const { physical } = render(JANSEN);
-    for (let n = 1; n <= 13; n++) {
+    for (let n = 1; n <= 15; n++) {
       expect(physical(n)).toContain("Keep printed with your 72-hour kit · Generated offline 2026-12-15");
       expect(physical(n)).toContain("Next review: 2027-06-15 · Emergency: 112");
       // The cover has no number; "Start here" is page 01 of 09, 03 Plans pages 04–05, 07 Children & pets page 09.
       if (n >= 2 && n <= 10) expect(physical(n)).toContain(`PAGE 0${n - 1} / 09 · `);
     }
     expect(physical(1)).not.toMatch(/PAGE \d\d \//);
-    expect(physical(11)).toContain("BONUS 1 / 3 · FRIDGE SHEET");
-    expect(physical(12)).toContain("BONUS 2 / 3 · CUT-OUT KIT");
-    expect(physical(13)).toContain("BONUS 3 / 3 · CUT-OUT KIT (CONTINUED)");
+    expect(physical(11)).toContain("BONUS 1 / 5 · FRIDGE SHEET");
+    expect(physical(12)).toContain("BONUS 2 / 5 · CUT-OUT KIT");
+    expect(physical(13)).toContain("BONUS 3 / 5 · CUT-OUT KIT (CONTINUED)");
+    expect(physical(14)).toContain("BONUS 4 / 5 · DUTCH IN AN EMERGENCY");
+    expect(physical(15)).toContain("BONUS 5 / 5 · SHOPPING LIST");
   });
 
-  it("prints an empty folder with writing lines, never 'undefined', in eleven pages", () => {
+  it("prints an empty folder with writing lines, never 'undefined', in thirteen pages", () => {
     const { doc, all, page } = render({ ...JANSEN, folder: emptyFolder(1), check: { ...JANSEN_CHECK, adults: 1, children: 0, pets: ["none"], medication: false } });
-    expect(doc.getNumberOfPages()).toBe(11);
+    expect(doc.getNumberOfPages()).toBe(13);
     expect(all).not.toMatch(/undefined|NaN|null|\[object/);
     expect(all).toContain("Person 1");
     expect(all).toContain("Our household");

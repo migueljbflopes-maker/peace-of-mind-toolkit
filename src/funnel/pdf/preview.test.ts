@@ -87,7 +87,7 @@ describe("the paid PDF", () => {
 describe("planPages", () => {
   it("lists the household's real pages, in print order", () => {
     const plan = planPages(input("nl"));
-    expect(plan.pages.map((p) => p.kind)).toEqual(["cover", "start", "core", "core", "core", "core", "core", "core", "core", "modules", "fridge", "cutout", "cutout"]);
+    expect(plan.pages.map((p) => p.kind)).toEqual(["cover", "start", "core", "core", "core", "core", "core", "core", "core", "modules", "fridge", "cutout", "cutout", "dutch", "shopping"]);
     expect(plan.pages.map((p) => p.n)).toEqual(plan.pages.map((_, i) => i + 1));
     expect(plan.corePages).toBe(7);
     expect(plan.modules).toBe("Children & pets");

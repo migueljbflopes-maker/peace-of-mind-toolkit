@@ -61,7 +61,7 @@ test("?m=uk on an ad link to /start sets the market without the landing page", a
 
 test("/ stays the Netherlands for a new visitor", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("No email, no account. The full Red Folder is €29, once.")).toBeVisible();
+  await expect(page.locator("main").getByRole("button", { name: "Get my Red Folder: €29" }).first()).toBeVisible();
   await page.goto("/start");
   await expect(page.getByRole("combobox")).toContainText("Netherlands");
 });

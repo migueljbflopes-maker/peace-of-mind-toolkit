@@ -126,6 +126,9 @@ test("the app's own pages: what they ask of other machines is recorded, and none
   for (const route of ["/", "/riskfunnel"]) {
     await page.goto(route);
     await expect(page.locator("#root")).not.toBeEmpty();
+    // "/" is prerendered, so it is not empty before the app runs: wait for its own row before leaving.
+    const rows = route === "/" ? 1 : 2;
+    await expect.poll(() => requested.filter((url) => url.includes("/rest/v1/page_views")).length).toBe(rows);
   }
   // The analytics row of each page, and Stripe.js on the funnel, have left.
   await expect.poll(() => requested.filter((url) => url.includes("/rest/v1/page_views")).length).toBe(2);
