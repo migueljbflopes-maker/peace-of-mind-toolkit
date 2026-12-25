@@ -12,7 +12,7 @@ export interface SessionConfig {
   priceId: string;
   appUrl: string;
   market: MarketId;
-  /** The buyer ticked the immediate-delivery box on /preview (EU digital content). */
+  /** The buyer ticked the immediate-delivery box on /preview (UK and US; the Dutch pages have none). */
   consent?: boolean;
   /** Opened from the pay-first landing, which is where cancelling returns. */
   fromLanding?: boolean;
@@ -33,6 +33,10 @@ export interface SessionConfig {
  */
 export const CONSENT_NOTICE =
   "You asked for your Red Folder PDF to be delivered immediately, and acknowledged that the statutory 14-day right of withdrawal ends once it is unlocked for download. Our own refund still applies: email welcome@am-i-ready.com within 14 days of paying for a full refund, no reason needed.";
+
+/** Shown instead when no box was ticked: the buyer keeps the statutory 14 days (CRD art. 9). */
+export const CANCEL_NOTICE =
+  "You can cancel within 14 days of paying and get a full refund, no reason needed: email welcome@am-i-ready.com.";
 
 /** Whether the request body carries the ticked consent box. */
 export function consentOf(body: unknown): boolean {
@@ -65,7 +69,7 @@ export function checkoutSessionParams({ priceId, appUrl, market, consent = false
     // priceMatches() still holds; Stripe works out the VAT inside it. It is
     // collected only where the account has an active tax registration.
     automatic_tax: { enabled: true },
-    custom_text: { submit: { message: CONSENT_NOTICE } },
+    custom_text: { submit: { message: consent ? CONSENT_NOTICE : CANCEL_NOTICE } },
     // The legacy stripe-webhook ignores sessions carrying this (owner rule, 3.5).
     metadata: sessionMetadata,
     payment_intent_data: { metadata },

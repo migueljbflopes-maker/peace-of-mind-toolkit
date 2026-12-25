@@ -111,14 +111,18 @@ export default function Terms() {
               as your payment is confirmed.
             </p>
             <p className={p}>
-              Before you pay, you tick a box to ask for this immediate delivery and to acknowledge that, under EU consumer law
-              (Directive 2011/83/EU, article 16(m)), you lose your statutory 14-day right of withdrawal once the PDF is unlocked for
-              download. We confirm this in your receipt email. If the PDF is not unlocked after payment, your right of
-              withdrawal is not affected.
+              You can cancel within 14 days of paying, without giving a reason, and we refund the full price. Email <Mail />,
+              ideally from the address on your receipt, and say that you want to cancel. Any clear message is enough. We
+              refund you within 14 days of your email, to the way you paid, and it costs you nothing.
             </p>
             <p className={p}>
-              On top of the law, we offer our own refund: email <Mail /> within 14 days of paying, ideally from the address on
-              your receipt, and we refund the full price. You do not have to give a reason. We send it back to the way you paid.
+              If you buy on our Dutch page, this is your statutory right of withdrawal under EU consumer law (Directive
+              2011/83/EU), and downloading the PDF does not end it.
+            </p>
+            <p className={p}>
+              On our UK and US pages, you tick a box before you pay to ask for immediate delivery and to acknowledge that any
+              statutory 14-day right of withdrawal ends once the PDF is unlocked for download. We confirm this in your receipt
+              email. Our own refund above applies all the same.
             </p>
           </section>
 

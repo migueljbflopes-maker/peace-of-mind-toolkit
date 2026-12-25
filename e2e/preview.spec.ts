@@ -84,11 +84,10 @@ test("the payment button asks for a checkout in the visitor's market, with the p
   await page.route("https://checkout.stripe.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Stripe test page</h1>" }));
   await page.goto("/preview");
   await expect(page.getByText("The PDF is made on this device after payment")).toBeVisible();
-  await page.getByRole("checkbox", { name: /delivered immediately/ }).check();
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("heading", { name: "Stripe test page" })).toBeVisible();
   // No campaign link and no ad-measurement answer: the attribution says only that.
-  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR", consent: true, attribution: { ad_consent: false } }]);
+  expect(bodies).toEqual([{ market: "nl", amount: 29, currency: "EUR", consent: false, attribution: { ad_consent: false } }]);
   expect(JSON.stringify(bodies)).not.toContain("Anna");
 });
 
@@ -96,28 +95,36 @@ test("when the server refuses (for example a price that no longer matches), the 
   await withAnswers(page);
   await page.route(CHECKOUT_FN, (route) => route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "price_mismatch" }) }));
   await page.goto("/preview");
-  await page.getByRole("checkbox", { name: /delivered immediately/ }).check();
   await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
   await expect(page.getByRole("alert")).toContainText("The payment page did not open.");
 });
 
-test("EU digital content: the payment page opens only after the immediate-delivery box is ticked", async ({ page }) => {
+test("the UK page keeps the consent box: the payment page opens only after the immediate-delivery box is ticked", async ({ page }) => {
   await withAnswers(page);
   let calls = 0;
   await page.route(CHECKOUT_FN, async (route) => {
     calls++;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: "https://checkout.stripe.com/c/pay/cs_test_e2e" }) });
   });
-  await page.goto("/preview");
+  await page.goto("/preview?m=uk");
   const box = page.getByRole("checkbox", { name: /delivered immediately/ });
   await expect(box).not.toBeChecked();
   await expect(page.getByText(/lose my statutory 14-day right of withdrawal once it is unlocked for download/)).toBeVisible();
   await expect(page.getByText("Email welcome@am-i-ready.com within 14 days of paying for a full refund. No reason needed.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Download my Red Folder — €29" }).click();
+  await page.getByRole("button", { name: "Download my Red Folder — £25" }).click();
   await expect(page.getByRole("alert")).toHaveText("Tick the box above to continue to payment.");
   await expect(box).toBeFocused();
   expect(calls).toBe(0);
   await expect(page.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms#digital-content");
+});
+
+test("the Dutch preview has no box to tick; the right to cancel is one link away", async ({ page }) => {
+  await withAnswers(page);
+  await page.goto("/preview");
+  await expect(page.getByRole("button", { name: "Download my Red Folder — €29" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /delivered immediately/ })).toHaveCount(0);
+  await expect(page.getByText("Not for you?")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Terms and your 14-day right to cancel" })).toHaveAttribute("href", "/terms#digital-content");
 });
 
 test("back from Stripe without paying: nothing charged, folder still here", async ({ page }) => {
@@ -143,9 +150,9 @@ test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-conte
     "operated by Shire NL B.V., a company registered in the Netherlands",
     "printable PDF (A4, or US Letter in the United States) whose length depends on your household",
     "They are never uploaded to us",
-    "you lose your statutory 14-day right of withdrawal once the PDF is unlocked for download",
+    "downloading the PDF does not end it",
     "We will fix it or refund you.",
-    "email welcome@am-i-ready.com within 14 days of paying, ideally from the address on your receipt, and we refund the full price",
+    "You can cancel within 14 days of paying, without giving a reason, and we refund the full price. Email welcome@am-i-ready.com",
     "One purchase covers two homes",
     "It is not medical, legal or financial advice, and it is not an official emergency service",
   ]) {

@@ -160,7 +160,7 @@ test("feedback 2026-12-16: inside the 30 days the buyer edits, regenerates and b
   await expect(link).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
   expect(readFileSync((await download.path())!).toString("latin1").startsWith("%PDF-")).toBe(true);
-  await expect(page.getByRole("checkbox", { name: /delivered immediately/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Download my Red Folder — / })).toHaveCount(0);
   expect(checkouts).toBe(0);
 
   for (const answer of ["Anna", "Kim Smit", "Ventolin", "Kerkstraat", "church"]) {
@@ -182,7 +182,7 @@ test("feedback 2026-12-16: after the 30 days, the paywall is back on /preview", 
     }),
   );
   await page.goto("/preview");
-  await expect(page.getByRole("checkbox", { name: /delivered immediately/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download my Red Folder — €29" })).toBeVisible();
   await expect(page.getByText(/Paid Red Folder active/)).toHaveCount(0);
   await page.goto("/folder");
   await expect(page.getByText(/Paid Red Folder active/)).toHaveCount(0);

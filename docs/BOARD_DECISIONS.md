@@ -208,6 +208,11 @@ conversion. Still true facts only: no countdown, no invented buyers, no popup.
 - **Two Dutch sheets in the Netherlands PDF**, included in the €29: alerts & 112
   in Dutch, and the 72-hour list by shop. The Dutch waits for a native review
   (`src/funnel/pdf/i18n/nlSheets.ts`).
+- **No consent box and no "Not for you?" line in the Dutch payment panel**
+  (Miguel, 2026-12-25, later the same day). This replaces the line about the
+  consent box above for NL. Dutch buyers therefore keep the statutory 14 days;
+  the panel links to it, and Terms, Stripe's page and the receipt say so. UK
+  and US keep the box on `/preview`.
 - **The hero sells.** Its red button opens the payment panel; the free check is
   the second choice. The same panel opens from every other buy button.
 - **"What is your home missing tonight?"** replaces the plain list. Ticks are

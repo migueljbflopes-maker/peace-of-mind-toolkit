@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { hasFolder } from "../folderPresence";
 import { isCheckComplete } from "../householdCheck";
 import { loadCheck } from "../storage";
 import { PREVIEW_PATH } from "../paths";
-import { PREVIEW, REFUND } from "../copy/en";
+import { PREVIEW } from "../copy/en";
 import { OFFER } from "../copy/offer";
 import { useStartTarget } from "./StartCta";
 import { mono } from "./editorial";
@@ -28,16 +28,13 @@ export function ownedHref(): string | null {
   return unlock ? `/unlock?token=${encodeURIComponent(unlock.token)}` : PREVIEW_PATH;
 }
 
-/** The price, the consent box and the payment button of the pay-first landing; `sheet` when it is in the panel. */
+/** The price and the payment button of the pay-first landing; `sheet` when it is in the panel. */
 export function BuyBox({ sheet = false }: { sheet?: boolean }) {
-  const consentId = `digital-delivery-consent${useId()}`;
   const market = useMarket();
   const price = market.price.label;
   const box = useRef<HTMLDivElement>(null);
   const start = useStartTarget();
   const [owned] = useState(ownedHref);
-  const [consent, setConsent] = useState(false);
-  const [consentMissing, setConsentMissing] = useState(false);
   const [state, setState] = useState<"idle" | "opening" | "failed">("idle");
 
   // offer_viewed: half of the box on screen for a second, once a visit.
@@ -81,16 +78,11 @@ export function BuyBox({ sheet = false }: { sheet?: boolean }) {
 
   const buy = async () => {
     track("buy_clicked", { from: "landing" });
-    if (!consent) {
-      setConsentMissing(true);
-      document.getElementById(consentId)?.focus();
-      return;
-    }
     setState("opening");
     try {
       // The server client loads here, not with the page.
       const { startCheckout } = await import("../leads");
-      const result = await startCheckout(market.id, { consent: true, from: "landing" });
+      const result = await startCheckout(market.id, { from: "landing" });
       if (!here.current) return;
       if (!result.ok) return setState("failed");
       track("checkout_started", { from: "landing" });
@@ -122,31 +114,6 @@ export function BuyBox({ sheet = false }: { sheet?: boolean }) {
           </span>
         </p>
         <div className="space-y-3 px-5 py-5">
-          <div className="flex items-start gap-3">
-            <input
-              id={consentId}
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => {
-                setConsent(e.target.checked);
-                if (e.target.checked) setConsentMissing(false);
-              }}
-              aria-invalid={consentMissing || undefined}
-              aria-describedby={consentMissing ? `${consentId}-error` : undefined}
-              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[2px] border border-ink accent-[var(--ink)]"
-            />
-            <label htmlFor={consentId} className="cursor-pointer text-[13px] leading-5 text-ink">
-              {PREVIEW.consent}{" "}
-              <Link to="/terms#digital-content" className="underline underline-offset-2">
-                {PREVIEW.termsLink}
-              </Link>
-            </label>
-          </div>
-          {consentMissing && (
-            <p id={`${consentId}-error`} role="alert" className="text-sm text-destructive">
-              {PREVIEW.consentRequired}
-            </p>
-          )}
           <Button variant="cta" size="lg" className="h-14 w-full rounded-[4px] text-base md:text-lg" onClick={buy} disabled={!FLAGS.redFolderCheckout || state === "opening"}>
             <Lock className="mr-2 h-4 w-4" strokeWidth={1.75} />
             {state === "opening" ? PREVIEW.opening : OFFER.buy(price)}
@@ -156,8 +123,12 @@ export function BuyBox({ sheet = false }: { sheet?: boolean }) {
               {PREVIEW.failed}
             </p>
           )}
-          <p className="text-[15px] font-medium leading-6 text-ink">{REFUND.line}</p>
-          <p className="text-xs leading-5 text-ink-muted">{OFFER.seller}</p>
+          <p className="text-xs leading-5 text-ink-muted">
+            {OFFER.seller}{" "}
+            <Link to="/terms#digital-content" className="text-ink underline underline-offset-2">
+              {PREVIEW.cancelTerms}
+            </Link>
+          </p>
         </div>
         <ul className="border-t border-rule text-sm text-ink">
           {OFFER.terms.map((line) => (
