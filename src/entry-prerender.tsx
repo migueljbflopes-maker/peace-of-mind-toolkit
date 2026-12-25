@@ -13,10 +13,12 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import { CONTINUITY_PATH } from "./funnel/paths";
 import OfferLanding from "./funnel/landing/OfferLanding";
-import { setOfferLanding } from "./funnel/landing/offerRoute";
+import BuilderPage from "./funnel/build/BuilderPage";
+import { setOfferPage } from "./funnel/landing/offerRoute";
 
 // renderToString cannot wait for a lazy chunk.
-setOfferLanding(OfferLanding);
+setOfferPage("/", OfferLanding);
+setOfferPage("/build", BuilderPage);
 
 /**
  * Server-side render of the public pages, used only at build time by
@@ -40,6 +42,7 @@ export function render(path: string): string {
             <Route path="/" element={<Index />} />
             <Route path="/uk" element={<Index />} />
             <Route path="/us" element={<Index />} />
+            <Route path="/build" element={<Index />} />
             {GUIDES.map((g) => (
               <Route key={g.path} path={g.path} element={<GuidePage />} />
             ))}

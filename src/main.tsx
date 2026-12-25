@@ -10,8 +10,8 @@ import { applyWaitingUpdateAtStart, registerServiceWorker } from "./pwa/serviceW
 import { startAnalytics } from "./analytics/track";
 import { loadOfferLanding } from "./funnel/landing/offerRoute";
 
-// The Dutch landing's chunk, fetched alongside the update check below; if it fails now, the route asks for it again.
-const landing = window.location.pathname === "/" ? loadOfferLanding().catch(() => undefined) : null;
+// The chunk of / or /build, fetched alongside the update check below; if it fails now, the route asks for it again.
+const landing = loadOfferLanding(window.location.pathname)?.catch(() => undefined);
 
 // A waiting new version may only take over here, before anything is rendered.
 applyWaitingUpdateAtStart().then(async () => {

@@ -62,6 +62,7 @@ const ON_DEVICE = [
   "Which builder section you were on, and the answers to the two survey questions you already gave",
   "Your unlock token and purchase number, so this device can download the PDF again",
   "For the length of a visit (session storage): your market, the campaign tags (UTM) and ad design of the link you came from, and the random page-view id",
+  "Which of our two start pages an ad brought you to (local storage), so you see the same one next time. It is never sent",
   "For 30 days (local storage): the campaign tags (UTM) of the last campaign link you came from, so a purchase can be counted for that campaign",
   "For 30 days: your answer to the ad measurement question. Only if you chose \"Allow ad measurement\": a random browser id for Meta (fbp) and, if you came from a Meta ad, its click id (fbc). Without that choice the click id is never saved in your browser, and it is removed from the address bar",
   "Only if you allowed ad measurement, for the length of a visit (session storage): a note that the preview was already reported, so it is reported once",
@@ -171,11 +172,11 @@ export default function Privacy() {
               and browser type, which Plausible uses to count unique visitors without storing them. It receives the page
               address without its query (only campaign tags are kept), the other website you came from (its domain only),
               your market, which of our ad designs brought you (if any), how far you scrolled and how long you stayed, and for some steps a section number and whether you
-              chose to fill that section in by hand, a survey yes or no, which of our pages the payment button was on, a click on "I'd buy the printed one", the reason you tap after leaving payment, or which of our guides you were reading when you clicked its button. Never an answer from your folder.
+              chose to fill that section in by hand, a survey yes or no, which of our pages the payment button was on, that you started or finished the four questions on our set-up page (never your answers), a click on "I'd buy the printed one", the reason you tap after leaving payment, or which of our guides you were reading when you clicked its button. Never an answer from your folder.
             </p>
             <p className={p}>
               When a payment completes, our server (not your browser) tells Plausible about the sale: the amount, the
-              currency, your market and the campaign tags of your visit. So that Plausible counts it as a visit and not as a
+              currency, your market and the campaign tags of your visit. Stripe also keeps which of our pages you paid from. So that Plausible counts it as a visit and not as a
               server, it is sent with your browser type and your IP address with its last part removed (for example
               203.0.113.0), both noted when you opened the checkout and kept with the payment at Stripe. This happens
               whether or not you allowed ad measurement; no cookie and no advertising id is involved.

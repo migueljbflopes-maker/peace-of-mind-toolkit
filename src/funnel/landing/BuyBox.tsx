@@ -11,7 +11,7 @@ import { hasFolder } from "../folderPresence";
 import { isCheckComplete } from "../householdCheck";
 import { loadCheck } from "../storage";
 import { PREVIEW_PATH } from "../paths";
-import { PREVIEW } from "../copy/en";
+import { PREVIEW } from "../copy/preview";
 import { OFFER } from "../copy/offer";
 import { useStartTarget } from "./StartCta";
 import { mono } from "./editorial";
@@ -28,8 +28,11 @@ export function ownedHref(): string | null {
   return unlock ? `/unlock?token=${encodeURIComponent(unlock.token)}` : PREVIEW_PATH;
 }
 
-/** The price and the payment button of the pay-first landing; `sheet` when it is in the panel. */
-export function BuyBox({ sheet = false }: { sheet?: boolean }) {
+/** The page the payment opens from: cancelling at Stripe goes back there. */
+export type BuyFrom = "landing" | "builder";
+
+/** The price and the payment button of the pay-first pages; `sheet` when it is in the panel. */
+export function BuyBox({ sheet = false, from = "landing" }: { sheet?: boolean; from?: BuyFrom }) {
   const market = useMarket();
   const price = market.price.label;
   const box = useRef<HTMLDivElement>(null);
@@ -77,15 +80,15 @@ export function BuyBox({ sheet = false }: { sheet?: boolean }) {
   }, []);
 
   const buy = async () => {
-    track("buy_clicked", { from: "landing" });
+    track("buy_clicked", { from });
     setState("opening");
     try {
       // The server client loads here, not with the page.
       const { startCheckout } = await import("../leads");
-      const result = await startCheckout(market.id, { from: "landing" });
+      const result = await startCheckout(market.id, { from });
       if (!here.current) return;
       if (!result.ok) return setState("failed");
-      track("checkout_started", { from: "landing" });
+      track("checkout_started", { from });
       window.location.assign(result.url);
     } catch {
       setState("failed");

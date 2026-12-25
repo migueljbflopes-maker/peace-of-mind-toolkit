@@ -30,7 +30,7 @@ export function isMarketId(value: unknown): value is MarketId {
 export function resolveMarket(pathname: string, search: string, stored: string | null): MarketId {
   const segment = pathname.split("/")[1]?.toLowerCase();
   if (segment === "uk" || segment === "us") return segment;
-  if (pathname === "/" || pathname === "") return "nl";
+  if (pathname === "/" || pathname === "" || segment === "build") return "nl";
   const param = new URLSearchParams(search).get("m")?.toLowerCase();
   if (isMarketId(param)) return param;
   if (isMarketId(stored)) return stored;

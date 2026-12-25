@@ -8,14 +8,18 @@ import { FUNNEL, type MarketId } from "../_shared/redFolder.ts";
 
 export { FUNNEL };
 
+/** The two Dutch pages that sell before anything is filled in, and their addresses. */
+const PAY_PAGES = { landing: "/", builder: "/build" } as const;
+export type PayPage = keyof typeof PAY_PAGES;
+
 export interface SessionConfig {
   priceId: string;
   appUrl: string;
   market: MarketId;
   /** The buyer ticked the immediate-delivery box on /preview (UK and US; the Dutch pages have none). */
   consent?: boolean;
-  /** Opened from the pay-first landing, which is where cancelling returns. */
-  fromLanding?: boolean;
+  /** The pay-first page that opened the payment, which is where cancelling returns. */
+  from?: PayPage | null;
   /**
    * Purchase measurement (_shared/adMeasurement.ts measurementMetadata):
    * ad_consent and the UTM parameters, the masked IP and user agent for
@@ -43,16 +47,18 @@ export function consentOf(body: unknown): boolean {
   return (body as { consent?: unknown } | null)?.consent === true;
 }
 
-/** Whether the request says it came from the pay-first landing; any other value is /preview. */
-export function fromLandingOf(body: unknown): boolean {
-  return (body as { from?: unknown } | null)?.from === "landing";
+/** The pay-first page the request names; any other value is /preview (null). */
+export function payPageOf(body: unknown): PayPage | null {
+  const from = (body as { from?: unknown } | null)?.from;
+  return from === "landing" || from === "builder" ? from : null;
 }
 
-export function checkoutSessionParams({ priceId, appUrl, market, consent = false, fromLanding = false, measurement = {} }: SessionConfig) {
+export function checkoutSessionParams({ priceId, appUrl, market, consent = false, from = null, measurement = {} }: SessionConfig) {
   const base = appUrl.replace(/\/+$/, "");
-  const metadata: Record<string, string> = consent
-    ? { funnel: FUNNEL, market, digital_consent: "immediate_delivery_v2" }
-    : { funnel: FUNNEL, market };
+  const metadata: Record<string, string> = { funnel: FUNNEL, market };
+  if (consent) metadata.digital_consent = "immediate_delivery_v2";
+  // Which page sold it, so the two can be compared in Stripe by paid sales.
+  if (from) metadata.page = from;
   // Our own keys win over anything in `measurement`.
   const sessionMetadata: Record<string, string> = { ...measurement, ...metadata };
   return {
@@ -62,7 +68,7 @@ export function checkoutSessionParams({ priceId, appUrl, market, consent = false
     // `m` keeps the market when the browser comes back (src/funnel/markets).
     success_url: `${base}/success?session_id={CHECKOUT_SESSION_ID}&m=${market}`,
     // A pay-first buyer has no folder yet, and /preview would send them away.
-    cancel_url: fromLanding && market === "nl" ? `${base}/?checkout=cancelled` : `${base}/preview?checkout=cancelled&m=${market}`,
+    cancel_url: from && market === "nl" ? `${base}${PAY_PAGES[from]}?checkout=cancelled` : `${base}/preview?checkout=cancelled&m=${market}`,
     locale: "en" as const,
     // Stripe Tax (owner decision 2026-12-16). The three Prices are
     // tax-inclusive, so the total charged stays the price shown and

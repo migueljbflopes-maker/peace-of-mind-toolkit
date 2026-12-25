@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>AmIReady</title>
+    <!--
+      The one address ads link to while / and /build are compared
+      (docs/BOARD_DECISIONS.md, third round). Half of the visitors get each
+      page, at random. The device keeps its page, so a second click on an ad
+      shows the same one. The query (angle, UTM, click id) goes along. Nothing
+      is sent from here.
+    -->
+    <script>
+      (function () {
+        var key = "amiready.split.v1";
+        var page = null;
+        try {
+          page = localStorage.getItem(key);
+        } catch (e) {}
+        if (page !== "/" && page !== "/build") {
+          page = Math.random() < 0.5 ? "/" : "/build";
+          try {
+            localStorage.setItem(key, page);
+          } catch (e) {}
+        }
+        location.replace(page + location.search);
+      })();
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/" /></noscript>
+  </head>
+  <body>
+    <p><a href="/">Continue to AmIReady</a></p>
+  </body>
+</html>

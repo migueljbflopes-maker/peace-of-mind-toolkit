@@ -6,8 +6,8 @@ import { adsConversionId } from "./googleAds";
 
 const ConsentBannerView = lazy(() => import("./ConsentBannerView"));
 
-/** The pages where the question is asked: the three landings and /preview. Never /start, /folder or /success. */
-export const BANNER_PATHS = ["/", "/uk", "/us", PREVIEW_PATH] as const;
+/** The pages where the question is asked: the landings, /build and /preview. Never /start, /folder or /success. */
+export const BANNER_PATHS = ["/", "/uk", "/us", "/build", PREVIEW_PATH] as const;
 
 /** Whether this build measures ads at all: Meta through our server (VITE_AD_MEASUREMENT=on), or Google Ads. */
 export function adMeasurementConfigured(flag: string | undefined = import.meta.env.VITE_AD_MEASUREMENT): boolean {

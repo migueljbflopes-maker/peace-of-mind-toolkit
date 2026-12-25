@@ -6,7 +6,7 @@ server to be listed here with its justification. A change that sends anything
 not listed here is wrong until this file is updated in the same commit and
 the privacy-reviewer has passed it.
 
-Last reviewed: 2026-12-25 (new events `buy_opened`, `alert_tried`, `cancel_reason`; angles `alert`, `parents`). Earlier: 2026-12-24 (Board #3: the Dutch landing sells directly, `from`, new funnel events). Earlier: 2026-12-22 (shorter consent question, `hackers` banner angle). Earlier: 2026-12-17 (privacy-first ad measurement: Plausible purchase from the server, Meta Conversions API with consent). Earlier: 2026-12-16 (C15e: banner angle). First written in the Phase A audit (`docs/PHASE_A_AUDIT.md` section 2).
+Last reviewed: 2026-12-25 (`/build` and `/go`: events `build_started`, `build_done`, `page` in the payment metadata; new events `buy_opened`, `alert_tried`, `cancel_reason`; angles `alert`, `parents`). Earlier: 2026-12-24 (Board #3: the Dutch landing sells directly, `from`, new funnel events). Earlier: 2026-12-22 (shorter consent question, `hackers` banner angle). Earlier: 2026-12-17 (privacy-first ad measurement: Plausible purchase from the server, Meta Conversions API with consent). Earlier: 2026-12-16 (C15e: banner angle). First written in the Phase A audit (`docs/PHASE_A_AUDIT.md` section 2).
 
 ## 1. Red Folder funnel (v1.1, conversion sprint)
 
@@ -19,7 +19,7 @@ live in the browser's local storage on the device where they were typed.
 | Email, country, household size (number), created_at, emailed_at | `leads` table, written by `send-supply-list` | Optional "Email me this supply list" on `/result`, or "Email me this list" on `/` (Board #3, same function and fields); the user types the email. Kept up to 12 months, deleted straight away on request to welcome@am-i-ready.com (purged by hand; no automatic job yet) | Email only |
 | Email, household size, market (no other answer) | `send-supply-list` → Resend | The generic list for that household size, in the market's units; at most one email per address a day | Email only |
 | Email, Stripe Checkout Session id, paid_at, unlock token, market, receipt_sent_at, conversion_reported_at (a time only) | `purchases` table, written by `verify-purchase` or `red-folder-webhook` (same row, same data) | Server-verified unlock, the re-download link, and sending the receipt once. Kept as long as tax law requires sales records (7 years in NL) and for support | Email only |
-| Market, price shown (amount, currency), and `from: "landing"` when the button on `/` opened the payment (not stored) | `create-red-folder-checkout`; market also in the Checkout Session metadata | Charge the market's Stripe Price, and refuse if it differs from the price shown; `from` only picks the page that cancelling returns to | No |
+| Market, price shown (amount, currency), and `from` (`landing` or `builder`) when `/` or `/build` opened the payment | `create-red-folder-checkout`; market, and `from` as `page`, also in the metadata of the Checkout Session and its payment | Charge the market's Stripe Price, and refuse if it differs from the price shown; `from` picks the page that cancelling returns to and tells the two pages' sales apart | No |
 | `ad_consent` ("true"/"false"), `utm_source`, `utm_medium`, `utm_campaign`, `utm_content` (no email, at most 200 characters each) | `create-red-folder-checkout` → Checkout Session metadata (not the PaymentIntent) | Count each sale for the campaign that brought it (Plausible), and know whether Meta may be told. Basis: legitimate interest. Kept with the payment at Stripe, as long as the sales record (7 years in NL) | No |
 | `pl_ip`: the buyer's IP address with its last part removed (IPv4 last block 0, IPv6 first 48 bits), `pl_ua`: the browser's user agent, both from the checkout request | `create-red-folder-checkout` → Checkout Session metadata, every purchase | Plausible drops server-sent events that carry a server address or a bot user agent; these make the server-sent `purchase` count (owner decision 2026-12-17). Basis: legitimate interest. Kept with the payment at Stripe, as long as the sales record (7 years in NL). The full IP is never stored: anything that is not a plain IPv4 or IPv6 address (a port, a mapped address) is dropped, not masked | Masked IP: low |
 | `fbc` (`fb.1.<ms>.<fbclid>`), `fbp` (`fb.1.<ms>.<10 random digits>`), `ua` (user agent) | `create-red-folder-checkout` → Checkout Session metadata, **only when `ad_consent` is true** | Meta `Purchase` attribution (below). Basis: consent. Kept with the payment at Stripe, as long as the sales record | Advertising ids |
@@ -102,6 +102,13 @@ UTM parameters from the landing URL are kept in the tab's session storage
 (`amiready.analytics.utm.v1`) so later funnel events keep their campaign.
 The banner angle (`?angle=`, one of seven fixed values) is kept the same
 way (`amiready.analytics.angle.v1`, C15e); any other value is ignored.
+`/go` keeps which of the two Dutch selling pages this device was given (`/` or
+`/build`) in local storage (`amiready.split.v1`), so a second ad click shows
+the same one. It is a page address, not an id, and is never sent.
+The checkout request says which page opened it (`from`: `landing` or
+`builder`), kept at Stripe as `page` in the payment's metadata. The four
+answers given on `/build` (adults, children, daily medication, pets) are saved
+on the device like the household check's, and are never sent.
 A Stripe session id or an unlock token in the URL is never sent to
 Plausible or Google: both get the page path without its query, Plausible
 gets no same-site referrer, and gtag runs with `send_page_view: false`

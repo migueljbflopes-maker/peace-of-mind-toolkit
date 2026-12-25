@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CANCEL_NOTICE, CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, fromLandingOf, priceMatches, shownPriceOf } from "./session";
+import { CANCEL_NOTICE, CONSENT_NOTICE, FUNNEL, checkoutSessionParams, consentOf, payPageOf, priceMatches, shownPriceOf } from "./session";
 import { cleanAttribution, measurementMetadata } from "../_shared/adMeasurement";
 
 describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 multi-currency)", () => {
@@ -41,14 +41,22 @@ describe("create-red-folder-checkout session (BOARD_DECISIONS 3.4, 3.5; C10 mult
     expect(CONSENT_NOTICE).toContain("Our own refund still applies: email welcome@am-i-ready.com within 14 days of paying");
   });
 
-  it("cancelling returns to the page that opened the payment: the Dutch landing only when it says so", () => {
-    expect(fromLandingOf({ from: "landing" })).toBe(true);
-    for (const body of [null, {}, { from: "https://evil.example" }, { from: ["landing"] }]) expect(fromLandingOf(body)).toBe(false);
-    const cancel = (market: "nl" | "uk", fromLanding: boolean) =>
-      checkoutSessionParams({ priceId: "p", appUrl: "https://am-i-ready.com/", market, fromLanding }).cancel_url;
-    expect(cancel("nl", true)).toBe("https://am-i-ready.com/?checkout=cancelled");
-    expect(cancel("nl", false)).toBe("https://am-i-ready.com/preview?checkout=cancelled&m=nl");
-    expect(cancel("uk", true)).toBe("https://am-i-ready.com/preview?checkout=cancelled&m=uk");
+  it("cancelling returns to the page that opened the payment: a Dutch pay-first page only when it says so", () => {
+    expect(payPageOf({ from: "landing" })).toBe("landing");
+    expect(payPageOf({ from: "builder" })).toBe("builder");
+    for (const body of [null, {}, { from: "https://evil.example" }, { from: ["landing"] }, { from: "toString" }]) expect(payPageOf(body)).toBeNull();
+    const session = (market: "nl" | "uk", from: "landing" | "builder" | null) =>
+      checkoutSessionParams({ priceId: "p", appUrl: "https://am-i-ready.com/", market, from });
+    expect(session("nl", "landing").cancel_url).toBe("https://am-i-ready.com/?checkout=cancelled");
+    expect(session("nl", "builder").cancel_url).toBe("https://am-i-ready.com/build?checkout=cancelled");
+    expect(session("nl", null).cancel_url).toBe("https://am-i-ready.com/preview?checkout=cancelled&m=nl");
+    expect(session("uk", "landing").cancel_url).toBe("https://am-i-ready.com/preview?checkout=cancelled&m=uk");
+  });
+
+  it("keeps which page sold it on the session and the payment, for comparing the two in Stripe", () => {
+    const p = checkoutSessionParams({ priceId: "p", appUrl: "https://am-i-ready.com", market: "nl", from: "builder" });
+    expect(p.metadata).toEqual({ funnel: FUNNEL, market: "nl", page: "builder" });
+    expect(p.payment_intent_data.metadata).toEqual(p.metadata);
   });
 
   it("sends Stripe no customer data", () => {

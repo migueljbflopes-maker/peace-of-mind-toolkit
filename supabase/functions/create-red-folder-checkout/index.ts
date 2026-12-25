@@ -18,7 +18,7 @@
  */
 import Stripe from "stripe";
 import { PRICE_SECRET, marketOf } from "../_shared/redFolder.ts";
-import { checkoutSessionParams, consentOf, fromLandingOf, priceMatches, shownPriceOf } from "./session.ts";
+import { checkoutSessionParams, consentOf, payPageOf, priceMatches, shownPriceOf } from "./session.ts";
 import { cleanAttribution, clientIp, measurementMetadata } from "../_shared/adMeasurement.ts";
 
 const cors = {
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       ua: req.headers.get("user-agent"),
     });
     const session = await stripe.checkout.sessions.create(
-      checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body), fromLanding: fromLandingOf(body), measurement }),
+      checkoutSessionParams({ priceId, appUrl, market, consent: consentOf(body), from: payPageOf(body), measurement }),
     );
     if (!session.url) throw new Error("no session url");
     return json({ url: session.url }, 200);

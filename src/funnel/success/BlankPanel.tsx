@@ -22,9 +22,10 @@ export function BlankPanel({ market }: { market: Market }) {
   const [stored] = useState(() => loadCheck(market.defaultCountry));
   const [adults, setAdults] = useState(stored.adults ?? 2);
   const [children, setChildren] = useState(stored.children ?? 0);
-  // Unanswered questions print their lines; medication too, so a blank page can take it.
+  // What /build asked is kept, so these are the pages it showed. Unanswered
+  // questions print their lines; medication too, so a blank page can take it.
   const check = useMemo<HouseholdCheck>(
-    () => ({ ...EMPTY_CHECK, country: stored.country, adults, children, medication: true }),
+    () => ({ ...EMPTY_CHECK, country: stored.country, adults, children, pets: stored.pets, medication: stored.medication ?? true }),
     [stored, adults, children],
   );
   const folder = useMemo(() => emptyFolder(adults + children), [adults, children]);
