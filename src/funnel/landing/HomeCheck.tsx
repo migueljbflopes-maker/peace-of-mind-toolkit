@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import type { Market } from "../markets/types";
 import { MAX_COUNT, type HouseholdCheck } from "../householdCheck";
@@ -6,7 +6,11 @@ import { DAYS, MEALS_PER_PERSON_PER_DAY, supplyList, waterLabel } from "../suppl
 import { CHECK_CONTROLS } from "../copy/en";
 import { OFFER } from "../copy/offer";
 import { SupplyListEmail } from "./SupplyListEmail";
-import { h2, ink, mono, wrap } from "./editorial";
+import { h2, mono, wrap } from "./editorial";
+
+/** The page's buy buttons away from the hero: ink, so red stays for the hero, the price bar and the payment itself. */
+const ink =
+  "inline-flex items-center justify-center rounded-[4px] bg-ink px-6 text-center text-base font-semibold text-paper transition-colors duration-150 hover:bg-[color-mix(in_oklab,var(--ink)_85%,var(--paper))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 function Count({ label, value, min, onChange }: { label: string; value: number; min: number; onChange: (n: number) => void }) {
   const what = label.toLowerCase();
@@ -54,6 +58,8 @@ interface Props {
   setChildren: (n: number) => void;
   /** First use of the check: a count, a tick or the shopping list. */
   onUse: () => void;
+  /** The household size was changed: only then is it worth keeping. */
+  onCount: () => void;
   onBuy: () => void;
   /** False for someone who has already bought. */
   sell: boolean;
@@ -64,9 +70,13 @@ interface Props {
  * 72-hour shopping list. Ticks live in this component only: they are not
  * stored, and never sent.
  */
-export const HomeCheck = forwardRef<HTMLHeadingElement, Props>(function HomeCheck({ market, check, adults, kids, setAdults, setChildren, onUse, onBuy, sell }, heading) {
+export const HomeCheck = forwardRef<HTMLHeadingElement, Props>(function HomeCheck({ market, check, adults, kids, setAdults, setChildren, onUse, onCount, onBuy, sell }, heading) {
   const [have, setHave] = useState<ReadonlySet<string>>(new Set());
   const [shopOpen, setShopOpen] = useState(false);
+  const shop = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (shopOpen) shop.current?.focus({ preventScroll: true });
+  }, [shopOpen]);
   const toggle = (id: string) => {
     onUse();
     setHave((before) => {
@@ -118,8 +128,8 @@ export const HomeCheck = forwardRef<HTMLHeadingElement, Props>(function HomeChec
           <div>
             <h3 className={`${mono} border-b border-rule-strong pb-2`}>{OFFER.shopTitle}</h3>
             <div className="mt-4 flex max-w-[460px] gap-3">
-              <Count label={OFFER.adults} value={adults} min={1} onChange={(n) => (onUse(), setAdults(n))} />
-              <Count label={OFFER.children} value={kids} min={0} onChange={(n) => (onUse(), setChildren(n))} />
+              <Count label={OFFER.adults} value={adults} min={1} onChange={(n) => (onUse(), onCount(), setAdults(n))} />
+              <Count label={OFFER.children} value={kids} min={0} onChange={(n) => (onUse(), onCount(), setChildren(n))} />
             </div>
             <ul aria-label={OFFER.forDays} data-testid="figures" className="mt-4 flex max-w-[460px] justify-between gap-3 border-y border-rule py-3 font-mono text-[15px] font-medium tabular-nums leading-6 text-ink md:text-lg">
               {figures.map((f) => (
@@ -128,7 +138,7 @@ export const HomeCheck = forwardRef<HTMLHeadingElement, Props>(function HomeChec
             </ul>
             {shopOpen ? (
               <div data-testid="offer-list">
-                <p role="status" className="mt-4 text-base font-medium tabular-nums text-ink">
+                <p ref={shop} tabIndex={-1} role="status" className="mt-4 outline-none text-base font-medium tabular-nums text-ink">
                   {OFFER.shopMissing(shopMissing, list.length)}
                 </p>
                 <ul className="mt-2 border-t border-rule-strong">

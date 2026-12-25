@@ -100,7 +100,7 @@ async function open(page: Page, n: number) {
 test("each painted page matches the real PDF page, as poppler draws it", async ({ page }) => {
   await seed(page);
   await page.goto("/preview");
-  await expect(page.getByText("Page 11 of 13")).toBeVisible();
+  await expect(page.getByText("Page 11 of 15")).toBeVisible();
 
   for (const n of PAGES) {
     await open(page, n);

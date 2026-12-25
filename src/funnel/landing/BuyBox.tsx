@@ -70,6 +70,15 @@ export function BuyBox({ sheet = false }: { sheet?: boolean }) {
     return () => window.removeEventListener("pageshow", reset);
   }, []);
 
+  // Closing the panel while the payment page is on its way cancels the trip.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
   const buy = async () => {
     track("buy_clicked", { from: "landing" });
     if (!consent) {
@@ -82,6 +91,7 @@ export function BuyBox({ sheet = false }: { sheet?: boolean }) {
       // The server client loads here, not with the page.
       const { startCheckout } = await import("../leads");
       const result = await startCheckout(market.id, { consent: true, from: "landing" });
+      if (!here.current) return;
       if (!result.ok) return setState("failed");
       track("checkout_started", { from: "landing" });
       window.location.assign(result.url);

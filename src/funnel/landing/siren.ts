@@ -18,13 +18,13 @@ function easterSunday(year: number): Date {
 const DAY = 864e5;
 const sameDay = (a: Date, b: number) => a.getTime() === b;
 
-/** "yes", "no" (a holiday) or "unsure" (4 and 5 May). */
+/** "yes", "no" (a holiday, or 4 May, Remembrance Day) or "unsure" (5 May). */
 function isTested(monday: Date): "yes" | "no" | "unsure" {
   const month = monday.getUTCMonth();
   const date = monday.getUTCDate();
-  if (month === 4 && (date === 4 || date === 5)) return "unsure";
+  if (month === 4 && date === 5) return "unsure";
   const easter = easterSunday(monday.getUTCFullYear()).getTime();
-  const holiday = (month === 0 && date === 1) || sameDay(monday, easter + DAY) || sameDay(monday, easter + 50 * DAY);
+  const holiday = (month === 0 && date === 1) || (month === 4 && date === 4) || sameDay(monday, easter + DAY) || sameDay(monday, easter + 50 * DAY);
   return holiday ? "no" : "yes";
 }
 

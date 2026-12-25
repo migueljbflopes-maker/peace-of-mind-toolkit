@@ -8,9 +8,6 @@ import { cn } from "@/lib/utils";
  */
 export const wrap = "mx-auto w-full max-w-[1200px] px-4 md:px-8";
 export const mono = "font-mono text-[11px] uppercase leading-4 tracking-[0.12em] text-ink-muted md:text-xs";
-/** The page's buy buttons away from the hero: ink, so red stays for the hero, the price bar and the payment itself. */
-export const ink =
-  "inline-flex items-center justify-center rounded-[4px] bg-ink px-6 text-center text-base font-semibold text-paper transition-colors duration-150 hover:bg-[color-mix(in_oklab,var(--ink)_85%,var(--paper))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 export const h2 = "text-[28px] font-semibold leading-[1.1] tracking-[-0.02em] text-ink md:text-[40px]";
 
 /** "01 / The problem": the index line that opens each section. */

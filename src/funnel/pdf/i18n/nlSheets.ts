@@ -26,7 +26,7 @@ export const ALERT_PHRASES: readonly BilingualString[] = [
   p("Blijf uit de buurt", "Keep away from the area"),
   p("Verlaat het gebied", "Leave the area"),
   p("Drink geen kraanwater", "Do not drink tap water"),
-  p("Kook het kraanwater eerst", "Boil tap water before use"),
+  p("Kook het kraanwater eerst", "Boil tap water first, for 3 minutes"),
   p("Bel 112 alleen bij nood", "Call 112 only in an emergency"),
   p("Help mensen die hulp nodig hebben", "Help people who need help"),
   p("Het gevaar is geweken", "The danger is over"),
@@ -42,7 +42,10 @@ export const ALERT_WORDS: readonly BilingualString[] = [
 ];
 
 export const CALL_FIRST: BilingualString = p("Spreekt u Engels?", "Do you speak English?");
-export const CALL_ADDRESS: BilingualString = p("Mijn adres is:", "My address is:");
+export const CALL_ADDRESS: BilingualString = p("Het is op dit adres:", "It is at this address:");
+
+/** What the operator is likely to ask first. */
+export const CALL_ASKED: BilingualString = p("Politie, brandweer of ambulance? In welke plaats?", "Police, fire or ambulance? Which town?");
 
 export const CALL_PHRASES: readonly BilingualString[] = [
   p("Ik heb een ambulance nodig", "I need an ambulance"),
@@ -77,7 +80,7 @@ export const SHOPS: readonly { shop: BilingualString; items: readonly ShopItem[]
     shop: p("Supermarkt", "Supermarket"),
     items: [
       item("Drinkwater", "Drinking water", { amount: "water" }),
-      item("Eten dat je niet hoeft te koken", "Food that needs no cooking", { amount: "meals" }),
+      item("Eten zonder koken", "Food that needs no cooking", { amount: "meals" }),
       item("Bonen in blik", "Tinned beans"),
       item("Vis in blik", "Tinned fish"),
       item("Fruit in blik", "Tinned fruit"),
@@ -109,16 +112,21 @@ export const SHOPS: readonly { shop: BilingualString; items: readonly ShopItem[]
       item("Batterijen", "Batteries"),
       item("Noodradio", "Emergency radio, battery or wind-up"),
       item("Powerbank", "Power bank"),
-      item("Waxinelichtjes en lucifers", "Tea lights and matches"),
       item("Hamer, zaag en tang", "Hammer, saw and pliers"),
+    ],
+  },
+  {
+    shop: p("HEMA of Action", "Household shops"),
+    items: [
       item("Dekens", "Blankets"),
-      item("Fluitje", "Whistle"),
+      item("Waxinelichtjes en lucifers", "Tea lights and matches"),
+      item("Fluitje", "Whistle; else a sports shop"),
     ],
   },
   {
     shop: p("Apotheek en bank", "Pharmacy and bank"),
     items: [
-      item("Herhaalrecept", "Repeat prescription", { when: "medication" }),
+      item("Medicijnen (herhaalrecept)", "Medication, on a repeat prescription", { when: "medication" }),
       item("Contant geld", "Cash, small notes and coins", { amount: "cash" }),
     ],
   },

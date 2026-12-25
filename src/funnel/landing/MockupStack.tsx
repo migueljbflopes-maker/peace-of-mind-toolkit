@@ -9,12 +9,9 @@ const PAGE_ONE_ALT =
 const FRIDGE_ALT =
   "The fridge sheet of the Red Folder: home address, emergency number, each person's allergies and medication, and who to call first";
 
-const DUTCH_ALT = "The alerts sheet of the Red Folder: common NL-Alert phrases in Dutch with their English, and what to say when calling 112";
-
 /** What the hero puts in front, and what peeks out behind (C15e message match). */
 function heroPages(set: MockupSet, angle: Angle | null) {
   if (angle === "fridge") return { front: set.fridgeHero, alt: FRIDGE_ALT, behind: [set.pages[0], set.pages[7]] };
-  if (angle === "alert" && set.dutch) return { front: set.dutch.hero, alt: DUTCH_ALT, behind: [set.pages[0], set.pages[6]] };
   if (angle === "blackout") return { front: set.pages[0], alt: PAGE_ONE_ALT, behind: [set.pages[1], set.pages[1]] };
   return { front: set.pages[0], alt: PAGE_ONE_ALT, behind: [set.pages[6], set.pages[1]] };
 }
@@ -72,10 +69,17 @@ export function RedCover({ family, className }: { family: string; className?: st
 export const PAPER_SHADOW =
   "0 0.5px 0 rgba(35,30,27,0.08), 0 1px 2px rgba(35,30,27,0.10), 0 12px 24px -12px rgba(35,30,27,0.30), 0 30px 50px -30px rgba(35,30,27,0.28)";
 
-export function MockupStack({ className, angle = null }: { className?: string; angle?: Angle | null }) {
+interface Props {
+  className?: string;
+  angle?: Angle | null;
+  /** Another page in front, in place of the angle's own. */
+  lead?: { front: string; alt: string };
+}
+
+export function MockupStack({ className, angle = null, lead }: Props) {
   const set = mockupFor(useMarket());
   if (angle === "kit") return <KitSheet set={set} className={cn(className, "w-full max-w-[520px]")} />;
-  const { front, alt, behind } = heroPages(set, angle);
+  const { front, alt, behind } = { ...heroPages(set, angle), ...lead };
   const ratio = `${set.width} / ${set.height}`;
   const sheet = "absolute inset-0 overflow-hidden rounded-[1px] bg-white";
   return (
@@ -102,10 +106,10 @@ export function MockupStack({ className, angle = null }: { className?: string; a
 }
 
 /** Phones: the top of the lead page and the red cover in a 236 px strip, fading into the paper. */
-export function MockupStrip({ className, angle = null }: { className?: string; angle?: Angle | null }) {
+export function MockupStrip({ className, angle = null, lead }: Props) {
   const set = mockupFor(useMarket());
   if (angle === "kit") return <KitSheet set={set} className={className} />;
-  const { front, alt } = heroPages(set, angle);
+  const { front, alt } = { ...heroPages(set, angle), ...lead };
   return (
     <figure
       className={cn("relative h-[236px] overflow-hidden px-2 pt-1", className)}

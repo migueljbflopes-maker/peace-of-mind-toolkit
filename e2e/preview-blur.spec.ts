@@ -23,7 +23,7 @@ async function seed(page: Page) {
 test("every /preview page is sharp in its top 45 % and has no readable edge in its lower 55 %", async ({ page }) => {
   await seed(page);
   await page.goto("/preview");
-  await expect(page.getByText(/^Page \d+ of 13$/)).toBeVisible();
+  await expect(page.getByText(/^Page \d+ of 15$/)).toBeVisible();
   const canvas = page.getByTestId("showcase-page").locator("canvas");
   for (let n = 1; n <= 13; n++) {
     await page.getByRole("button", { name: new RegExp(`^Page ${n}: `) }).click();

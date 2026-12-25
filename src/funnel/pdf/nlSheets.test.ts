@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALERT_PHRASES, ALERT_WORDS, CALL_PHRASES, NEIGHBOUR_PHRASES, SHOPS, SHOP_PHRASES } from "./i18n/nlSheets";
+import { ALERT_PHRASES, ALERT_WORDS, CALL_ADDRESS, CALL_ASKED, CALL_FIRST, CALL_PHRASES, NEIGHBOUR_PHRASES, SHOPS, SHOP_PHRASES } from "./i18n/nlSheets";
 import { FIXTURE_CASES, fixtureInput, renderFixture } from "./fixtures/render";
 
 /** The two Dutch sheets (2026-12-25): Netherlands only, and sized to the household. */
@@ -7,7 +7,7 @@ const cases = (market: string) => FIXTURE_CASES.filter((c) => c.market === marke
 
 describe("the Dutch sheets", () => {
   it("wait for a native speaker's review, every string of them", () => {
-    const all = [...ALERT_PHRASES, ...ALERT_WORDS, ...CALL_PHRASES, ...NEIGHBOUR_PHRASES, ...SHOP_PHRASES, ...SHOPS.flatMap((s) => [s.shop, ...s.items])];
+    const all = [...ALERT_PHRASES, ...ALERT_WORDS, CALL_ADDRESS, CALL_ASKED, CALL_FIRST, ...CALL_PHRASES, ...NEIGHBOUR_PHRASES, ...SHOP_PHRASES, ...SHOPS.flatMap((s) => [s.shop, ...s.items])];
     for (const s of all) {
       expect(s.nl.trim() && s.en.trim(), s.nl).toBeTruthy();
       expect(s.needsNativeReview, s.nl).toBe(true);

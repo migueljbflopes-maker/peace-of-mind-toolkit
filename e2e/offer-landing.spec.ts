@@ -104,7 +104,7 @@ for (const [angle, h1, first] of [
   ["blackout", "When the phone is dead, the plan is on paper.", "What is your home missing tonight?"],
   ["fridge", "The one sheet on your fridge that tells anyone what to do.", "What is your home missing tonight?"],
   ["kit", "Your household's whole emergency plan, printed tonight.", "What is your home missing tonight?"],
-  ["alert", "NL-Alerts come in Dutch. Can you read one?", "It's 3 a.m. Your phone sounds the alarm. Can you read this?"],
+  ["alert", "Most of an NL-Alert is in Dutch. Can you read it?", "It's 3 a.m. Your phone sounds the alarm. Can you read this?"],
   ["parents", "If the phones go down, will your parents know what to do?", "What is your home missing tonight?"],
   ["gov", "When the network goes down, paper still works.", "The government's plan is free. Here is what €29 adds."],
 ] as const) {
@@ -224,6 +224,34 @@ test("leaving Stripe without paying says nothing was charged and asks why, in on
   await back.getByRole("button", { name: "I want to see it first" }).click();
   await expect(back.getByRole("link", { name: "Fill it in free" })).toHaveAttribute("href", "/start");
   expect((await events(page)).filter((e) => e.event === "cancel_reason").map((e) => e.props)).toEqual([{ a: "see_first", market: "nl" }]);
+});
+
+test("back from Stripe, the visitor finds the ad's page they left", async ({ page }) => {
+  await page.goto("/?angle=parents");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("If the phones go down, will your parents know what to do?");
+  await page.goto("/?checkout=cancelled");
+  await expect(page.getByText("You left the payment page. Nothing was charged.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("If the phones go down, will your parents know what to do?");
+});
+
+test("closing the panel while the payment page opens keeps the visitor here", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/functions/v1/create-red-folder-checkout", async (route) => {
+    await held;
+    await route.fulfill(json({ url: "https://checkout.stripe.com/c/pay/cs_test_closed0000001" }));
+  });
+  await page.goto("/");
+  await page.locator("#hero-cta").click();
+  const sheet = page.getByRole("dialog", { name: "Your Red Folder" });
+  await sheet.getByRole("checkbox").check();
+  await sheet.getByRole("button", { name: "Pay €29 and download" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const answered = page.waitForResponse("**/functions/v1/create-red-folder-checkout");
+  release();
+  await answered;
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/127\.0\.0\.1|localhost/);
 });
 
 test("the printed version is only counted: nothing is sold, no contact is asked", async ({ page }) => {

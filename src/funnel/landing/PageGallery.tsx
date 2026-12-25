@@ -7,11 +7,11 @@ import { PAPER_SHADOW, RedCover } from "./MockupStack";
 /**
  * "Inside the kit" (C15f): the red folder, then each printed page as
  * a filed sheet showing its top part, tagged INCLUDED · PAGE 01 to 06 and
- * BONUS for the extra sheets (`dutch` adds the two of the Netherlands). The public images are cut below their top
+ * BONUS for the extra sheets. The public images are cut below their top
  * (C15c), so each card frames only that part. Desktop: cover beside a 4×2
  * grid. Phones: a horizontal scroll-snap row.
  */
-export function PageGallery({ dutch = [] }: { dutch?: readonly { tag: string; caption: string }[] }) {
+export function PageGallery({ extra = [] }: { extra?: readonly { src: string; tag: string; caption: string }[] }) {
   const market = useMarket();
   const set = mockupFor(market);
   return (
@@ -23,10 +23,8 @@ export function PageGallery({ dutch = [] }: { dutch?: readonly { tag: string; ca
         aria-label="The printed sections"
         className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10 lg:overflow-visible lg:px-0"
       >
-        {[...set.pages, ...(set.dutch?.pages.slice(0, dutch.length) ?? [])].map((src, i) => {
+        {[...set.pages.map((src, i) => ({ src, tag: LANDING.pageTags[i], caption: LANDING.pageCaptions[i] })), ...extra].map(({ src, tag, caption }, i) => {
           const bonus = i >= 6;
-          const tag = i < 8 ? LANDING.pageTags[i] : dutch[i - 8].tag;
-          const caption = i < 8 ? LANDING.pageCaptions[i] : dutch[i - 8].caption;
           return (
             <li key={src} className="w-[72vw] max-w-[300px] shrink-0 snap-start lg:w-auto lg:max-w-none">
               <p className={cn("mb-2 font-mono text-[10.5px] uppercase tracking-[0.12em] tabular-nums", bonus ? "text-dossier-ink" : "text-ink-muted")}>

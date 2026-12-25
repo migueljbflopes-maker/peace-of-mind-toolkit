@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@/analytics/track";
 import { OFFER } from "../copy/offer";
 import { nextSirenTest } from "./siren";
@@ -10,6 +10,11 @@ export function AlertTest({ price, onBuy, sell }: { price: string; onBuy: () => 
   // Set after the first paint: the page is prerendered, and the date depends on today.
   const [siren, setSiren] = useState<string | null>(null);
   useEffect(() => setSiren(nextSirenTest(new Date())), []);
+  // The pressed button is gone: the focus goes to the answer.
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (answer !== null) result.current?.focus({ preventScroll: true });
+  }, [answer]);
   const button =
     "min-h-[52px] rounded-[4px] border border-[color-mix(in_oklab,var(--paper)_50%,transparent)] px-4 text-left text-base font-medium text-paper hover:bg-paper hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper";
 
@@ -50,7 +55,7 @@ export function AlertTest({ price, onBuy, sell }: { price: string; onBuy: () => 
               </div>
             </fieldset>
           ) : (
-            <div role="status" className="mt-5">
+            <div ref={result} tabIndex={-1} role="status" className="mt-5 outline-none">
               <p className="text-lg font-semibold">{answer === OFFER.alertRight ? OFFER.alertYes : OFFER.alertNo}</p>
               <p className="mt-1 max-w-[60ch] text-base leading-6 text-[color-mix(in_oklab,var(--paper)_88%,transparent)]">{OFFER.alertEnglish}</p>
             </div>

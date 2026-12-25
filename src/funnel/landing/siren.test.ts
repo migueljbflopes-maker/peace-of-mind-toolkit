@@ -16,7 +16,8 @@ describe("the next Dutch siren test", () => {
     expect(at("2029-03-20T10:00:00Z")).toBe("Monday 7 May");
     expect(at("2028-06-01T10:00:00Z")).toBe("Monday 3 July");
   });
-  it("names no date around 4 and 5 May, when the rule is not clear to us", () => {
-    expect(at("2026-05-01T10:00:00Z")).toBeNull();
+  it("skips 4 May, and names no date when it would be 5 May: the rule is not clear to us", () => {
+    expect(at("2026-05-01T10:00:00Z")).toBe("Monday 1 June");
+    expect(at("2031-05-01T10:00:00Z")).toBeNull();
   });
 });

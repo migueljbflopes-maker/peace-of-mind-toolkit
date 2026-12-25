@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { mockupFor } from "@/components/RedFolderMockup";
 import { track } from "@/analytics/track";
-import { angleOf, rememberAngle } from "@/analytics/angle";
+import { angleOf, currentAngle, rememberAngle } from "@/analytics/angle";
 import { HOW_IT_WORKS_ANCHOR, PRICING_ANCHOR } from "@/config/routes";
 import { PRINTED_BINDER_PRICE_LABEL } from "@/config/pricing";
 import { useMarket } from "../markets";
@@ -30,12 +30,17 @@ const red =
 /** Back from Stripe without paying: nothing was charged, and one tap on why. */
 function Cancelled({ startHref }: { startHref: string }) {
   const [reason, setReason] = useState<keyof typeof OFFER.cancelledThanks | null>(null);
+  // The pressed button is gone: the focus goes to its answer.
+  const thanks = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (reason) thanks.current?.focus({ preventScroll: true });
+  }, [reason]);
   return (
     <div className="border-b border-rule bg-paper-sunk">
       <div role="status" className={`${wrap} py-3 text-[15px] leading-6 text-ink`}>
         <p className="font-medium">{OFFER.cancelled}</p>
         {reason ? (
-          <p>
+          <p ref={thanks} tabIndex={-1} className="outline-none">
             {OFFER.cancelledThanks[reason]}{" "}
             {reason === "see_first" && (
               <Link to={startHref} className="font-medium underline underline-offset-4">
@@ -100,7 +105,7 @@ function Compare({ price }: { price: string }) {
         </table>
         <p className="mt-4 text-xs leading-5 text-ink-muted">
           {OFFER.compareSource}{" "}
-          <a href="https://english.denkvooruit.nl" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
+          <a href="https://english.denkvooruit.nl/prepare-yourself/make-an-emergency-plan" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-2">
             english.denkvooruit.nl
           </a>
         </p>
@@ -182,7 +187,9 @@ function PriceBar({ price, onBuy }: { price: string; onBuy: () => void }) {
 export default function OfferLanding() {
   const market = useMarket();
   const { search } = useLocation();
-  const angle = angleOf(search);
+  const cancelled = new URLSearchParams(search).get("checkout") === "cancelled";
+  // Stripe sends people back without the ad's angle: they return to the page they left.
+  const angle = angleOf(search) ?? (cancelled ? currentAngle() : null);
   const hero = (angle && HEROES[angle]) || DEFAULT_HERO;
   const price = market.price.label;
   const start = useStartTarget();
@@ -191,6 +198,7 @@ export default function OfferLanding() {
   const [children, setChildren] = useState(stored.children ?? 0);
   const [owned] = useState(ownedHref);
   const [used, setUsed] = useState(false);
+  const [counted, setCounted] = useState(false);
   const [buying, setBuying] = useState(false);
   const checkHeading = useRef<HTMLHeadingElement>(null);
 
@@ -200,11 +208,11 @@ export default function OfferLanding() {
   useEffect(() => track("landing_view"), []);
 
   const check: HouseholdCheck = { ...stored, adults, children };
-  // Kept on this device only once the visitor used the check.
+  // Kept on this device only once the visitor changed a number.
   useEffect(() => {
     // With a folder already started, its own check stays as it is.
-    if (used && !hasFolder()) saveCheck({ ...stored, adults, children });
-  }, [used, stored, adults, children]);
+    if (counted && !hasFolder()) saveCheck({ ...stored, adults, children });
+  }, [counted, stored, adults, children]);
 
   const use = () => {
     if (!used) track("list_opened");
@@ -214,7 +222,6 @@ export default function OfferLanding() {
     track("buy_opened");
     setBuying(true);
   };
-  const cancelled = new URLSearchParams(search).get("checkout") === "cancelled";
 
   const sections = {
     check: (
@@ -228,6 +235,7 @@ export default function OfferLanding() {
         kids={children}
         setChildren={setChildren}
         onUse={use}
+        onCount={() => setCounted(true)}
         onBuy={buy}
         sell={!owned}
       />
@@ -268,10 +276,10 @@ export default function OfferLanding() {
               >
                 {OFFER.heroCheck}
               </button>
-              <MockupStrip angle={angle} className="mt-3 md:hidden" />
+              <MockupStrip angle={angle} lead={hero.lead === "alert" ? OFFER.dutchHero : undefined} className="mt-3 md:hidden" />
             </div>
             <div className="hidden md:col-span-5 md:block">
-              <MockupStack angle={angle} className="mt-6 w-[70%] max-w-[340px]" />
+              <MockupStack angle={angle} lead={hero.lead === "alert" ? OFFER.dutchHero : undefined} className="mt-6 w-[70%] max-w-[340px]" />
               <p className="mt-12 text-center text-xs text-ink-muted">{LANDING.exampleNote(mockupFor(market).family)}</p>
             </div>
           </div>
@@ -305,7 +313,7 @@ export default function OfferLanding() {
         <section className="border-t border-rule py-10 md:py-20">
           <div className={wrap}>
             <h2 className={`${mono} mb-6`}>{OFFER.index.inside}</h2>
-            <PageGallery dutch={OFFER.dutchPages} />
+            <PageGallery extra={OFFER.dutchPages} />
             <p className="mt-6 text-sm text-ink-muted">{LANDING.exampleNote(mockupFor(market).family)}</p>
           </div>
         </section>

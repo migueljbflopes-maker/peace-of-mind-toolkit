@@ -10,6 +10,7 @@ import {
   ALERT_PHRASES,
   ALERT_WORDS,
   CALL_ADDRESS,
+  CALL_ASKED,
   CALL_FIRST,
   CALL_PHRASES,
   DUTCH_SHEETS,
@@ -2283,17 +2284,24 @@ function dutchSheet(c: Ctx) {
   text(doc, `Calling ${c.emergency}`, rx, top + 8, { face: "sansBold", size: 13 });
   text(doc, "Ask for English first. If that fails, read these out.", rx, top + 13, { size: 8.6, color: COLOR.ink2 });
   let ry = phraseList(c, [CALL_FIRST], rx, top + 20.5, half);
+  caps(doc, "They will ask", rx, ry - 0.6, { color: COLOR.ink });
+  text(doc, CALL_ASKED.nl, rx, ry + 4.6, { face: "sansSemi", size: 9 });
+  text(doc, CALL_ASKED.en, rx, ry + 8.8, { size: 8.6, color: COLOR.ink2 });
+  rule(doc, rx, rx + half, ry + 10.8);
+  ry += 16;
   text(doc, CALL_ADDRESS.nl, rx, ry, { face: "sansSemi", size: 10.5 });
   text(doc, CALL_ADDRESS.en, rx + half, ry, { size: 8.6, color: COLOR.ink2, align: "right" });
   if (c.input.folder.homeAddress.trim()) {
     const address = fitAddress(c, half, [12, 11, 10, 9]);
     text(doc, address.lines, rx, ry + 6.4, { face: "sansBold", size: address.size });
-    ry += 6.4 + address.lines.length * lh(address.size) + 4;
+    ry += 6.4 + address.lines.length * lh(address.size);
   } else {
     penLine(doc, rx, ry + PEN, half);
     penLine(doc, rx, ry + 2 * PEN, half);
-    ry += 2 * PEN + 8;
+    ry += 2 * PEN + 4;
   }
+  text(doc, "Not at home? Give the address where you are.", rx, ry, { size: 8.6, color: COLOR.ink2 });
+  ry += 7.5;
   ry = phraseList(c, CALL_PHRASES, rx, ry, half) + 1;
   rule(doc, rx, f.right, ry - 4, "strong");
   caps(doc, "Asking a neighbour", rx, ry + 0.8, { color: COLOR.ink });
@@ -2306,7 +2314,9 @@ function shoppingSheet(c: Ctx) {
   const { doc, f, cap, market } = c;
   newSection(c, SHOPPING);
   text(doc, `For ${composition(c.input.check, petsOf(c))}. Dutch name first, as on the shelf. Foods are our suggestions.`, X(c), c.y, { size: 8.6, color: COLOR.ink2 });
-  const needed = (i: ShopItem) => (i.when === "baby" ? cap.babySupplies : i.when === "pets" ? cap.hasPets : i.when === "medication" ? cap.hasMedication : true);
+  // A blank folder has no answer about pets yet: keep the line, and say so.
+  const petsUnknown = !c.input.check.pets.length;
+  const needed = (i: ShopItem) => (i.when === "baby" ? cap.babySupplies : i.when === "pets" ? cap.hasPets || petsUnknown : i.when === "medication" ? cap.hasMedication : true);
   const cash = market.cashAdvice ? `€${market.cashAdvice.perAdult * cap.adults + market.cashAdvice.perChild * cap.children}` : "";
   const amounts = { water: `${waterTotal(cap.people, market)} ${market.water.unit}`, meals: `${cap.people * MEALS_PER_PERSON_PER_DAY * DAYS} meals`, cash };
   const gap = 10;
@@ -2323,7 +2333,7 @@ function shoppingSheet(c: Ctx) {
         checkbox(doc, x, y);
         text(doc, it.nl, x + 5.5, y, { face: "sansSemi", size: 10 });
         if (it.amount) text(doc, amounts[it.amount], x + half, y, { face: "monoBold", size: 10, align: "right" });
-        text(doc, it.en, x + 5.5, y + 4, { size: 8.4, color: COLOR.ink2 });
+        text(doc, it.when === "pets" && petsUnknown ? `${it.en}, if you have pets` : it.en, x + 5.5, y + 4, { size: 8.4, color: COLOR.ink2 });
         rule(doc, x, x + half, y + 6);
         y += 10.4;
       }

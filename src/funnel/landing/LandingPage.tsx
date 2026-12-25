@@ -58,7 +58,7 @@ export default function LandingPage() {
   const { search } = useLocation();
   const angle = angleOf(search);
   // Banner message match (C15e): fridge, blackout, kit and hackers get their own hero.
-  const hero = angle && angle !== "gov" && angle !== "alert" && angle !== "parents" ? landingAngleHero(market, angle) : copy;
+  const hero = (angle && landingAngleHero(market, angle)) || copy;
   useEffect(() => {
     rememberAngle(search);
   }, [search]);

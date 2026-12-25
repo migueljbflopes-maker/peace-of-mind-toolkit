@@ -6,7 +6,7 @@ server to be listed here with its justification. A change that sends anything
 not listed here is wrong until this file is updated in the same commit and
 the privacy-reviewer has passed it.
 
-Last reviewed: 2026-12-24 (Board #3: the Dutch landing sells directly, `from`, new funnel events). Earlier: 2026-12-22 (shorter consent question, `hackers` banner angle). Earlier: 2026-12-17 (privacy-first ad measurement: Plausible purchase from the server, Meta Conversions API with consent). Earlier: 2026-12-16 (C15e: banner angle). First written in the Phase A audit (`docs/PHASE_A_AUDIT.md` section 2).
+Last reviewed: 2026-12-25 (new events `buy_opened`, `alert_tried`, `cancel_reason`; angles `alert`, `parents`). Earlier: 2026-12-24 (Board #3: the Dutch landing sells directly, `from`, new funnel events). Earlier: 2026-12-22 (shorter consent question, `hackers` banner angle). Earlier: 2026-12-17 (privacy-first ad measurement: Plausible purchase from the server, Meta Conversions API with consent). Earlier: 2026-12-16 (C15e: banner angle). First written in the Phase A audit (`docs/PHASE_A_AUDIT.md` section 2).
 
 ## 1. Red Folder funnel (v1.1, conversion sprint)
 
@@ -100,7 +100,7 @@ property; it is not sensitive.
 
 UTM parameters from the landing URL are kept in the tab's session storage
 (`amiready.analytics.utm.v1`) so later funnel events keep their campaign.
-The banner angle (`?angle=`, one of five fixed values) is kept the same
+The banner angle (`?angle=`, one of seven fixed values) is kept the same
 way (`amiready.analytics.angle.v1`, C15e); any other value is ignored.
 A Stripe session id or an unlock token in the URL is never sent to
 Plausible or Google: both get the page path without its query, Plausible

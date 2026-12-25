@@ -46,18 +46,23 @@ export const OFFER = {
   compareHead: ["Free government plan", "Red Folder"],
   compare: [
     ["Who lives here, contacts, meeting place", "Yes", "Yes"],
-    ["Water, meals and cash worked out for your household", "No", "Yes"],
-    ["Allergies, medication and doses, in Dutch and English", "No", "Yes"],
+    ["Water, meals and cash for your household", "Rules on the website", "Worked out"],
+    ["Medical details", "Special assistance", "Allergies, medication and doses, per person"],
     ["Common alert phrases and 112 sentences in Dutch", "No", "Yes"],
     ["Shopping list with Dutch product names", "No", "Yes"],
-    ["Wallet card for each person", "Separate card", "Yes"],
+    ["Wallet card for each person", "Not in the plan", "Yes"],
     ["EVACUATED sign for the front door", "No", "Yes"],
   ],
-  compareSource: "Compared with the emergency plan PDF at",
+  compareSource: "Compared on 25 December 2026 with the plan PDF at",
 
+  /** The Netherlands' two Dutch sheets (scripts/build-mockup.mjs). */
+  dutchHero: {
+    front: "/mockup/page-9-hero.webp",
+    alt: "The alerts sheet of the Red Folder: common NL-Alert phrases in Dutch with their English, and what to say when calling 112",
+  },
   dutchPages: [
-    { tag: "Bonus · Dutch alerts", caption: "NL-Alert phrases, and what to say to 112" },
-    { tag: "Bonus · Shopping list", caption: "The 72-hour list by shop, in Dutch" },
+    { src: "/mockup/page-9.webp", tag: "Bonus · Dutch alerts", caption: "NL-Alert phrases, and what to say to 112" },
+    { src: "/mockup/page-10.webp", tag: "Bonus · Shopping list", caption: "The 72-hour list by shop, in Dutch" },
   ],
 
   sheetTitle: "Your Red Folder",
@@ -77,7 +82,7 @@ export const OFFER = {
   intro: "Print it tonight and fill it in with a pen, or type it in on your phone first. Anyone at home can use it without a signal. A PDF of about 14 A4 pages; binder not included.",
   contentsTitle: "In the PDF",
   contents: [
-    "Fridge sheet for sitters, with the medical table for paramedics in Dutch and English",
+    "Fridge sheet for sitters, with a medical table for paramedics, headed in Dutch and English",
     "Alerts & 112 in Dutch: the common phrases with their English, and your address to read out",
     "72-hour shopping list by shop, with the Dutch product names",
     "An ICE wallet card for each person",
@@ -159,7 +164,7 @@ export const HEROES: Partial<Record<Angle, OfferHero>> = {
   },
   fridge: {
     h1: "The one sheet on your fridge that tells anyone what to do.",
-    sub: "Your address, 112, who to call, and the medical table a paramedic can read in Dutch and English.",
+    sub: "Your address, 112, who to call, and a medical table for a paramedic, headed in Dutch and English.",
     lead: "check",
   },
   kit: {
@@ -168,7 +173,7 @@ export const HEROES: Partial<Record<Angle, OfferHero>> = {
     lead: "check",
   },
   alert: {
-    h1: "NL-Alerts come in Dutch. Can you read one?",
+    h1: "Most of an NL-Alert is in Dutch. Can you read it?",
     sub: "Print the common alert phrases in English, what to say to 112, and your family's 72-hour plan.",
     lead: "alert",
   },
