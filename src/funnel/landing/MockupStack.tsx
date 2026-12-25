@@ -9,9 +9,12 @@ const PAGE_ONE_ALT =
 const FRIDGE_ALT =
   "The fridge sheet of the Red Folder: home address, emergency number, each person's allergies and medication, and who to call first";
 
+const DUTCH_ALT = "The alerts sheet of the Red Folder: common NL-Alert phrases in Dutch with their English, and what to say when calling 112";
+
 /** What the hero puts in front, and what peeks out behind (C15e message match). */
 function heroPages(set: MockupSet, angle: Angle | null) {
   if (angle === "fridge") return { front: set.fridgeHero, alt: FRIDGE_ALT, behind: [set.pages[0], set.pages[7]] };
+  if (angle === "alert" && set.dutch) return { front: set.dutch.hero, alt: DUTCH_ALT, behind: [set.pages[0], set.pages[6]] };
   if (angle === "blackout") return { front: set.pages[0], alt: PAGE_ONE_ALT, behind: [set.pages[1], set.pages[1]] };
   return { front: set.pages[0], alt: PAGE_ONE_ALT, behind: [set.pages[6], set.pages[1]] };
 }

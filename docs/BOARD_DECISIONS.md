@@ -200,6 +200,27 @@ real sale. For `/` only; `/uk` and `/us` keep the build-first page.
 - Main metric: `list_opened`, then `buy_clicked` and `checkout_started`, of
   visitors from Facebook and Instagram feeds (not Audience Network).
 
+### Second round (2026-12-25): "muito mais agressivo"
+
+Miguel asked for more in features, landing pages, calls to action and
+conversion. Still true facts only: no countdown, no invented buyers, no popup.
+
+- **Two Dutch sheets in the Netherlands PDF**, included in the €29: alerts & 112
+  in Dutch, and the 72-hour list by shop. The Dutch waits for a native review
+  (`src/funnel/pdf/i18n/nlSheets.ts`).
+- **The hero sells.** Its red button opens the payment panel; the free check is
+  the second choice. The same panel opens from every other buy button.
+- **"What is your home missing tonight?"** replaces the plain list. Ticks are
+  not stored or sent. Someone with all five on paper is told they may not
+  need the folder.
+- **One hero and first section per ad:** `hackers`, `blackout`, `fridge`, `kit`,
+  `gov`, and new `alert` and `parents`.
+- **Comparison with the free government plan,** from its PDF as read on
+  2026-12-25. Check it again when that PDF changes.
+- **The next siren test** is a real date, worked out from the official rule.
+- **After leaving Stripe:** one tap on why (`cancel_reason`).
+- Main metric: `buy_opened`, then `checkout_started`.
+
 ## 8. Out of scope
 **Smoke test only (measure, don't build):** client-side PDF compiler · Offer B subscription · Dead Man's Switch / inactivity sender · expiry radar.
 

@@ -119,7 +119,8 @@ describe("v2 structure: cover, Start here, core, modules, bonus (V1-5)", () => {
   it.each(FIXTURE_CASES)("$name: cover, then Start here, then only the modules that apply", ({ fixture, market }) => {
     const r = renderFixture(fixtureInput(fixture, market));
     const want = EXPECTED[fixture.id];
-    expect(r.pages).toBe(want.pages);
+    // The Netherlands adds the two Dutch sheets (2026-12-25).
+    expect(r.pages).toBe(want.pages + (market === "nl" ? 2 : 0));
     expect(r.page(1)).toContain("72-hour household emergency plan");
     expect(r.page(2)).toContain("00 START HERE: 20 MINUTES");
     if (want.modules) expect(r.flat).toContain(want.modules);

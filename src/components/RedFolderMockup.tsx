@@ -13,6 +13,8 @@ export interface MockupSet {
   pages: string[];
   /** Page 7, the fridge sheet, in the hero's treatment (top readable, rest blurred). */
   fridgeHero: string;
+  /** Netherlands: the two Dutch sheets as cut pages, and the alerts sheet in the hero's treatment. */
+  dutch?: { pages: string[]; hero: string };
   width: number;
   height: number;
   family: string;
@@ -24,6 +26,7 @@ export function mockupFor(market: Market): MockupSet {
   return {
     pages: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/mockup/${dir}page-${n}.webp`),
     fridgeHero: `/mockup/${dir}page-7-hero.webp`,
+    ...(market.id === "nl" && { dutch: { pages: ["/mockup/page-9.webp", "/mockup/page-10.webp"], hero: "/mockup/page-9-hero.webp" } }),
     width: 560,
     height: us ? 725 : 792,
     family: { nl: "Jansen", uk: "Hughes", us: "Smith" }[market.id],

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,8 @@ import { OFFER } from "../copy/offer";
 import { useStartTarget } from "./StartCta";
 import { mono } from "./editorial";
 
-const CONSENT_ID = "digital-delivery-consent";
+/** offer_viewed counts once a visit, whether the box was seen in the page or in the panel. */
+let viewed = false;
 
 /** Where this device downloads a Red Folder it has already paid for, or null. */
 export function ownedHref(): string | null {
@@ -27,8 +28,9 @@ export function ownedHref(): string | null {
   return unlock ? `/unlock?token=${encodeURIComponent(unlock.token)}` : PREVIEW_PATH;
 }
 
-/** The price, the consent box and the payment button of the pay-first landing. */
-export function BuyBox() {
+/** The price, the consent box and the payment button of the pay-first landing; `sheet` when it is in the panel. */
+export function BuyBox({ sheet = false }: { sheet?: boolean }) {
+  const consentId = `digital-delivery-consent${useId()}`;
   const market = useMarket();
   const price = market.price.label;
   const box = useRef<HTMLDivElement>(null);
@@ -40,14 +42,15 @@ export function BuyBox() {
 
   // offer_viewed: half of the box on screen for a second, once a visit.
   useEffect(() => {
-    if (owned || !box.current || typeof IntersectionObserver === "undefined") return;
+    if (owned || viewed || !box.current || typeof IntersectionObserver === "undefined") return;
     let timer: number | undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         window.clearTimeout(timer);
         if (!entry.isIntersecting) return;
         timer = window.setTimeout(() => {
-          track("offer_viewed");
+          if (!viewed) track("offer_viewed");
+          viewed = true;
           observer.disconnect();
         }, 1000);
       },
@@ -71,7 +74,7 @@ export function BuyBox() {
     track("buy_clicked", { from: "landing" });
     if (!consent) {
       setConsentMissing(true);
-      document.getElementById(CONSENT_ID)?.focus();
+      document.getElementById(consentId)?.focus();
       return;
     }
     setState("opening");
@@ -100,7 +103,7 @@ export function BuyBox() {
 
   return (
     <div>
-      <div ref={box} className="border border-ink bg-paper-raised" data-testid="buy-box">
+      <div ref={box} className="border border-ink bg-paper-raised" data-testid={sheet ? "buy-sheet-box" : "buy-box"}>
         <p className="flex items-baseline justify-between border-b border-rule px-5 py-4">
           <span className={mono}>{OFFER.index.offer}</span>
           <span className="flex items-baseline gap-2">
@@ -111,7 +114,7 @@ export function BuyBox() {
         <div className="space-y-3 px-5 py-5">
           <div className="flex items-start gap-3">
             <input
-              id={CONSENT_ID}
+              id={consentId}
               type="checkbox"
               checked={consent}
               onChange={(e) => {
@@ -119,10 +122,10 @@ export function BuyBox() {
                 if (e.target.checked) setConsentMissing(false);
               }}
               aria-invalid={consentMissing || undefined}
-              aria-describedby={consentMissing ? `${CONSENT_ID}-error` : undefined}
+              aria-describedby={consentMissing ? `${consentId}-error` : undefined}
               className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-[2px] border border-ink accent-[var(--ink)]"
             />
-            <label htmlFor={CONSENT_ID} className="cursor-pointer text-[13px] leading-5 text-ink">
+            <label htmlFor={consentId} className="cursor-pointer text-[13px] leading-5 text-ink">
               {PREVIEW.consent}{" "}
               <Link to="/terms#digital-content" className="underline underline-offset-2">
                 {PREVIEW.termsLink}
@@ -130,7 +133,7 @@ export function BuyBox() {
             </label>
           </div>
           {consentMissing && (
-            <p id={`${CONSENT_ID}-error`} role="alert" className="text-sm text-destructive">
+            <p id={`${consentId}-error`} role="alert" className="text-sm text-destructive">
               {PREVIEW.consentRequired}
             </p>
           )}
@@ -155,9 +158,11 @@ export function BuyBox() {
           ))}
         </ul>
       </div>
-      <Link to={start.href} className="mt-3 inline-flex min-h-11 items-center text-[15px] text-ink underline underline-offset-4">
-        {start.resumeLabel ?? OFFER.fillFirst}
-      </Link>
+      {!sheet && (
+        <Link to={start.href} className="mt-3 inline-flex min-h-11 items-center text-[15px] text-ink underline underline-offset-4">
+          {start.resumeLabel ?? OFFER.fillFirst}
+        </Link>
+      )}
     </div>
   );
 }

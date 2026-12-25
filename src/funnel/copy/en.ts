@@ -223,7 +223,7 @@ export const DOWNLOAD = {
   open: "Open the PDF",
   failed: "The PDF could not be made in this browser. Try again, or open this page in Safari or Chrome.",
   retry: "Try again",
-  printTip: "Print every page. The last two bonus sheets are the fridge sheet and the cut-out kit.",
+  printTip: "Print every page. The fridge sheet and the cut-out kit are among the bonus sheets at the end.",
   onDevice: "Made on this device from your answers. Nothing was sent to us.",
   noFolderCta: "Fill in my Red Folder",
 };
@@ -347,7 +347,7 @@ export const LANDING = {
   ],
   getTitle: "This is what you get",
   getIntro: (market: Market) =>
-    `The Red Folder, sized to your household, and 2 bonus sheets, on ${market.pdfFormat === "letter" ? "US Letter" : "A4"}, filled in with your answers. Slip it into any ring binder.`,
+    `The Red Folder, sized to your household, and its bonus sheets, on ${market.pdfFormat === "letter" ? "US Letter" : "A4"}, filled in with your answers. Slip it into any ring binder.`,
   coverLabel: "The Red Folder",
   coverSub: "Emergency",
   pageCaptions: [

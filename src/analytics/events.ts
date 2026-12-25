@@ -48,8 +48,14 @@ export interface OrganicEvents {
  * even the number of people chosen in the hero, is ever a property.
  */
 export interface OfferEvents {
-  /** The free 72-hour list was opened from the hero. */
+  /** The free check was used: opened from the hero, a line ticked, or the shopping list shown. */
   list_opened: Record<string, never>;
+  /** A buy button of the page was pressed and the payment panel opened. */
+  buy_opened: Record<string, never>;
+  /** The example alert was answered; never which answer. */
+  alert_tried: Record<string, never>;
+  /** Back from Stripe without paying: one tap, one of four fixed reasons. */
+  cancel_reason: { a: "price" | "see_first" | "method" | "later" };
   /** The buy box was at least half on screen for a second. */
   offer_viewed: Record<string, never>;
   /** The buy button was pressed, before the consent box is checked. */
