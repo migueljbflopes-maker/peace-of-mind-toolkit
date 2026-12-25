@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { isValidEmail, withdrawPurchase } from "../leads";
+import { withdrawPurchase } from "../leads";
 import { WITHDRAW } from "../copy/withdraw";
 
 const CONTACT = "welcome@am-i-ready.com";
@@ -15,8 +15,9 @@ const Mail = () => (
   </a>
 );
 
-/** Same characters as supabase/functions/withdraw-purchase/withdraw.ts. */
+/** Same rules as supabase/functions/withdraw-purchase/withdraw.ts. */
 const NAME = /^(?:[\p{L}\p{M}'’\- ]|\.(?= |$|\p{L}\.)){2,80}$/u;
+const ADDRESS = /^[a-z0-9.!#$%&'+=?^_`{|}~-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
 
 /**
  * /withdraw (Directive 2011/83/EU, article 11a): a statement, a separate
@@ -40,7 +41,7 @@ export default function WithdrawPage() {
 
   const review = (event: FormEvent) => {
     event.preventDefault();
-    const bad = !NAME.test(name.trim().replace(/\s+/g, " ")) ? "name" : !isValidEmail(email) ? "email" : null;
+    const bad = !NAME.test(name.trim().replace(/\s+/g, " ")) ? "name" : !ADDRESS.test(email.trim()) ? "email" : null;
     setError(bad);
     if (bad) document.getElementById(`withdraw-${bad}`)?.focus();
     else setStep("review");
@@ -135,6 +136,11 @@ export default function WithdrawPage() {
             <div className="mt-6 space-y-3 text-[17px] leading-7">
               <p className="font-medium">{WITHDRAW.done(result.submitted)}</p>
               <p>{result.confirmationSent ? WITHDRAW.confirmed(email.trim()) : WITHDRAW.notConfirmed}</p>
+              {!result.confirmationSent && (
+                <Button variant="outline" className="h-12 rounded-[4px] border-ink bg-transparent px-6 text-ink hover:bg-ink hover:text-paper" onClick={confirm} disabled={sending}>
+                  {sending ? WITHDRAW.sending : WITHDRAW.again}
+                </Button>
+              )}
               <p className="text-ink-muted">{WITHDRAW.refund}</p>
             </div>
           </div>

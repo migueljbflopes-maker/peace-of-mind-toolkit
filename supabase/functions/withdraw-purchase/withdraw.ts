@@ -3,12 +3,19 @@
  * Deno, Supabase or Resend so Vitest tests it. The database and the email
  * sender are passed in.
  */
-import { PRODUCT_NAME, SELLER, SUPPORT_EMAIL, isEmail, type Email } from "../_shared/redFolder.ts";
+import { SELLER, SUPPORT_EMAIL, type Email } from "../_shared/redFolder.ts";
 
 export interface Withdrawal {
   name: string;
   email: string;
 }
+
+/**
+ * Stricter than the shared check: this address is typed by a stranger, gets an
+ * email and is looked up. No brackets, colons, slashes or `*` (a wildcard in a
+ * PostgREST pattern). Anyone with a rarer address can email us instead.
+ */
+const ADDRESS = /^[a-z0-9.!#$%&'+=?^_`{|}~-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 
 /**
  * Letters, spaces and the marks names use. The name is repeated in the email
@@ -21,7 +28,7 @@ export function parseWithdrawal(body: unknown): Withdrawal | null {
   const b = body as Record<string, unknown> | null;
   const name = typeof b?.name === "string" ? b.name.trim().replace(/\s+/g, " ") : "";
   const email = typeof b?.email === "string" ? b.email.trim().toLowerCase() : "";
-  return NAME.test(name) && isEmail(email) ? { name, email } : null;
+  return NAME.test(name) && email.length <= 254 && ADDRESS.test(email) ? { name, email } : null;
 }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -46,7 +53,7 @@ const plain = (subject: string, lines: string[]): Email => ({
 });
 
 const statement = (w: Withdrawal, at: Date) => [
-  `"I withdraw from my contract for the purchase of ${PRODUCT_NAME}."`,
+  '"I withdraw from my contract for the purchase of The Red Folder (printable PDF)."',
   "",
   `Name: ${w.name}`,
   `Email used to pay: ${w.email}`,
@@ -74,59 +81,66 @@ export interface PurchaseMatch {
 }
 
 /** To us: what to refund in Stripe, and by when. */
-export function noticeEmail(w: Withdrawal, at: Date, purchases: PurchaseMatch[]): Email {
+export function noticeEmail(w: Withdrawal, at: Date, purchases: PurchaseMatch[] | null): Email {
   const due = new Date(at.getTime() + 14 * 864e5);
   return plain("Withdrawal: refund needed", [
     ...statement(w, at),
     "",
-    ...(purchases.length
-      ? ["Purchases with this email:", ...purchases.map((p) => `${submittedLabel(new Date(p.paid_at))}, ${p.market}, ${p.stripe_session_id}`)]
-      : ["No purchase found with this email. Ask the buyer which address they paid with."]),
+    ...(!purchases
+      ? ["The purchase list could not be read. Look this email up in Stripe."]
+      : purchases.length
+        ? ["Purchases with this email:", ...purchases.map((p) => `${submittedLabel(new Date(p.paid_at))}, ${p.market}, ${p.stripe_session_id}`)]
+        : ["No purchase found with this email. Ask the buyer which address they paid with."]),
     "",
     `Refund by ${submittedLabel(due)}, in Stripe. Nothing is refunded automatically.`,
   ]);
 }
 
 export interface WithdrawalStore {
-  /** The latest statement from this address since `since` that reached us, if any. */
-  recent(email: string, since: Date): Promise<{ submittedAt: Date; confirmed: boolean } | null>;
-  /** How many statements this address has sent since `since`, whatever became of them. */
-  count(email: string, since: Date): Promise<number>;
   insert(w: Withdrawal, at: Date): Promise<string>;
+  /** Statements since `since`, from this address or, without one, from anyone. */
+  count(since: Date, email?: string): Promise<number>;
   mark(id: string, column: "notified_at" | "confirmed_at", at: Date): Promise<void>;
   purchases(email: string): Promise<PurchaseMatch[]>;
 }
 
 export type WithdrawalAnswer = { ok: true; submitted: string; confirmationSent: boolean } | { ok: false; error: "unavailable" };
 
-const DAY_MS = 864e5;
-/** Tries per address and day that may send an email: the form cannot flood an inbox. */
-export const MAX_TRIES = 5;
+/** Statements that may send emails: per address a day, and from everyone in an hour. */
+export const MAX_PER_ADDRESS = 3;
+export const MAX_PER_HOUR = 40;
 
 /**
- * Records the statement, tells us, then confirms it to the buyer. `ok: true`
- * only once the notice to us was accepted: a withdrawal nobody will read must
- * not look received. `confirmationSent` only once the buyer's email was.
+ * Records the statement, tells us, then confirms it to the buyer. Every
+ * accepted statement gets its own notice and confirmation, repeats included,
+ * and no answer depends on an earlier one. `ok: true` only once the notice to
+ * us was accepted: a withdrawal nobody will read must not look received.
+ * `confirmationSent` only once the buyer's email was; sending again retries it.
  */
 export async function withdraw(
   w: Withdrawal,
   deps: { store: WithdrawalStore; send: (to: string, email: Email) => Promise<boolean>; now: Date; log: (message: string) => void },
 ): Promise<WithdrawalAnswer> {
   const { store, send, now, log } = deps;
-  const since = new Date(now.getTime() - DAY_MS);
-  // Sent twice in a day: the first one counts, and no more emails go out.
-  const before = await store.recent(w.email, since);
-  if (before) return { ok: true, submitted: submittedLabel(before.submittedAt), confirmationSent: before.confirmed };
-  if ((await store.count(w.email, since)) >= MAX_TRIES) return { ok: false, error: "unavailable" };
-
+  const refused = { ok: false, error: "unavailable" } as const;
+  // Written first and counted after, so parallel requests count each other.
   const id = await store.insert(w, now);
-  if (!(await send(SUPPORT_EMAIL, noticeEmail(w, now, await store.purchases(w.email))))) {
-    log("notice not accepted by Resend");
-    return { ok: false, error: "unavailable" };
+  const [mine, all] = await Promise.all([store.count(new Date(now.getTime() - 24 * 36e5), w.email), store.count(new Date(now.getTime() - 36e5))]);
+  if (mine > MAX_PER_ADDRESS || all > MAX_PER_HOUR) {
+    log("over the limit: no email sent");
+    return refused;
   }
-  await store.mark(id, "notified_at", now);
-  const confirmationSent = await send(w.email, confirmationEmail(w, now));
-  if (confirmationSent) await store.mark(id, "confirmed_at", now);
+
+  // The times are for our own reading: failing to write one changes nothing for the buyer.
+  const mark = (column: "notified_at" | "confirmed_at") => store.mark(id, column, now).catch(() => log(`${column} not stored`));
+  const purchases = await store.purchases(w.email).catch(() => null);
+  if (!(await send(SUPPORT_EMAIL, noticeEmail(w, now, purchases)))) {
+    log("notice not accepted by Resend");
+    return refused;
+  }
+  await mark("notified_at");
+  const confirmationSent = await send(w.email, confirmationEmail(w, now)).catch(() => false);
+  if (confirmationSent) await mark("confirmed_at");
   else log("confirmation not accepted by Resend");
   return { ok: true, submitted: submittedLabel(now), confirmationSent };
 }

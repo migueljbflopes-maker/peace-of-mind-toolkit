@@ -54,3 +54,10 @@ test("a withdrawal that did not arrive is never shown as received", async ({ pag
   await expect(page.getByRole("heading", { name: "We received your withdrawal." })).toBeVisible();
   await expect(page.getByText("The confirmation email could not be sent.", { exact: false })).toBeVisible();
 });
+
+test("the page a buyer lands on after paying links to it, whatever the purchase check says", async ({ page }) => {
+  await page.route("**/functions/v1/verify-purchase", (route) => route.fulfill(json(400, { ok: false, error: "not_unlocked" })));
+  await page.goto(`/unlock?token=${"T".repeat(43)}`);
+  await page.getByRole("link", { name: "Withdraw from contract here" }).click();
+  await expect(page).toHaveURL(/\/withdraw$/);
+});

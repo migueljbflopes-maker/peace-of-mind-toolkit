@@ -115,7 +115,7 @@ export default function Terms() {
               <Link to="/withdraw" className="text-ink underline underline-offset-4">
                 Withdraw from contract here
               </Link>
-              , which is also at the bottom of every page, or email <Mail />, ideally from the address on your receipt. Any
+              , which is also at the bottom of our home page and on the page where you download your PDF, or email <Mail />, ideally from the address on your receipt. Any
               clear message is enough. We refund you within 14 days of your message, to the way you paid, and it costs you
               nothing.
             </p>

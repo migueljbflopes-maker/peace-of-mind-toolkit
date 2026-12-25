@@ -3,7 +3,7 @@
 -- (docs/data-inventory.md 1).
 --
 -- Written and read only by withdraw-purchase (service role). The row is the
--- record of the statement and its time, and limits the emails per address.
+-- record of the statement and its time, and limits how many emails are sent.
 
 create table public.withdrawals (
   id uuid primary key default gen_random_uuid(),
@@ -11,13 +11,14 @@ create table public.withdrawals (
   email text not null
     check (char_length(email) <= 320 and email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
   submitted_at timestamptz not null default now(),
-  -- When Resend accepted the notice to us; null until then, so a retry sends it again.
+  -- When Resend accepted the notice to us; null: read the statement here.
   notified_at timestamptz,
   -- When Resend accepted the confirmation to the buyer.
   confirmed_at timestamptz
 );
 
 create index withdrawals_email_submitted_at on public.withdrawals (email, submitted_at);
+create index withdrawals_submitted_at on public.withdrawals (submitted_at);
 
 alter table public.withdrawals enable row level security;
 revoke all on public.withdrawals from anon, authenticated;

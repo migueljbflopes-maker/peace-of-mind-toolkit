@@ -51,7 +51,7 @@ const STORED: { data: string; why: string; basis: string; kept: string }[] = [
     data: "If you withdraw from a purchase on our site: your name, your email and the time you sent it",
     why: "To refund you, to email you the confirmation the law asks for, and to keep a record of it",
     basis: "Legal obligation (Art. 6(1)(c))",
-    kept: "With our sales records (7 years in the Netherlands)",
+    kept: "With our sales records (7 years in the Netherlands). Up to 12 months if no purchase matches it",
   },
   {
     data: "Page views: the page address, the address you came from, your browser type, a random id that lasts for the browser tab, and your account id if you are signed in to the earlier app",
@@ -228,7 +228,7 @@ export default function Privacy() {
             <ul className="mt-3 border-t border-rule">
               {[
                 ["Stripe", "Takes your payment. We never see your card details."],
-                ["Resend", "Sends your receipt and unlock link and the supply list; if the yearly service goes live, one notice to the waitlist."],
+                ["Resend", "Sends your receipt and unlock link, the supply list, and the emails about a withdrawal; if the yearly service goes live, one notice to the waitlist."],
                 ["Supabase", "Hosts our database and the server functions above."],
                 ["Cloudflare", "Hosts the website."],
                 ["Plausible", "Cookieless analytics, as above, including the sale reported by our server."],

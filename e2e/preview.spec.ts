@@ -152,7 +152,7 @@ test("/terms sells only the Red Folder, by Shire NL B.V., with the digital-conte
     "They are never uploaded to us",
     "downloading the PDF does not end it",
     "We will fix it or refund you.",
-    "You can cancel within 14 days of paying, without giving a reason, and we refund the full price. Email welcome@am-i-ready.com",
+    "You can cancel within 14 days of paying, without giving a reason, and we refund the full price. Use Withdraw from contract here",
     "One purchase covers two homes",
     "It is not medical, legal or financial advice, and it is not an official emergency service",
   ]) {

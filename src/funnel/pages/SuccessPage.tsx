@@ -12,6 +12,7 @@ import { Survey } from "../success/Survey";
 import { PREVIEW_PATH } from "../paths";
 import { EDIT, SUCCESS, UNLOCK } from "../copy/en";
 import { formatEditDate, loadEditAccess, saveEditAccess } from "../edit/editAccess";
+import { WITHDRAW } from "../copy/withdraw";
 import { BackupLink, EditDetailsLink } from "../edit/EditControls";
 
 export interface UnlockEvents {
@@ -128,6 +129,11 @@ export function UnlockFlow({ mode, events }: { mode: "success" | "unlock"; event
             {mode === "success" && <Survey purchaseId={state.purchaseId} market={market} onAnswer={events?.onSurvey} />}
           </>
         )}
+        <p className="mt-10 border-t border-rule pt-3">
+          <Link to="/withdraw" className="inline-flex min-h-11 items-center text-sm text-ink-muted underline underline-offset-4">
+            {WITHDRAW.title}
+          </Link>
+        </p>
       </main>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { Folder } from "../folder";
 import type { HouseholdCheck } from "../householdCheck";
 import { alertSummary, emergencyNumber, householdName } from "../pdf/content";
-import { PREVIEW } from "../copy/en";
+import { PREVIEW } from "../copy/preview";
 
 /**
  * One of the three ICE cards of page 8, drawn in HTML from the visitor's

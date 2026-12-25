@@ -8,8 +8,9 @@
  *
  * It refunds nothing and changes no purchase. It records the statement,
  * emails us what to refund, and confirms receipt to the address given. The
- * answer never says whether that address bought anything. A second statement
- * from one address within 24 hours sends no email.
+ * answer never says whether that address bought anything or withdrew before.
+ * At most 3 statements per address a day and 40 an hour in all send emails;
+ * past that the page asks the buyer to email us.
  */
 import { createClient } from "@supabase/supabase-js";
 import { DEFAULT_FROM, sendWithResend } from "../_shared/redFolder.ts";
@@ -44,28 +45,13 @@ Deno.serve(async (req) => {
   };
 
   const store: WithdrawalStore = {
-    async recent(email, since) {
-      const row = must(
-        await db
-          .from("withdrawals")
-          .select("submitted_at, confirmed_at")
-          .eq("email", email)
-          .gte("submitted_at", since.toISOString())
-          .not("notified_at", "is", null)
-          .order("submitted_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      );
-      return row ? { submittedAt: new Date(row.submitted_at), confirmed: !!row.confirmed_at } : null;
-    },
-    async count(email, since) {
-      const { count, error } = await db
-        .from("withdrawals")
-        .select("id", { count: "exact", head: true })
-        .eq("email", email)
-        .gte("submitted_at", since.toISOString());
-      if (error) throw new Error(error.message);
-      return count ?? 0;
+    async count(since, email) {
+      let query = db.from("withdrawals").select("id", { count: "exact", head: true }).gte("submitted_at", since.toISOString());
+      if (email) query = query.eq("email", email);
+      const { count, error } = await query;
+      // Without a count there is no limit: refuse rather than send.
+      if (error || count === null) throw new Error(error?.message ?? "no count");
+      return count;
     },
     async insert(w, at) {
       const row = must(await db.from("withdrawals").insert({ ...w, submitted_at: at.toISOString() }).select("id").single());
@@ -75,9 +61,10 @@ Deno.serve(async (req) => {
       must(await db.from("withdrawals").update({ [column]: at.toISOString() }).eq("id", id));
     },
     async purchases(email) {
-      // Stripe keeps the case the buyer typed: match without it, with LIKE's own signs escaped.
+      // Stripe keeps the case the buyer typed: match without it, with LIKE's own signs escaped, then compare exactly.
       const pattern = email.replace(/[\\%_]/g, (c) => `\\${c}`);
-      return must(await db.from("purchases").select("stripe_session_id, paid_at, market").ilike("email", pattern).order("paid_at", { ascending: false }).limit(5)) ?? [];
+      const rows = must(await db.from("purchases").select("email, stripe_session_id, paid_at, market").ilike("email", pattern).order("paid_at", { ascending: false }).limit(20)) ?? [];
+      return rows.filter((r) => r.email.trim().toLowerCase() === email);
     },
   };
 

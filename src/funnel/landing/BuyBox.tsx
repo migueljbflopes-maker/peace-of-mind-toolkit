@@ -11,7 +11,7 @@ import { hasFolder } from "../folderPresence";
 import { isCheckComplete } from "../householdCheck";
 import { loadCheck } from "../storage";
 import { PREVIEW_PATH } from "../paths";
-import { PREVIEW } from "../copy/en";
+import { PREVIEW } from "../copy/preview";
 import { OFFER } from "../copy/offer";
 import { useStartTarget } from "./StartCta";
 import { mono } from "./editorial";
