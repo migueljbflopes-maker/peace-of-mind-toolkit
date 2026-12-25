@@ -80,3 +80,8 @@ verify_jwt = false
 
 [functions.send-supply-list]
 verify_jwt = false
+
+# Public on purpose: the withdrawal form EU law asks for; buyers have no
+# account. See the header of supabase/functions/withdraw-purchase/index.ts.
+[functions.withdraw-purchase]
+verify_jwt = false

@@ -135,7 +135,7 @@ export const CONSENT_CONFIRMATION =
 
 /** The same place in the receipt when no box was ticked: the statutory right stands. */
 export const CANCEL_CONFIRMATION =
-  "You have the legal right to cancel this purchase within 14 days of paying, without giving a reason. Email us and we refund the full price to the way you paid.";
+  "You have the legal right to cancel this purchase within 14 days of paying, without giving a reason. We refund the full price to the way you paid. Email us, or withdraw here:";
 
 /**
  * The purchase email: a receipt, the unlock link and what to do next,
@@ -145,7 +145,9 @@ export const CANCEL_CONFIRMATION =
  * nothing to object to.
  */
 export function purchaseEmail(p: { amount: number; currency: string; paidAt: Date; unlockUrl: string; amountTax?: number; consent?: boolean }): Email {
-  const rights = p.consent ? CONSENT_CONFIRMATION : CANCEL_CONFIRMATION;
+  const withdrawUrl = `${new URL(p.unlockUrl).origin}/withdraw`;
+  const rights = p.consent ? CONSENT_CONFIRMATION : `${CANCEL_CONFIRMATION} ${withdrawUrl}`;
+  const rightsHtml = p.consent ? escape(rights) : `${escape(CANCEL_CONFIRMATION)} <a href="${escape(withdrawUrl)}" style="color:#231e1b;">Withdraw from contract here</a>`;
   const amount = amountLine(p.amount, p.currency, p.amountTax);
   const date = receiptDate(p.paidAt);
   const rows: [string, string][] = [
@@ -226,7 +228,7 @@ export function purchaseEmail(p: { amount: number; currency: string; paidAt: Dat
 </td></tr>
 <tr><td style="padding:32px 32px 28px 32px;">
 <p style="margin:0;${font}font-size:13px;line-height:20px;color:${ink};">Not for you? Email <a href="mailto:${SUPPORT_EMAIL}" style="color:${ink};">${SUPPORT_EMAIL}</a> within 14 days of paying for a full refund, no reason needed. If it won't download or print, we'll fix it or refund you.</p>
-<p style="margin:12px 0 0 0;${font}font-size:11px;line-height:17px;color:${muted};">${escape(rights)}</p>
+<p style="margin:12px 0 0 0;${font}font-size:11px;line-height:17px;color:${muted};">${rightsHtml}</p>
 <p style="margin:12px 0 0 0;${mono}font-size:11px;line-height:17px;color:${muted};">${escape(SELLER)} · am-i-ready.com</p>
 </td></tr>
 </table>

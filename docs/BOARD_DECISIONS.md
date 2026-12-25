@@ -213,6 +213,10 @@ conversion. Still true facts only: no countdown, no invented buyers, no popup.
   consent box above for NL. Dutch buyers therefore keep the statutory 14 days;
   the panel links to it, and Terms, Stripe's page and the receipt say so. UK
   and US keep the box on `/preview`.
+- **Withdrawal function at `/withdraw`** (2026-12-25), linked from every footer,
+  Terms and the receipt. EU law asks for it since 19 June 2026 where the buyer
+  keeps the 14 days (Directive 2011/83/EU art. 11a, by Directive 2023/2673). It
+  records and emails the statement; Miguel refunds by hand in Stripe.
 - **The hero sells.** Its red button opens the payment panel; the free check is
   the second choice. The same panel opens from every other buy button.
 - **"What is your home missing tonight?"** replaces the plain list. Ticks are

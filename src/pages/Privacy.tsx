@@ -48,6 +48,12 @@ const STORED: { data: string; why: string; basis: string; kept: string }[] = [
     kept: "With the payment record at Stripe, as long as tax law requires us to keep sales records (7 years in the Netherlands)",
   },
   {
+    data: "If you withdraw from a purchase on our site: your name, your email and the time you sent it",
+    why: "To refund you, to email you the confirmation the law asks for, and to keep a record of it",
+    basis: "Legal obligation (Art. 6(1)(c))",
+    kept: "With our sales records (7 years in the Netherlands)",
+  },
+  {
     data: "Page views: the page address, the address you came from, your browser type, a random id that lasts for the browser tab, and your account id if you are signed in to the earlier app",
     why: "To see which pages are used. It contains no answers and no email",
     basis: "Legitimate interest (Art. 6(1)(f))",

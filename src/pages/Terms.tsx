@@ -111,9 +111,13 @@ export default function Terms() {
               as your payment is confirmed.
             </p>
             <p className={p}>
-              You can cancel within 14 days of paying, without giving a reason, and we refund the full price. Email <Mail />,
-              ideally from the address on your receipt, and say that you want to cancel. Any clear message is enough. We
-              refund you within 14 days of your email, to the way you paid, and it costs you nothing.
+              You can cancel within 14 days of paying, without giving a reason, and we refund the full price. Use{" "}
+              <Link to="/withdraw" className="text-ink underline underline-offset-4">
+                Withdraw from contract here
+              </Link>
+              , which is also at the bottom of every page, or email <Mail />, ideally from the address on your receipt. Any
+              clear message is enough. We refund you within 14 days of your message, to the way you paid, and it costs you
+              nothing.
             </p>
             <p className={p}>
               If you buy on our Dutch page, this is your statutory right of withdrawal under EU consumer law (Directive

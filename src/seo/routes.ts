@@ -136,6 +136,7 @@ export const APP_ROUTES: string[] = [
   "/preview",
   "/success",
   "/unlock",
+  "/withdraw",
   "/continuity/waitlist",
   "/login",
   "/auth/callback",

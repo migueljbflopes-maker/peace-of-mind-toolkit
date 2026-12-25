@@ -56,6 +56,7 @@ const PanicHistory = lazy(() => import("./pages/panic/History"));
 const RiskFunnel = lazy(() => import("./pages/riskFunnel/RiskFunnel"));
 const PurchaseSuccess = lazy(() => import("./pages/PurchaseSuccess"));
 const Claim = lazy(() => import("./pages/Claim"));
+const WithdrawPage = lazy(() => import("./funnel/pages/WithdrawPage"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const AdminIndex = lazy(() => import("./pages/admin/Index"));
@@ -120,6 +121,7 @@ const App = () => (
               ))}
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />
+              <Route path="/withdraw" element={<WithdrawPage />} />
 
               {/* Account screens and legacy tools, inside the auth providers. */}
               <Route element={<AccountLayout />}>

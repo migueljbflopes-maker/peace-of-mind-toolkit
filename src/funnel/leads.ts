@@ -77,6 +77,21 @@ export async function startCheckout(
 }
 
 /**
+ * Sends a buyer's withdrawal from /withdraw. `ok` only when the server says
+ * our own notice was accepted; `confirmationSent` only when the buyer's was.
+ */
+export async function withdrawPurchase(w: { name: string; email: string }): Promise<{ ok: true; submitted: string; confirmationSent: boolean } | { ok: false }> {
+  try {
+    const { data, error } = await supabase.functions.invoke("withdraw-purchase", { body: { name: w.name.trim(), email: w.email.trim() } });
+    const answer = data as { ok?: unknown; submitted?: unknown; confirmationSent?: unknown } | null;
+    if (error || answer?.ok !== true || typeof answer.submitted !== "string") return { ok: false };
+    return { ok: true, submitted: answer.submitted, confirmationSent: answer.confirmationSent === true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
  * Posts one ad-measurement event (ViewContent or InitiateCheckout) to our
  * own ad-event function, never to Meta. Fire and forget: text/plain and
  * no-cors make it a simple request with no preflight, and keepalive lets it

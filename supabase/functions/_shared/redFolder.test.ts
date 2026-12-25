@@ -81,6 +81,7 @@ describe("Red Folder purchase helpers (C10)", () => {
     for (const part of [email.text, email.html]) {
       expect(part).toContain("You have the legal right to cancel this purchase within 14 days of paying");
       expect(part).not.toMatch(/right of withdrawal ends|acknowledged/);
+      expect(part).toContain("https://am-i-ready.com/withdraw");
     }
   });
 

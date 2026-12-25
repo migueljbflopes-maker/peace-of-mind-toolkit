@@ -75,6 +75,11 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
                 </Link>
               </li>
               <li>
+                <Link to="/withdraw" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  Withdraw from contract here
+                </Link>
+              </li>
+              <li>
                 <a href="mailto:welcome@am-i-ready.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">
                   Contact
                 </a>
